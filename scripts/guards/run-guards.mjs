@@ -11,6 +11,7 @@
  *   4. conclusões agrupadas/ordenadas por morador → ranking sem tela (ADR-0010, §2.1)
  *   5. `conclusoes.morador_id` saindo num SELECT   → pontos de terceiro na resposta
  *   6. `ranking`/`placar`/`pódio` como nome         → o pódio já tem nome antes de ter tela
+ *   7. lista ou item de compra com autoria          → item contado por pessoa (ADR-0021)
  *
  * Cada guarda carrega os próprios exemplos (`reprova` / `aceita`) e é conferida
  * contra eles ANTES de ler o repositório: guarda que não reprova o exemplo
@@ -183,6 +184,34 @@ const guardas = [
     dica: 'o Casa não compara pessoas: "sua parte" e o total da casa são as únicas leituras de pontos',
     reprova: ["const ranking = await leRanking(db)", "<Text>Placar da semana</Text>", 'podioSchema'],
     aceita: ['const pontos = await lePontosDaCasa(db)', 'suaParte'],
+  },
+  {
+    /**
+     * ADR-0021: nem a lista de compras nem o item sabem quem os criou,
+     * adicionou ou comprou. Sem a coluna, não existe query que conte item por
+     * pessoa — a mesma ideia do ADR-0010 aplicada antes de alguém precisar
+     * dela. Olha o schema do Drizzle e o SQL das migrations: coluna que aponta
+     * para `moradores` ou cujo nome é de autoria (`morador`, `*_por`).
+     */
+    nome: 'api: lista e item de compra sem coluna de autoria (ADR-0021)',
+    dirs: [join(API, 'db')],
+    extensoes: ['.ts', '.sql'],
+    isento: (rel) => /\.test\.ts$/.test(rel),
+    padrao:
+      /pgTable\(\s*['"](?:listas|itens)_de_compra['"](?:(?!\n\}?\)|\nexport )[\s\S])*?(?:moradores\.id|['"](?:\w*morador\w*|\w*_por)['"])|CREATE TABLE "(?:listas|itens)_de_compra"[^;]*?"(?:\w*morador\w*|\w*_por)"|ALTER TABLE "(?:listas|itens)_de_compra"[^;]*?(?:REFERENCES "public"\."moradores"|ADD COLUMN "(?:\w*morador\w*|\w*_por)")/,
+    dica: 'a lista de compras não guarda quem adicionou nem quem comprou: sem a coluna, não há item contado por pessoa (ADR-0021, regra §2.1)',
+    reprova: [
+      "pgTable('itens_de_compra', {\n  compradoPor: uuid('comprado_por').references(() => moradores.id),\n})\n",
+      "pgTable(\n  'listas_de_compra',\n  {\n    criadoPor: uuid('criado_por'),\n  },\n)\n",
+      'CREATE TABLE "itens_de_compra" (\n\t"id" uuid,\n\t"morador_id" uuid NOT NULL\n);',
+      'ALTER TABLE "itens_de_compra" ADD CONSTRAINT "x_fk" FOREIGN KEY ("quem") REFERENCES "public"."moradores"("id");',
+      'ALTER TABLE "listas_de_compra" ADD COLUMN "adicionado_por" uuid;',
+    ],
+    aceita: [
+      "pgTable('itens_de_compra', {\n  compradoEm: timestamp('comprado_em'),\n})\nexport const pedidos = pgTable('pedidos', {\n  criancaId: uuid('crianca_id').references(() => moradores.id),\n})\n",
+      'CREATE TABLE "itens_de_compra" (\n\t"id" uuid,\n\t"comprado_em" timestamp\n);\nCREATE TABLE "pedidos" ("decidido_por" uuid);',
+      'ALTER TABLE "itens_de_compra" ADD CONSTRAINT "x_fk" FOREIGN KEY ("lista_id") REFERENCES "public"."listas_de_compra"("id");',
+    ],
   },
 ]
 

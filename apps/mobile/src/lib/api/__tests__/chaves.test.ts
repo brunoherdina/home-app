@@ -1,6 +1,13 @@
 import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
-import { chaveDaCasa, chaveDasTarefas, chaveDosPontos, depoisDeMudarTarefas } from '../chaves'
+import {
+  chaveDaCasa,
+  chaveDasCompras,
+  chaveDasTarefas,
+  chaveDosPontos,
+  depoisDeMudarCompras,
+  depoisDeMudarTarefas,
+} from '../chaves'
 
 /**
  * A regra de invalidação do Épico 2 (story 9): mudar uma tarefa deixa velhas
@@ -13,6 +20,8 @@ function cacheComTudo() {
   cache.setQueryData(chaveDasTarefas, [])
   cache.setQueryData(chaveDaCasa, null)
   cache.setQueryData(chaveDosPontos, { suaParte: 0, total: 0 })
+  cache.setQueryData(chaveDasCompras, [])
+  cache.setQueryData([...chaveDasCompras, 'lista-1'], { itens: [] })
   cache.setQueryData(['sessao'], true)
   return cache
 }
@@ -38,5 +47,25 @@ describe('depois de mudar tarefas', () => {
     await depoisDeMudarTarefas(cache)
 
     expect(invalidada(cache, ['sessao'])).toBe(false)
+  })
+})
+
+describe('lista de compras', () => {
+  it('apagar uma tarefa deixa as listas velhas: a ligação com ela some (0013)', async () => {
+    const cache = cacheComTudo()
+
+    await depoisDeMudarTarefas(cache)
+
+    expect(invalidada(cache, chaveDasCompras)).toBe(true)
+  })
+
+  it('mexer num item invalida a lista de listas e o detalhe, e não as tarefas', async () => {
+    const cache = cacheComTudo()
+
+    await depoisDeMudarCompras(cache)
+
+    expect(invalidada(cache, chaveDasCompras)).toBe(true)
+    expect(invalidada(cache, [...chaveDasCompras, 'lista-1'])).toBe(true)
+    expect(invalidada(cache, chaveDasTarefas)).toBe(false)
   })
 })

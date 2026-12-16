@@ -79,7 +79,8 @@ Android:
 O iOS entra depois como acréscimo: `apple-app-site-association` + `associatedDomains`.
 | B5 | Épico 3, nesta ordem:<br>1. rodada de produto: o que são energia da casa, ofensiva, meta semanal e recompensa<br>2. quebra em stories<br>3. realtime: WebSocket + LISTEN/NOTIFY, com heartbeat abaixo dos 60 s de ociosidade do nginx<br>4. telas | DoD do Épico 3 | B2 |
 | B6 | E-mail pelo Resend: verificação + recuperar senha (ADR-0018). Recuperar senha feito em 2026-12-16 (ADR-0020); falta a verificação | antes do beta | B5 |
-| B7 | Épico 3b: lista de compras (ADR-0015) | DoD do 3b | B5 |
+| B7a | Lista de compras simples, antes do realtime (ADR-0021): uma lista por lugar, busca de 15 em 15 s | PR revisado e mergeado | C1 |
+| B7 | Épico 3b: trocar a busca de 15 s da lista de compras pelo realtime (ADR-0015, ADR-0021) | DoD do 3b | B5 + B7a |
 | C1 | Criança moradora, fatia 1 (ADR-0019): papel, cadastro, pareamento por código do adulto, pedidos e confirmação, rodízio só de adultos, telas | PR revisado e mergeado | B3 |
 | C2 | Criança, fatia 2: recompensas, trocas e saldo de uma criança por vez | critério do plano | C1 |
 | C3 | Criança, fatia 3: acabamento da tela da criança, guardas, concorrência, revisão de LGPD | critério do plano | C2 |
@@ -90,6 +91,14 @@ O iOS entra depois como acréscimo: `apple-app-site-association` + `associatedDo
   `POST /auth/pareamento`, `GET /pedidos`, aprovação e recusa;
 - `POST /tarefas/:id/conclusoes` devolve 202 com o pedido quando quem toca é criança;
 - PR aberto para revisão, depois do B2 e do B3.
+
+**B7a (2026-12-16):**
+- pedido do Bruno: lista do mercado enchida ao longo da semana e compra do dia, como o pão;
+- migration 0013 (`listas_de_compra`, `itens_de_compra`, sem coluna de morador);
+- `/api/compras`: listas, itens, marcar e desmarcar comprado, limpar comprados;
+- criança adiciona item; o resto é de adulto;
+- atalho "Compras" no topo da aba Tarefas, que fecha a decisão nº 11 até o Figma;
+- PR aberto para revisão.
 
 **Antes de abrir o app para fora do círculo de teste:**
 - cópia do backup fora da VPS (ADR-0014);
@@ -324,17 +333,21 @@ alternativa maior de propósito:
 ## Épico 3b — Lista de compras
 
 - **Meta:** a casa faz o mercado junta, e o app tem um motivo para ser aberto toda semana (ADR-0015).
+- **Antecipado em 2026-12-16 (ADR-0021, B7a):** a lista por lugar, os itens, o papel da criança e o
+  "terminar a lista oferece concluir a tarefa ligada" já existem, com busca a cada 15 s. O que sobra
+  para o 3b é a sincronização ao vivo e revisar o lugar da lista com o Figma.
 - **Entregáveis:**
-  - lista de compras da casa: qualquer morador adiciona e marca item como comprado;
+  - lista de compras da casa: qualquer morador adiciona e marca item como comprado (feito no B7a,
+    com o ajuste do ADR-0021: criança só adiciona);
   - sincronização ao vivo pelo canal realtime do Épico 3;
-  - terminar a lista oferece concluir a tarefa "Fazer mercado".
+  - terminar a lista oferece concluir a tarefa ligada a ela (feito no B7a).
 - **DoD:**
   - dois moradores no mercado veem a lista mudar ao vivo;
   - item comprado não dá ponto: ponto vem só da tarefa "Fazer mercado";
   - nenhuma tela, endpoint ou query conta itens por pessoa, e a guarda anti-ranking cobre esse caso;
   - sem sinal, o app mostra que não sincronizou e não perde item em silêncio. O offline de verdade
     é do Épico 6.
-- **Decide no começo:** onde a lista mora com as 4 abas fixas (decisão em aberto nº 11), com o Figma.
+- **Decide no começo:** se o atalho no topo da aba Tarefas (ADR-0021) fica, com o Figma.
 - **Depende de:** Épico 3 (realtime).
 - **Skills:** `casa-dominio-tarefas`, `casa-realtime`, `casa-mobile-dev`, `casa-backend-dev`.
 

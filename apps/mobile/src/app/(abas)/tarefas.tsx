@@ -4,6 +4,7 @@ import { Redirect, useRouter } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { PrimeirosPassos } from '../../componentes/PrimeirosPassos'
+import { AtalhoDeCompras } from '../../componentes/compras/AtalhoDeCompras'
 import { SemConexao } from '../../componentes/SemConexao'
 import { CartaoDeTarefa } from '../../componentes/tarefa/CartaoDeTarefa'
 import { ParaConfirmar } from '../../componentes/tarefa/ParaConfirmar'
@@ -208,6 +209,7 @@ export default function Tarefas() {
                 A casa <Text style={estilos.pontosNumero}>{pontosPorExtenso(pontos.total)}</Text>
               </Text>
             </View>
+            <AtalhoDeCompras />
             {recado ? <Aviso tom="nota" mensagem={recado} /> : null}
             {souCrianca ? null : (
               <>

@@ -455,6 +455,57 @@ export const recuperacoesDeSenha = pgTable(
   (tabela) => [index('recuperacoes_senha_morador_id_idx').on(tabela.moradorId)],
 )
 
+/**
+ * Lista de compras por lugar (ADR-0021): "Mercado", "Padaria". Pode apontar
+ * para uma tarefa da casa; terminar a lista oferece concluir essa tarefa, e o
+ * ponto continua vindo só dela (ADR-0015).
+ *
+ * Sem coluna de morador, de propósito: nem a lista nem o item sabem quem os
+ * criou ou comprou, então não existe consulta que conte item por pessoa (§2,
+ * regra 1). A guarda `compras-sem-autoria` reprova quem acrescentar uma.
+ */
+export const listasDeCompra = pgTable(
+  'listas_de_compra',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    casaId: uuid('casa_id')
+      .notNull()
+      .references(() => casas.id, { onDelete: 'cascade' }),
+    nome: text('nome').notNull(),
+    /** `set null`: apagar a tarefa desfaz a ligação, não a lista. */
+    tarefaId: uuid('tarefa_id').references(() => tarefas.id, { onDelete: 'set null' }),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabela) => [
+    index('listas_de_compra_casa_id_idx').on(tabela.casaId),
+    /** Duas "Padaria" na mesma casa seriam duas idas para o mesmo lugar. */
+    uniqueIndex('listas_de_compra_nome_por_casa').on(tabela.casaId, sql`lower(${tabela.nome})`),
+  ],
+)
+
+/**
+ * Item de uma lista. `compradoEm` preenchido é "já comprado"; voltar a NULL
+ * devolve o item para a lista (o pão de todo dia). Limpar comprados apaga.
+ */
+export const itensDeCompra = pgTable(
+  'itens_de_compra',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    casaId: uuid('casa_id')
+      .notNull()
+      .references(() => casas.id, { onDelete: 'cascade' }),
+    listaId: uuid('lista_id')
+      .notNull()
+      .references(() => listasDeCompra.id, { onDelete: 'cascade' }),
+    nome: text('nome').notNull(),
+    /** Texto livre ("2 kg", "1 pacote"): ninguém faz conta com ela. */
+    quantidade: text('quantidade'),
+    compradoEm: timestamp('comprado_em', { withTimezone: true }),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabela) => [index('itens_de_compra_lista_id_idx').on(tabela.listaId)],
+)
+
 export type Casa = typeof casas.$inferSelect
 export type NovaCasa = typeof casas.$inferInsert
 export type Morador = typeof moradores.$inferSelect
@@ -472,3 +523,5 @@ export type NovoConvite = typeof convites.$inferInsert
 export type Pareamento = typeof pareamentos.$inferSelect
 export type Pedido = typeof pedidos.$inferSelect
 export type RecuperacaoDeSenha = typeof recuperacoesDeSenha.$inferSelect
+export type ListaDeCompra = typeof listasDeCompra.$inferSelect
+export type ItemDeCompra = typeof itensDeCompra.$inferSelect

@@ -89,6 +89,14 @@ export default function RootLayout() {
           {/* Criar e editar tarefa abrem POR CIMA das abas e voltam para elas. */}
           <Stack.Screen name="tarefa/nova" options={{ title: 'Nova tarefa', presentation: 'modal' }} />
           <Stack.Screen name="tarefa/[id]" options={{ title: 'Tarefa', presentation: 'modal' }} />
+          {/* Lista de compras (ADR-0021): uma por lugar, aberta pelo atalho da aba Tarefas. */}
+          <Stack.Screen name="compras/index" options={{ title: 'Compras' }} />
+          <Stack.Screen name="compras/[id]" options={{ title: 'Lista' }} />
+          <Stack.Screen name="compras/nova" options={{ title: 'Nova lista', presentation: 'modal' }} />
+          <Stack.Screen
+            name="compras/editar/[id]"
+            options={{ title: 'Editar lista', presentation: 'modal' }}
+          />
         </Stack>
       </QueryClientProvider>
     </KeyboardProvider>

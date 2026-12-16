@@ -24,13 +24,13 @@ Persona: dono do produto. Prioriza, define escopo por horizonte, protege as regr
 
 Lista canônica: [casa-decisoes-produto.md](../../../casa-decisoes-produto.md) → "Decisões ainda em
 aberto". Fechadas até 2026-10-28: ADR-0007 a ADR-0011, o corte 0a/0b, a primeira tela, a VPS
-(ADR-0014) e o escopo de lista de compras, finanças e distribuição (ADR-0015 a ADR-0017).
+(ADR-0014) e o escopo de lista de compras, finanças e distribuição (ADR-0015 a ADR-0017). Em
+2026-12-16, o lugar da lista de compras (ADR-0021, atalho na aba Tarefas até o Figma).
 Restam:
 
 1. **Modelo de negócio** sustentável → Épico 6.
 2. **Termos + política de privacidade** (LGPD), exclusão e exportação → Épico 6.
 3. **E2E**: Maestro × Detox → Épico 6.
-4. **Onde a lista de compras mora** na navegação de 4 abas → Épico 3b.
 
 ## Definition of Done
 

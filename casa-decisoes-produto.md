@@ -42,6 +42,8 @@ Skills `casa-*` referenciam este arquivo; se um ADR mudar, as skills afetadas mu
 | [0017](#adr-0017--distribuição-testflight-contas-da-prumoz-e-ota-de-teste) | Distribuição: TestFlight interno, contas de loja da Prumoz, OTA no canal `preview` | ✅ Aceito |
 | [0018](#adr-0018--e-mail-transacional-pelo-resend-antes-do-beta) | E-mail transacional pelo Resend, antes do beta | ✅ Aceito |
 | [0019](#adr-0019--criança-é-moradora-com-papel-e-o-que-ela-faz-espera-um-adulto) | Criança é moradora, com papel; o que ela faz espera um adulto | ✅ Aceito (fatia 1) |
+| [0020](#adr-0020--recuperar-senha-com-código-por-e-mail-e-senha-mínima-de-8) | Recuperar senha com código por e-mail, e senha mínima de 8 | ✅ Aceito |
+| [0021](#adr-0021--lista-de-compras-simples-antes-do-realtime-uma-lista-por-lugar) | Lista de compras simples antes do realtime, uma lista por lugar | ✅ Aceito |
 
 ---
 
@@ -907,6 +909,61 @@ e-mail, que o ADR-0018 já escolheu (Resend).
 - A verificação de e-mail do ADR-0003 continua pendente no B6 e pode reaproveitar o `Correio`
   (`apps/api/src/email/correio.ts`).
 
+---
+
+## ADR-0021 — Lista de compras simples antes do realtime, uma lista por lugar
+
+**Data:** 2026-12-16 · **Status:** ✅ Aceito · **Antecipa e ajusta o** [ADR-0015](#adr-0015--lista-de-compras-compartilhada-depois-do-épico-3) · **Fecha a decisão em aberto nº 11**
+
+### Contexto
+
+O Bruno pediu em 2026-12-16 uma lista de compras que a casa vai enchendo ao longo da semana, para o
+mercado, e que também serve para compra do dia a dia, como o pão da manhã na padaria. O ADR-0015
+deixava a lista para depois do realtime do Épico 3, com uma lista só por casa. Perguntado, ele escolheu
+a versão simples agora: sem sincronização ao vivo e com uma lista por lugar.
+
+### Decisão
+
+- **Entra agora, antes do Épico 3.** O ADR-0015 continua valendo no resto (item não dá ponto, nada
+  conta item por pessoa). O que muda é a ordem e a forma.
+- **Sem realtime.** A tela busca de novo ao abrir, ao voltar para ela, ao puxar para baixo e a cada
+  15 segundos enquanto uma lista está aberta. Duas pessoas no mercado veem a mudança da outra com até
+  uns 15 segundos de atraso. Quando o canal do Épico 3 chegar, ele troca o intervalo; a API não muda.
+- **Uma lista por lugar.** A casa cria quantas listas quiser, cada uma com um nome livre de até 30
+  letras ("Mercado", "Padaria", "Farmácia"). Lista vazia mostra esses três como atalho.
+- **Item é nome e, se quiser, quantidade em texto livre** ("2 kg", "1 pacote"). Marcar como comprado
+  guarda a hora; tocar de novo devolve o item para a lista, que é o caso do pão de todo dia. "Limpar
+  comprados" apaga os itens marcados.
+- **Lista pode apontar para uma tarefa** da casa (por exemplo "Compras da semana"). Quando não sobra
+  nada a comprar numa lista ligada, a tela oferece concluir essa tarefa, pelo caminho de sempre (adulto
+  conclui, criança pede). O ponto continua vindo só da tarefa. Apagar a tarefa desfaz a ligação, não a
+  lista.
+- **Sem autoria.** Nem lista nem item guardam quem criou, quem adicionou ou quem comprou. Não há coluna
+  de morador nessas tabelas, então não existe consulta que conte item por pessoa (§2, regra 1). A
+  guarda `compras-sem-autoria` em `npm run guards` e o `check-migration.sh` seguram isso.
+- **Criança (ADR-0019):** vê as listas e adiciona item, porque "acabou o leite" é justamente o que
+  uma criança percebe. Marcar como comprado, apagar item, limpar comprados e criar, renomear ou apagar
+  lista é de adulto. Quem faz a compra é adulto; a policy do banco recusa o resto (`papel_atual()`).
+- **Onde mora (fecha a decisão nº 11, provisório até o Figma):** não vira aba. Fica um atalho no topo
+  da aba Tarefas, "Compras", com quantos itens faltam, que abre as listas. O §5 segue com 4 abas.
+- **Sem sinal, nada some calado.** Se adicionar falhar, o texto fica no campo e a tela avisa.
+
+### Alternativas descartadas
+
+- **Esperar o Épico 3:** o Bruno precisa da lista agora, e a busca a cada 15 segundos cobre o caso
+  comum (uma pessoa compra, a outra anota em casa).
+- **Uma lista só, com o lugar como etiqueta no item:** a ida à padaria e a ida ao mercado são idas
+  diferentes, com "terminei" diferente. Lista por lugar deixa isso direto.
+- **Guardar quem adicionou ou comprou:** ajudaria pouco e abriria a porta para contar item por pessoa.
+- **Criança marcando comprado:** ela não faz a compra, e marcar errado esconde um item que faltava.
+- **Uma aba nova:** quebra as 4 abas do §5 antes do Figma decidir.
+
+### Consequências
+
+- Duas tabelas novas, `listas_de_compra` e `itens_de_compra`, com RLS por casa (migration 0013).
+- A lista sem sinal continua sem sincronizar até o offline do Épico 6. O app avisa quando falha.
+- O Épico 3b do roadmap passa a ser "trocar o intervalo pelo realtime", não a lista inteira.
+- O lugar no app é provisório: se o Figma do Épico 3 puser a lista em outro canto, muda só a navegação.
 
 ## Decisões ainda em aberto
 
@@ -928,9 +985,10 @@ Fechada em 2026-10-26: nº 5 → [ADR-0014](#adr-0014--produção-na-vps-do-impr
 |---|---|---|
 | 8 | Modelo de negócio sustentável | Épico 6 |
 | 10 | Termos de uso + política de privacidade (LGPD), exclusão e exportação de dados — a App Store também exige excluir a conta pelo app (ADR-0017) | Épico 6 |
-| 11 | Onde a lista de compras mora na navegação de 4 abas ([ADR-0015](#adr-0015--lista-de-compras-compartilhada-depois-do-épico-3)) | Épico 3b |
 
 Fechadas em 2026-08-28: nº 6 → [ADR-0011](#adr-0011--pulso-semanal-só-de-humor) ·
 nº 7 → [ADR-0010](#adr-0010--rodízio-com-bônus-de-pontos-para-tarefa-detestada) ·
 nº 9 → **criador da Fase 0** é a primeira tela a prototipar (é o portão de retenção do §2.3 e o que o
 Épico 1 entrega; registrado no roadmap, não vira ADR).
+Fechada em 2026-12-16: nº 11 → [ADR-0021](#adr-0021--lista-de-compras-simples-antes-do-realtime-uma-lista-por-lugar)
+(atalho no topo da aba Tarefas, provisório até o Figma).
