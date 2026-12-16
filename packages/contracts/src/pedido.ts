@@ -2,23 +2,41 @@ import { z } from 'zod'
 import { uuidSchema } from './comum'
 
 /**
- * Pedido da criança (ADR-0019): o que ela fez e espera um adulto confirmar.
- * Nesta fatia só existe pedido de concluir tarefa; troca de recompensa chega
- * com as recompensas.
+ * Pedido da criança (ADR-0019): o que ela fez ou quer, e espera um adulto
+ * confirmar. Concluir tarefa ou trocar pontos por uma recompensa (ADR-0022).
  */
 export const estadoDePedidoSchema = z.enum(['pendente', 'aprovado', 'recusado'])
 
-export const tipoDePedidoSchema = z.enum(['concluir_tarefa'])
+export const tipoDePedidoSchema = z.enum(['concluir_tarefa', 'trocar_recompensa'])
 
-export const pedidoSchema = z.object({
+const baseDoPedido = {
   id: uuidSchema,
-  tipo: tipoDePedidoSchema,
-  tarefaId: uuidSchema,
   criancaId: uuidSchema,
   estado: estadoDePedidoSchema,
   criadoEm: z.iso.datetime(),
   decididoEm: z.iso.datetime().nullable(),
+}
+
+export const pedidoDeConclusaoSchema = z.object({
+  ...baseDoPedido,
+  tipo: z.literal('concluir_tarefa'),
+  tarefaId: uuidSchema,
 })
+
+/**
+ * Troca: custo, minutos e título são a foto da recompensa no pedido — mudar o
+ * preço depois não muda o que a criança pediu.
+ */
+export const pedidoDeTrocaSchema = z.object({
+  ...baseDoPedido,
+  tipo: z.literal('trocar_recompensa'),
+  recompensaId: uuidSchema,
+  titulo: z.string(),
+  custo: z.number().int().positive(),
+  minutos: z.number().int().positive(),
+})
+
+export const pedidoSchema = z.discriminatedUnion('tipo', [pedidoDeConclusaoSchema, pedidoDeTrocaSchema])
 
 /** `GET /api/pedidos?estado=pendente` — sem filtro, devolve todos que a pessoa enxerga. */
 export const filtroDePedidosSchema = z.object({
@@ -33,4 +51,6 @@ export const listaDePedidosSchema = z.array(pedidoSchema)
  */
 export type EstadoDePedido = z.infer<typeof estadoDePedidoSchema>
 export type Pedido = z.infer<typeof pedidoSchema>
+export type PedidoDeConclusao = z.infer<typeof pedidoDeConclusaoSchema>
+export type PedidoDeTroca = z.infer<typeof pedidoDeTrocaSchema>
 export type FiltroDePedidos = z.infer<typeof filtroDePedidosSchema>

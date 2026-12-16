@@ -63,7 +63,10 @@ const VAZIO_DA_CRIANCA = 'Nenhuma tarefa por aqui ainda. Um adulto da casa cria 
 function pedidoDeHoje(pedidos: readonly Pedido[], tarefaId: string): Pedido | undefined {
   const hoje = new Date().toDateString()
   return pedidos.find(
-    (pedido) => pedido.tarefaId === tarefaId && new Date(pedido.criadoEm).toDateString() === hoje,
+    (pedido) =>
+      pedido.tipo === 'concluir_tarefa' &&
+      pedido.tarefaId === tarefaId &&
+      new Date(pedido.criadoEm).toDateString() === hoje,
   )
 }
 

@@ -44,6 +44,7 @@ Skills `casa-*` referenciam este arquivo; se um ADR mudar, as skills afetadas mu
 | [0019](#adr-0019--criança-é-moradora-com-papel-e-o-que-ela-faz-espera-um-adulto) | Criança é moradora, com papel; o que ela faz espera um adulto | ✅ Aceito (fatia 1) |
 | [0020](#adr-0020--recuperar-senha-com-código-por-e-mail-e-senha-mínima-de-8) | Recuperar senha com código por e-mail, e senha mínima de 8 | ✅ Aceito |
 | [0021](#adr-0021--lista-de-compras-simples-antes-do-realtime-uma-lista-por-lugar) | Lista de compras simples antes do realtime, uma lista por lugar | ✅ Aceito |
+| [0022](#adr-0022--recompensas-e-trocas-a-criança-troca-pontos-por-tempo-e-um-adulto-libera) | Recompensas e trocas: a criança troca pontos por tempo, e um adulto libera | ✅ Aceito |
 
 ---
 
@@ -964,6 +965,57 @@ a versão simples agora: sem sincronização ao vivo e com uma lista por lugar.
 - A lista sem sinal continua sem sincronizar até o offline do Épico 6. O app avisa quando falha.
 - O Épico 3b do roadmap passa a ser "trocar o intervalo pelo realtime", não a lista inteira.
 - O lugar no app é provisório: se o Figma do Épico 3 puser a lista em outro canto, muda só a navegação.
+
+## ADR-0022 — Recompensas e trocas: a criança troca pontos por tempo, e um adulto libera
+
+**Data:** 2026-12-16 · **Status:** ✅ Aceito · **Fatia C2 do** [ADR-0019](#adr-0019--criança-é-moradora-com-papel-e-o-que-ela-faz-espera-um-adulto) · **Usa a exceção prevista no ADR-0019 ao** [ADR-0010](#adr-0010--rodízio-com-bônus-de-pontos-para-tarefa-detestada)
+
+### Contexto
+
+A criança ganha pontos pelas tarefas que um adulto confirma (ADR-0019), mas até aqui os pontos não
+compravam nada. O Bruno pediu em 2026-12-16 a fatia 2: recompensas, trocas e o saldo da criança.
+
+### Decisão
+
+- **Recompensa é tempo numa atividade com um preço em pontos** ("30 min de videogame, 10 pontos").
+  Um adulto cria, edita e desativa; não há apagar, porque uma troca antiga aponta para ela. A criança
+  vê só as ativas.
+- **A troca é um pedido** do mesmo tipo dos de concluir tarefa (`pedidos`, tipo `trocar_recompensa`):
+  a criança pede, aparece em "Para confirmar" na aba Tarefas, e qualquer adulto libera ou recusa. O
+  pedido guarda o custo e os minutos do momento em que foi feito; mudar o preço depois não muda uma
+  troca já pedida. A criança não manda preço: a policy confere que o trio recompensa, custo e minutos
+  bate com uma recompensa ativa da casa.
+- **O saldo não é guardado em lugar nenhum.** É sempre os pontos das conclusões da criança menos o
+  custo das trocas liberadas. Troca pendente reserva os pontos: a criança não pede uma segunda troca
+  que o saldo, já descontada a primeira, não cobre.
+- **O banco garante que o saldo nunca fica negativo.** O trigger `saldo_cobre_a_troca` (0014) confere
+  na hora do pedido e na hora de liberar. Duas liberações ao mesmo tempo para a mesma criança são
+  serializadas por uma trava por criança (`pg_advisory_xact_lock`), para as duas não lerem o mesmo
+  saldo.
+- **Os pontos da casa não mudam com a troca.** "Sua parte" e "A casa" contam o que foi feito; gastar
+  não apaga esforço.
+- **A exceção ao ADR-0010 prevista na fatia 2 do ADR-0019:** um adulto lê o saldo de UMA criança por vez, ao lado do pedido
+  de troca dela, porque precisa disso para decidir. Nunca de adulto, nunca em lista, nunca numa tela
+  que compare crianças. A criança vê só o dela. As duas rotas (`/eu/saldo` e
+  `/casa/criancas/:id/saldo`) devolvem `{ saldo }` e nada mais (`strictObject`).
+- **Onde mora (provisório até o Figma):** o adulto cuida das recompensas na aba Casa; a criança vê o
+  saldo, as recompensas e as trocas na aba Casa dela.
+
+### Alternativas descartadas
+
+- **Guardar o saldo numa coluna:** seria uma segunda verdade que pode divergir das conclusões, e uma
+  tabela de números por morador é o que o §2 evita.
+- **Conferir o saldo numa policy:** a policy de `pedidos` precisaria ler `pedidos`, e o Postgres entra
+  em recursão. O trigger lê como quem está na transação e não tem esse problema.
+- **Trava por `select ... for update` na criança:** o adulto não tem UPDATE na linha de outro morador.
+- **A troca acontecer sem adulto:** o tempo de tela é combinado da família; um adulto liberando é o
+  combinado acontecendo.
+
+### Consequências
+
+- Tabela nova `recompensas` e três colunas novas em `pedidos` (migration 0014). O down recusa rodar se
+  já existir alguma troca, para não perder histórico calado.
+- O C3 (acabamento da tela da criança, guardas, concorrência, LGPD) parte daqui.
 
 ## Decisões ainda em aberto
 

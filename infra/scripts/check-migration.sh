@@ -50,7 +50,7 @@ aplica_down() {
 estrutura() { # asserções que valem depois de todo up
   # ── 0000 + 0001: toda tabela nasce com RLS, FORCE e dono casa_owner.
   local tabela
-  for tabela in moradores casas sessoes revoked_tokens tarefas convites conclusoes pareamentos pedidos recuperacoes_senha listas_de_compra itens_de_compra; do
+  for tabela in moradores casas sessoes revoked_tokens tarefas convites conclusoes pareamentos pedidos recuperacoes_senha listas_de_compra itens_de_compra recompensas; do
     afirma "tabela $tabela existe" "1" \
       "$(como_owner -c "select count(*) from pg_tables where schemaname='public' and tablename='$tabela'")"
     afirma "$tabela com RLS habilitada" "t" \
@@ -313,6 +313,22 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select has_column_privilege('casa_app','itens_de_compra','comprado_em','INSERT')")"
   afirma "um nome de lista por casa (índice único)" "1" \
     "$(como_owner -c "select count(*) from pg_indexes where indexname='listas_de_compra_nome_por_casa'")"
+  # ── 0014 (ADR-0022): recompensas e trocas. Sem tabela de saldo; a recompensa
+  # não tem autor nem se apaga; o saldo que cobre a troca é conferido no banco.
+  afirma "recompensas não têm FK para moradores" "0" \
+    "$(como_owner -c "select count(*) from pg_constraint where contype='f' and conrelid='recompensas'::regclass and confrelid='moradores'::regclass")"
+  afirma "três policies em recompensas" "3" \
+    "$(como_owner -c "select count(*) from pg_policies where tablename='recompensas'")"
+  afirma "só adulto cria e edita recompensa" "2" \
+    "$(como_owner -c "select count(*) from pg_policies where tablename='recompensas' and cmd in ('INSERT','UPDATE') and with_check ilike '%adulto%'")"
+  afirma "casa_app NÃO apaga recompensa" "f" \
+    "$(como_owner -c "select has_table_privilege('casa_app','recompensas','DELETE')")"
+  afirma "casa_app NÃO reescreve custo nem recompensa de um pedido" "f" \
+    "$(como_owner -c "select has_column_privilege('casa_app','pedidos','custo','UPDATE') or has_column_privilege('casa_app','pedidos','recompensa_id','UPDATE') or has_column_privilege('casa_app','pedidos','minutos','UPDATE')")"
+  afirma "o banco confere o saldo da troca (trigger)" "1" \
+    "$(como_owner -c "select count(*) from pg_trigger where tgname='saldo_cobre_a_troca' and tgrelid='pedidos'::regclass")"
+  afirma "nenhuma tabela de saldo" "0" \
+    "$(como_owner -c "select count(*) from pg_tables where schemaname='public' and tablename ilike '%saldo%'")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"
