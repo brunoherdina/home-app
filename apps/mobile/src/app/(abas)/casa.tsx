@@ -3,6 +3,7 @@ import type { MoradorPublico } from '@casa/contracts'
 import { Redirect, useRouter } from 'expo-router'
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Convite } from '../../componentes/Convite'
+import { Criancas } from '../../componentes/Criancas'
 import { SemConexao } from '../../componentes/SemConexao'
 import { Botao } from '../../design-system/componentes/Botao'
 import { cores, espacos, raios, textos, type Cor } from '../../design-system/tokens'
@@ -45,8 +46,11 @@ export default function Casa() {
     },
   })
 
-  function confirmaSaida() {
-    Alert.alert('Sair da conta?', 'Para voltar, é só entrar de novo com e-mail e senha.', [
+  function confirmaSaida(souAdulto: boolean) {
+    const volta = souAdulto
+      ? 'Para voltar, é só entrar de novo com e-mail e senha.'
+      : 'Para voltar, um adulto da casa gera um código novo.'
+    Alert.alert('Sair da conta?', volta, [
       { text: 'Ficar', style: 'cancel' },
       { text: 'Sair', style: 'destructive', onPress: () => saida.mutate() },
     ])
@@ -74,6 +78,11 @@ export default function Casa() {
   if (!casaQuery.data) return <Redirect href="/nova-casa" />
 
   const { casa, euId, moradores } = casaQuery.data
+  // O papel só decide o que a tela OFERECE. Quem barra a criança de convidar
+  // ou cadastrar é o banco (ADR-0019); aqui é para ela não ver botão que daria
+  // erro.
+  const souAdulto = moradores.find((morador) => morador.id === euId)?.papel !== 'crianca'
+  const criancas = moradores.filter((morador) => morador.papel === 'crianca')
 
   return (
     <ScrollView contentContainerStyle={estilos.conteudo}>
@@ -88,17 +97,26 @@ export default function Casa() {
         </View>
       </View>
 
-      <View style={estilos.secao}>
-        <Text style={estilos.rotulo}>Convidar</Text>
-        <Convite />
-      </View>
+      {souAdulto ? (
+        <>
+          <View style={estilos.secao}>
+            <Text style={estilos.rotulo}>Crianças</Text>
+            <Criancas criancas={criancas} />
+          </View>
+
+          <View style={estilos.secao}>
+            <Text style={estilos.rotulo}>Convidar</Text>
+            <Convite />
+          </View>
+        </>
+      ) : null}
 
       {/* Variante `texto` e no fim da rolagem de propósito: sair é a ação mais
           rara desta tela e a única que custa digitar a senha de volta. */}
       <Botao
         titulo="Sair da conta"
         variante="texto"
-        aoTocar={confirmaSaida}
+        aoTocar={() => confirmaSaida(souAdulto)}
         ocupado={saida.isPending}
       />
     </ScrollView>
@@ -118,6 +136,7 @@ function ChipDeMorador({ morador, ehVoce }: { morador: MoradorPublico; ehVoce: b
     <View style={estilos.morador}>
       <View style={[estilos.bolinha, { backgroundColor: cor }]} />
       <Text style={estilos.apelido}>{ehVoce ? `${morador.apelido} (você)` : morador.apelido}</Text>
+      {morador.papel === 'crianca' ? <Text style={estilos.selo}>criança</Text> : null}
     </View>
   )
 }
@@ -141,4 +160,12 @@ const estilos = StyleSheet.create({
   },
   bolinha: { width: 14, height: 14, borderRadius: raios.pilula },
   apelido: { ...textos.corpo, color: cores.tinta },
+  selo: {
+    ...textos.legenda,
+    color: cores.moss,
+    paddingHorizontal: espacos.sm,
+    borderRadius: raios.pilula,
+    borderWidth: 1,
+    borderColor: cores.moss,
+  },
 })

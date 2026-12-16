@@ -28,6 +28,9 @@ export function CampoDeTexto<T extends FieldValues>({
       name={name}
       render={({ field, fieldState }) => (
         <Campo
+          // Entrega o TextInput ao formulário: é o que faz `setFocus` pular de
+          // um campo para o próximo pelo botão do teclado.
+          ref={field.ref}
           rotulo={rotulo}
           value={field.value ?? ''}
           onChangeText={field.onChange}

@@ -6,11 +6,14 @@ import {
   criarTarefaSchema,
   editarTarefaSchema,
   listaDeTarefasSchema,
+  pedidoSchema,
   pontosDaCasaSchema,
   tarefaSchema,
   uuidSchema,
 } from '@casa/contracts'
+import { papelDaTransacao } from '../db/identidade.js'
 import { exigeIdentidade } from '../plugins/exigeIdentidade.js'
+import { pedeConclusao } from '../tarefas/pedido.js'
 import { concluiTarefa, lePontosDaCasa } from '../tarefas/conclusao.js'
 import { apagaTarefa, criaTarefa, editaTarefa, listaTarefas } from '../tarefas/servico.js'
 import { valida } from './valida.js'
@@ -60,8 +63,16 @@ export const rotasTarefas: FastifyPluginAsync = async (app) => {
   app.post('/tarefas/:id/conclusoes', async (request, reply) => {
     const { id } = valida(parametrosDeTarefa, request.params)
     valida(concluirTarefaSchema, request.body ?? {})
-    const conclusao = await request.withUser((db) => concluiTarefa(db, id))
-    return reply.status(201).send(conclusaoSchema.parse(conclusao))
+    const resultado = await request.withUser(async (db) =>
+      (await papelDaTransacao(db)) === 'crianca'
+        ? ({ tipo: 'pedido', pedido: await pedeConclusao(db, id) } as const)
+        : ({ tipo: 'conclusao', conclusao: await concluiTarefa(db, id) } as const),
+    )
+
+    // Criança: 202, porque nada foi concluído ainda — nasceu um pedido que
+    // espera um adulto (ADR-0019). Adulto: 201 com a conclusão, como sempre.
+    if (resultado.tipo === 'pedido') return reply.status(202).send(pedidoSchema.parse(resultado.pedido))
+    return reply.status(201).send(conclusaoSchema.parse(resultado.conclusao))
   })
 
   /**

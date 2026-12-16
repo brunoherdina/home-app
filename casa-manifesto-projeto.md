@@ -54,6 +54,8 @@ A skill de domínio gerada deve validá-las.
 
 1. **Cooperação, não competição.** Nenhum schema, endpoint ou tela expõe ranking ou pódio por pessoa.
    Progresso individual existe só como "sua parte"; o resto é coletivo.
+   Vale também para criança (ADR-0019): o adulto vê o saldo de **uma** criança por vez, nunca uma
+   lista de crianças com números lado a lado.
 2. **Dados sensíveis são estruturalmente anônimos** (privacidade é pré-requisito de confiança, não
    ajuste posterior):
    - **Frustrações / incômodos** → viram **peso agregado** na distribuição de tarefas, **nunca
@@ -64,6 +66,9 @@ A skill de domínio gerada deve validá-las.
    - Anonimização deve ser garantida na **camada de dados (RLS/policies)**, não só na UI.
 3. **Onboarding é risco de retenção.** Setup pesado do criador é **diluído em D0–D7** via nudges
    contextuais; morador convidado entra **ultra-leve**.
+4. **Criança é moradora, e o que ela faz espera um adulto** (ADR-0019). Ela tem tarefas e pontos, mas
+   não cria nem edita tarefa, não convida e não entra no rodízio; o "Fiz" dela só vale ponto quando um
+   adulto confirma. Isso é policy no banco, não botão escondido na tela.
 
 ---
 

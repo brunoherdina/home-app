@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { pontosDaTarefa, type Tarefa } from '@casa/contracts'
+import { pontosDaTarefa, type Pedido, type Tarefa } from '@casa/contracts'
 import { Redirect, useRouter } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { PrimeirosPassos } from '../../componentes/PrimeirosPassos'
 import { SemConexao } from '../../componentes/SemConexao'
 import { CartaoDeTarefa } from '../../componentes/tarefa/CartaoDeTarefa'
+import { ParaConfirmar } from '../../componentes/tarefa/ParaConfirmar'
 import { pontosPorExtenso } from '../../componentes/tarefa/rotulos'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { BotaoFlutuante } from '../../design-system/componentes/BotaoFlutuante'
@@ -13,6 +14,7 @@ import { Segmentos } from '../../design-system/componentes/Segmentos'
 import { cores, espacos, raios, textos } from '../../design-system/tokens'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
+import { buscaPedidos, chaveDosPedidos } from '../../lib/api/pedidos'
 import {
   buscaPontos,
   buscaTarefas,
@@ -47,6 +49,21 @@ const VAZIO: Record<Filtro, string> = {
   livres: 'Nenhuma tarefa livre — todas têm alguém.',
 }
 
+/** A criança não cria tarefa, então o vazio dela não fala do "+". */
+const VAZIO_DA_CRIANCA = 'Nenhuma tarefa por aqui ainda. Um adulto da casa cria as tarefas.'
+
+/**
+ * O pedido que a criança fez HOJE para esta tarefa e ainda espera um adulto.
+ * O servidor aceita um por tarefa por dia (ADR-0019); o de ontem não segura o
+ * botão de hoje.
+ */
+function pedidoDeHoje(pedidos: readonly Pedido[], tarefaId: string): Pedido | undefined {
+  const hoje = new Date().toDateString()
+  return pedidos.find(
+    (pedido) => pedido.tarefaId === tarefaId && new Date(pedido.criadoEm).toDateString() === hoje,
+  )
+}
+
 /** Quanto tempo o "+3 pontos" fica na tela depois de concluir. */
 const MS_DO_RECADO = 4000
 
@@ -66,6 +83,12 @@ export default function Tarefas() {
   const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
   const tarefasQuery = useQuery({ queryKey: chaveDasTarefas, queryFn: buscaTarefas })
   const pontosQuery = useQuery({ queryKey: chaveDosPontos, queryFn: buscaPontos })
+  // O adulto vê os pendentes de todas as crianças ("Para confirmar"); a
+  // criança vê só os dela ("Esperando um adulto"). Quem recorta é o banco.
+  const pedidosQuery = useQuery({
+    queryKey: [...chaveDosPedidos, 'pendente'],
+    queryFn: () => buscaPedidos('pendente'),
+  })
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const [recado, setRecado] = useState<string | null>(null)
   // O giro do "puxar para atualizar" é do GESTO, não de qualquer refetch: as
@@ -81,9 +104,14 @@ export default function Tarefas() {
 
   const conclusao = useMutation({
     mutationFn: (tarefa: Tarefa) => concluiTarefa(tarefa.id),
-    onSuccess: async (feita, tarefa) => {
-      // O número vem da RESPOSTA, não do cálculo local: é o que foi gravado.
-      setRecado(`${tarefa.titulo}: feito! +${pontosPorExtenso(feita.pontos)} na sua parte.`)
+    onSuccess: async (resultado, tarefa) => {
+      if (resultado.tipo === 'pedido') {
+        setRecado(`${tarefa.titulo}: pronto! Agora é só esperar um adulto confirmar.`)
+      } else {
+        // O número vem da RESPOSTA, não do cálculo local: é o que foi gravado.
+        const { pontos } = resultado.conclusao
+        setRecado(`${tarefa.titulo}: feito! +${pontosPorExtenso(pontos)} na sua parte.`)
+      }
       await depoisDeMudarTarefas(cache)
     },
   })
@@ -98,7 +126,18 @@ export default function Tarefas() {
    * "desfazer" ainda não existe (migration 0007). Um toque errado seria ponto
    * para sempre na sua parte.
    */
-  function confirmaConclusao(tarefa: Tarefa) {
+  function confirmaConclusao(tarefa: Tarefa, souCrianca: boolean) {
+    if (souCrianca) {
+      Alert.alert(
+        `Você fez "${tarefa.titulo}"?`,
+        `Um adulto da casa vai confirmar. Depois disso, vale ${pontosPorExtenso(pontosDaTarefa(tarefa))} para você.`,
+        [
+          { text: 'Ainda não', style: 'cancel' },
+          { text: 'Fiz', onPress: () => conclusao.mutate(tarefa) },
+        ],
+      )
+      return
+    }
     Alert.alert(
       `Concluir "${tarefa.titulo}"?`,
       `Vale ${pontosPorExtenso(pontosDaTarefa(tarefa))} para a sua parte.`,
@@ -109,7 +148,7 @@ export default function Tarefas() {
     )
   }
 
-  const consultas = [casaQuery, tarefasQuery, pontosQuery]
+  const consultas = [casaQuery, tarefasQuery, pontosQuery, pedidosQuery]
   const comErro = consultas.find((consulta) => consulta.isError)
 
   if (comErro?.error instanceof ErroDaApi && comErro.error.status === 401) {
@@ -136,6 +175,9 @@ export default function Tarefas() {
   const { euId } = casaQuery.data
   const pontos = pontosQuery.data
   const lista = filtra(tarefasQuery.data, filtro, euId)
+  const souCrianca = moradores.get(euId)?.papel === 'crianca'
+  const pendentes = pedidosQuery.data ?? []
+  const tarefasPorId = new Map(tarefasQuery.data.map((tarefa) => [tarefa.id, tarefa]))
 
   return (
     <View style={estilos.raiz}>
@@ -167,24 +209,46 @@ export default function Tarefas() {
               </Text>
             </View>
             {recado ? <Aviso tom="nota" mensagem={recado} /> : null}
-            <PrimeirosPassos moradores={casaQuery.data.moradores.length} suaParte={pontos.suaParte} />
+            {souCrianca ? null : (
+              <>
+                <ParaConfirmar pedidos={pendentes} tarefas={tarefasPorId} moradores={moradores} />
+                <PrimeirosPassos
+                  moradores={casaQuery.data.moradores.length}
+                  suaParte={pontos.suaParte}
+                />
+              </>
+            )}
             {conclusao.isError ? <Aviso mensagem={mensagemDoErro(conclusao.error)} /> : null}
             <Segmentos rotulo="Mostrar" opcoes={FILTROS} valor={filtro} aoEscolher={setFiltro} />
           </View>
         }
-        ListEmptyComponent={<Aviso tom="nota" mensagem={VAZIO[filtro]} />}
+        ListEmptyComponent={
+          <Aviso
+            tom="nota"
+            mensagem={souCrianca && filtro === 'todas' ? VAZIO_DA_CRIANCA : VAZIO[filtro]}
+          />
+        }
         renderItem={({ item }) => (
           <CartaoDeTarefa
             tarefa={item}
             moradores={moradores}
             euId={euId}
-            aoAbrir={() => router.push(`/tarefa/${item.id}`)}
-            aoConcluir={() => confirmaConclusao(item)}
+            aoAbrir={souCrianca ? undefined : () => router.push(`/tarefa/${item.id}`)}
+            aoConcluir={
+              // A criança pede Aberta e o Fixo dela; o resto o banco recusaria.
+              souCrianca && item.modo !== 'aberta' && item.responsavelId !== euId
+                ? undefined
+                : () => confirmaConclusao(item, souCrianca)
+            }
             concluindo={conclusao.isPending && conclusao.variables?.id === item.id}
+            rotuloDoConcluir={souCrianca ? 'Fiz' : 'Concluir'}
+            esperandoAdulto={souCrianca && pedidoDeHoje(pendentes, item.id) !== undefined}
           />
         )}
       />
-      <BotaoFlutuante rotulo="Nova tarefa" aoTocar={() => router.push('/tarefa/nova')} />
+      {souCrianca ? null : (
+        <BotaoFlutuante rotulo="Nova tarefa" aoTocar={() => router.push('/tarefa/nova')} />
+      )}
     </View>
   )
 }

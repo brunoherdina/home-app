@@ -1,5 +1,6 @@
 import {
   boolean,
+  date,
   index,
   pgEnum,
   pgTable,
@@ -7,8 +8,10 @@ import {
   text,
   timestamp,
   uuid,
+  uniqueIndex,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
 
 /**
  * Fonte da verdade do schema (ADR-0005). O `.sql` sai do `drizzle-kit generate`;
@@ -26,6 +29,14 @@ import {
  * nascendo vazia — os dois andam juntos, no mesmo PR (ver contracts/casa.ts).
  */
 export const tipoDeCasa = pgEnum('tipo_de_casa', ['casal', 'republica', 'familia'])
+
+/**
+ * Adulto ou criança (ADR-0019). A criança é moradora de verdade — tem tarefas,
+ * pontos e vê a casa —, mas não muda a casa: criar, editar e apagar tarefa e
+ * convidar são de adulto, e o que ela conclui vira pedido até um adulto
+ * confirmar. Quem barra é a policy (`papel_atual()`, 0009), não o handler.
+ */
+export const papelMorador = pgEnum('papel_morador', ['adulto', 'crianca'])
 
 export const casas = pgTable('casas', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -48,8 +59,13 @@ export const moradores = pgTable(
     apelido: text('apelido').notNull(),
     /** Token de cor do design system, não `#hex` — ver casa-ux-ui. */
     cor: text('cor').notNull(),
-    /** Normalizado (trim + minúsculas) no contract ANTES de chegar aqui. */
-    email: text('email').notNull().unique(),
+    /**
+     * Normalizado (trim + minúsculas) no contract ANTES de chegar aqui.
+     * Nullable só para criança (ADR-0019): ela entra por código de pareamento,
+     * sem e-mail nem senha. O CHECK `email_so_falta_para_crianca` (0009, à mão)
+     * mantém o e-mail obrigatório para adulto.
+     */
+    email: text('email').unique(),
     /** Nullable: conta social (Google/Apple) não tem senha local (ADR-0003). */
     hashSenha: text('hash_senha'),
     googleSub: text('google_sub').unique(),
@@ -60,6 +76,13 @@ export const moradores = pgTable(
     appleSub: text('apple_sub').unique(),
     /** O token de 24 h é gerado no Épico 1; o TRANSPORTE do e-mail é Épico 0b. */
     emailVerificadoEm: timestamp('email_verificado_em', { withTimezone: true }),
+    /** Default `adulto`: toda conta que já existe é de adulto, e o register continua criando adulto. */
+    papel: papelMorador('papel').notNull().default('adulto'),
+    /**
+     * O adulto que cadastrou a criança (`cria_crianca()`, 0009). NULL em conta
+     * de adulto. `set null`: apagar a conta de quem cadastrou não apaga a criança.
+     */
+    criadoPor: uuid('criado_por').references((): AnyPgColumn => moradores.id, { onDelete: 'set null' }),
     criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
   },
   (tabela) => [
@@ -242,6 +265,15 @@ export const conclusoes = pgTable(
       .references(() => casas.id, { onDelete: 'cascade' }),
     moradorId: uuid('morador_id').references(() => moradores.id, { onDelete: 'set null' }),
     pontos: smallint('pontos').notNull(),
+    /**
+     * O pedido da criança que esta conclusão confirma (ADR-0019), ou NULL quando
+     * um adulto concluiu por si. Único: um pedido aprovado vira UMA conclusão.
+     * A policy de INSERT (0011) só aceita `morador_id` de outra pessoa quando o
+     * pedido foi aprovado por quem está gravando.
+     */
+    pedidoId: uuid('pedido_id')
+      .unique()
+      .references((): AnyPgColumn => pedidos.id, { onDelete: 'set null' }),
     concluidaEm: timestamp('concluida_em', { withTimezone: true }).notNull().defaultNow(),
   },
   (tabela) => [
@@ -301,6 +333,128 @@ export const convites = pgTable(
   (tabela) => [index('convites_casa_id_idx').on(tabela.casaId)],
 )
 
+export const tipoDePedido = pgEnum('tipo_de_pedido', ['concluir_tarefa', 'trocar_recompensa'])
+
+export const estadoDePedido = pgEnum('estado_de_pedido', ['pendente', 'aprovado', 'recusado'])
+
+/**
+ * O que a criança fez e espera um adulto confirmar (ADR-0019). Nesta fatia só
+ * existe `concluir_tarefa`; `trocar_recompensa` já está no enum para a 0012 não
+ * precisar de `ALTER TYPE`, mas o CHECK `pedido_tem_o_alvo_do_tipo` (0011)
+ * recusa esse tipo até as recompensas existirem.
+ *
+ * Sem DELETE para ninguém: pedido recusado fica como histórico, e é o estado
+ * `recusado` que libera a criança a pedir de novo no mesmo dia.
+ */
+export const pedidos = pgTable(
+  'pedidos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    casaId: uuid('casa_id')
+      .notNull()
+      .references(() => casas.id, { onDelete: 'cascade' }),
+    criancaId: uuid('crianca_id')
+      .notNull()
+      .references(() => moradores.id, { onDelete: 'cascade' }),
+    tipo: tipoDePedido('tipo').notNull(),
+    /** Cascade: tarefa apagada leva os pedidos dela, como leva as conclusões. */
+    tarefaId: uuid('tarefa_id').references(() => tarefas.id, { onDelete: 'cascade' }),
+    estado: estadoDePedido('estado').notNull().default('pendente'),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+    /** `set null`: apagar a conta de quem decidiu não desfaz a decisão. */
+    decididoPor: uuid('decidido_por').references(() => moradores.id, { onDelete: 'set null' }),
+    decididoEm: timestamp('decidido_em', { withTimezone: true }),
+    /**
+     * O dia do pedido no fuso da casa, para o índice de "um pedido por tarefa
+     * por dia". Fuso fixo de São Paulo enquanto a casa não tem fuso próprio.
+     */
+    dia: date('dia', { mode: 'string' })
+      .notNull()
+      .generatedAlwaysAs(sql`(("criado_em" AT TIME ZONE 'America/Sao_Paulo'))::date`),
+  },
+  (tabela) => [
+    index('pedidos_casa_id_estado_idx').on(tabela.casaId, tabela.estado),
+    uniqueIndex('pedidos_uma_conclusao_por_dia')
+      .on(tabela.tarefaId, tabela.criancaId, tabela.dia)
+      .where(sql`"estado" <> 'recusado' AND "tipo" = 'concluir_tarefa'`),
+  ],
+)
+
+/**
+ * Código de uso único que liga o aparelho da criança à conta dela (ADR-0019).
+ * Quem gera é um adulto da casa; quem usa é o aparelho, sem e-mail nem senha.
+ *
+ * O código não fica guardado, só o hash: a tabela não serve para ler código de
+ * ninguém. casa_app só INSERE (sem SELECT), e quem procura pelo hash e marca o
+ * uso é `pareia_crianca()` (0010), chamada pelo casa_auth.
+ */
+export const pareamentos = pgTable(
+  'pareamentos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    casaId: uuid('casa_id')
+      .notNull()
+      .references(() => casas.id, { onDelete: 'cascade' }),
+    /** Cascade: criança apagada não deixa código que abriria sessão para ninguém. */
+    criancaId: uuid('crianca_id')
+      .notNull()
+      .references(() => moradores.id, { onDelete: 'cascade' }),
+    /** sha-256 em hex do código já normalizado pelo contrato. */
+    codigoHash: text('codigo_hash').notNull(),
+    /**
+     * 15 minutos, decididos pelo banco: casa_app não tem INSERT nesta coluna,
+     * então ninguém emite código que vale mais do que isso.
+     */
+    expiraEm: timestamp('expira_em', { withTimezone: true })
+      .notNull()
+      .default(sql`now() + interval '15 minutes'`),
+    usadoEm: timestamp('usado_em', { withTimezone: true }),
+    criadoPor: uuid('criado_por')
+      .notNull()
+      .references(() => moradores.id, { onDelete: 'cascade' }),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabela) => [index('pareamentos_codigo_hash_idx').on(tabela.codigoHash)],
+)
+
+/**
+ * Recuperação de senha (ADR-0020): um código de 6 números que vai por e-mail,
+ * vale 15 minutos, aceita 5 palpites e serve uma vez só.
+ *
+ * Código digitado, e não link: o app ainda não abre link direto (story 13b), e
+ * um link que só funciona no navegador obrigaria uma página web de redefinição
+ * que o projeto não tem. Seis números se digitam olhando o e-mail no mesmo
+ * celular.
+ */
+export const recuperacoesDeSenha = pgTable(
+  'recuperacoes_senha',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Cascade: conta apagada não deixa código que redefiniria senha de ninguém. */
+    moradorId: uuid('morador_id')
+      .notNull()
+      .references(() => moradores.id, { onDelete: 'cascade' }),
+    /** sha-256 em hex do código. O código em claro só existe no e-mail. */
+    codigoHash: text('codigo_hash').notNull(),
+    /**
+     * 15 minutos, decididos pelo banco: casa_auth não tem INSERT nesta coluna,
+     * então nem um bug na API emite código que vale mais do que isso.
+     */
+    expiraEm: timestamp('expira_em', { withTimezone: true })
+      .notNull()
+      .default(sql`now() + interval '15 minutes'`),
+    /** Preenchido quando o código troca a senha OU quando um pedido novo o substitui. */
+    usadoEm: timestamp('usado_em', { withTimezone: true }),
+    /**
+     * Palpites errados. Com 6 números há um milhão de códigos; 5 palpites por
+     * código dão 1 chance em 200 mil, e o rate limit da rota fecha o resto.
+     */
+    tentativas: smallint('tentativas').notNull().default(0),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabela) => [index('recuperacoes_senha_morador_id_idx').on(tabela.moradorId)],
+)
+
 export type Casa = typeof casas.$inferSelect
 export type NovaCasa = typeof casas.$inferInsert
 export type Morador = typeof moradores.$inferSelect
@@ -315,3 +469,6 @@ export type Conclusao = typeof conclusoes.$inferSelect
 export type NovaConclusao = typeof conclusoes.$inferInsert
 export type Convite = typeof convites.$inferSelect
 export type NovoConvite = typeof convites.$inferInsert
+export type Pareamento = typeof pareamentos.$inferSelect
+export type Pedido = typeof pedidos.$inferSelect
+export type RecuperacaoDeSenha = typeof recuperacoesDeSenha.$inferSelect

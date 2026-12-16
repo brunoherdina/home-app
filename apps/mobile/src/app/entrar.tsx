@@ -27,7 +27,7 @@ type Formulario = { email: string; senha: string }
 export default function Entrar() {
   const cache = useQueryClient()
 
-  const { control, handleSubmit, formState } = useForm<Formulario, unknown, Login>({
+  const { control, handleSubmit, formState, getValues } = useForm<Formulario, unknown, Login>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', senha: '' },
     // Reprovar enquanto a pessoa digita o e-mail é ruído; ao sair do campo, não.
@@ -63,6 +63,12 @@ export default function Entrar() {
             aoTocar={() => router.push('/criar-conta')}
             desabilitado={login.isPending}
           />
+          <Botao
+            titulo="Sou criança da casa"
+            variante="texto"
+            aoTocar={() => router.push('/entrar-crianca')}
+            desabilitado={login.isPending}
+          />
         </>
       }
     >
@@ -91,6 +97,17 @@ export default function Entrar() {
         // Envia direto do teclado: o botão fica no rodapé e o teclado o cobre.
         returnKeyType="go"
         onSubmitEditing={handleSubmit((dados) => login.mutate(dados))}
+      />
+
+      <Botao
+        titulo="Esqueci minha senha"
+        variante="texto"
+        // Leva o e-mail já digitado: quem esqueceu a senha não precisa
+        // digitar o e-mail duas vezes.
+        aoTocar={() =>
+          router.push({ pathname: '/esqueci-senha', params: { email: getValues('email') } })
+        }
+        desabilitado={login.isPending}
       />
 
       {formState.isSubmitted && !formState.isValid ? (

@@ -1,40 +1,25 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { registroSchema, type Registro } from '@casa/contracts'
+import {
+  MINIMO_DA_SENHA,
+  registroComConfirmacaoSchema,
+  type RegistroComConfirmacao,
+} from '@casa/contracts'
 import { router } from 'expo-router'
 import { useForm } from 'react-hook-form'
 import { CampoDeTexto } from '../componentes/CampoDeTexto'
 import { EscolhaDeChips } from '../componentes/EscolhaDeChips'
+import { OPCOES_DE_COR } from '../componentes/opcoesDeCor'
 import { Aviso } from '../design-system/componentes/Aviso'
 import { Botao } from '../design-system/componentes/Botao'
-import type { Opcao } from '../design-system/componentes/Chips'
 import { Tela } from '../design-system/componentes/Tela'
-import { cores, coresDeMorador, type CorDeMorador } from '../design-system/tokens'
+import { coresDeMorador } from '../design-system/tokens'
 import { chaveDaSessao, registra } from '../lib/api/auth'
 import { chaveDaCasa } from '../lib/api/casa'
 import { ErroDaApi } from '../lib/api/cliente'
 import { mensagemDoErro } from '../lib/erros'
 
-type Formulario = { apelido: string; cor: string; email: string; senha: string }
-
-/**
- * O nome de cada cor é copy de produto, não token — por isso mora aqui e não em
- * `design-system/tokens.ts`, que é a fonte dos VALORES. A amostra vem do token;
- * o que é gravado em `moradores.cor` é o nome dele, nunca o hex
- * (contracts/morador.ts).
- */
-const NOMES_DE_COR: Record<CorDeMorador, string> = {
-  moss: 'Musgo',
-  amber: 'Âmbar',
-  coral: 'Coral',
-  lime: 'Limão',
-}
-
-const OPCOES_DE_COR: readonly Opcao<string>[] = coresDeMorador.map((cor) => ({
-  valor: cor,
-  rotulo: NOMES_DE_COR[cor],
-  amostra: cores[cor],
-}))
+type Formulario = { apelido: string; cor: string; email: string; senha: string; confirmacao: string }
 
 /**
  * Cadastro do criador da Fase 0: apelido, cor, e-mail e senha numa tela só.
@@ -50,9 +35,13 @@ const OPCOES_DE_COR: readonly Opcao<string>[] = coresDeMorador.map((cor) => ({
 export default function CriarConta() {
   const cache = useQueryClient()
 
-  const { control, handleSubmit, setError, formState } = useForm<Formulario, unknown, Registro>({
-    resolver: zodResolver(registroSchema),
-    defaultValues: { apelido: '', cor: coresDeMorador[0], email: '', senha: '' },
+  const { control, handleSubmit, setError, setFocus, formState } = useForm<
+    Formulario,
+    unknown,
+    RegistroComConfirmacao
+  >({
+    resolver: zodResolver(registroComConfirmacaoSchema),
+    defaultValues: { apelido: '', cor: coresDeMorador[0], email: '', senha: '', confirmacao: '' },
     mode: 'onBlur',
   })
 
@@ -74,7 +63,10 @@ export default function CriarConta() {
     },
   })
 
-  const enviar = handleSubmit((dados) => cadastro.mutate(dados))
+  // A confirmação só existe na tela: a API recebe o registro sem ela.
+  const enviar = handleSubmit(({ confirmacao: _confirmacao, ...registro }) =>
+    cadastro.mutate(registro),
+  )
 
   // O erro de e-mail em uso já está no campo; repeti-lo na faixa seria dizer a
   // mesma coisa duas vezes.
@@ -125,11 +117,23 @@ export default function CriarConta() {
         autoCapitalize="none"
         autoComplete="new-password"
         textContentType="newPassword"
-        returnKeyType="go"
-        onSubmitEditing={() => void enviar()}
+        returnKeyType="next"
+        onSubmitEditing={() => setFocus('confirmacao')}
         // A regra vem do schema compartilhado; a dica só a antecipa, para a
         // pessoa não descobrir o mínimo errando.
-        dica="Pelo menos 12 caracteres. Uma frase que você lembre serve."
+        dica={`Pelo menos ${MINIMO_DA_SENHA} caracteres. Uma frase que você lembre serve.`}
+      />
+
+      <CampoDeTexto
+        control={control}
+        name="confirmacao"
+        rotulo="Confirmar senha"
+        secureTextEntry
+        autoCapitalize="none"
+        autoComplete="new-password"
+        textContentType="newPassword"
+        returnKeyType="go"
+        onSubmitEditing={() => void enviar()}
       />
 
       {formState.isSubmitted && !formState.isValid ? (
