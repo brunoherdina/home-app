@@ -6,6 +6,8 @@ export type Opcao<T extends string> = {
   rotulo: string
   /** Cor de preenchimento — só a escolha de cor do morador usa. */
   amostra?: string
+  /** Selo pequeno depois do rótulo, como "criança" na escolha de responsável. */
+  selo?: string
 }
 
 type Props<T extends string> = {
@@ -36,7 +38,7 @@ export function Chips<T extends string>({ rotulo, opcoes, valor, aoEscolher, err
               key={opcao.valor}
               accessibilityRole="radio"
               accessibilityState={{ selected: escolhida }}
-              accessibilityLabel={opcao.rotulo}
+              accessibilityLabel={opcao.selo ? `${opcao.rotulo}, ${opcao.selo}` : opcao.rotulo}
               onPress={() => aoEscolher(opcao.valor)}
               style={[estilos.chip, escolhida && estilos.chipEscolhido]}
             >
@@ -46,6 +48,11 @@ export function Chips<T extends string>({ rotulo, opcoes, valor, aoEscolher, err
               <Text style={[estilos.texto, escolhida && estilos.textoEscolhido]}>
                 {opcao.rotulo}
               </Text>
+              {opcao.selo ? (
+                <View style={estilos.selo}>
+                  <Text style={estilos.textoDoSelo}>{opcao.selo}</Text>
+                </View>
+              ) : null}
             </Pressable>
           )
         })}
@@ -77,4 +84,11 @@ const estilos = StyleSheet.create({
   texto: { ...textos.corpo, color: cores.tinta },
   textoEscolhido: { color: cores.moss, ...pesos.medio },
   erro: { ...textos.legenda, color: cores.coral, minHeight: 18 },
+  selo: {
+    paddingHorizontal: espacos.sm,
+    paddingVertical: 2,
+    borderRadius: raios.pilula,
+    backgroundColor: cores.amberClaro,
+  },
+  textoDoSelo: { ...textos.legenda, ...pesos.medio, color: cores.tinta },
 })

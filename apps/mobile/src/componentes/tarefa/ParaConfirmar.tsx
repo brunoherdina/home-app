@@ -5,8 +5,7 @@ import { Alert, StyleSheet, Text, View } from 'react-native'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { Botao } from '../../design-system/componentes/Botao'
 import { Cartao } from '../../design-system/componentes/Cartao'
-import { Icone } from '../../design-system/componentes/Icone'
-import { cores, espacos, pesos, textos } from '../../design-system/tokens'
+import { cores, espacos, pesos, raios, textos } from '../../design-system/tokens'
 import { aprovaPedido, recusaPedido } from '../../lib/api/pedidos'
 import { depoisDeMudarTarefas } from '../../lib/api/tarefas'
 import { mensagemDoErro } from '../../lib/erros'
@@ -55,9 +54,11 @@ export function ParaConfirmar({ pedidos, tarefas, moradores }: Props) {
   return (
     <Cartao destaque="coral" tingido style={estilos.bloco}>
       <View style={estilos.cabecalho}>
-        <Icone nome="hand-left-outline" tamanho={16} cor="coral" />
-        <Text style={estilos.titulo}>
-          Para confirmar · {pedidos.length}
+        <View style={estilos.contador}>
+          <Text style={estilos.numero}>{pedidos.length}</Text>
+        </View>
+        <Text style={estilos.titulo} accessibilityRole="header">
+          para confirmar
         </Text>
       </View>
       {decisao.isError ? <Aviso mensagem={mensagemDoErro(decisao.error)} /> : null}
@@ -133,7 +134,17 @@ const estilos = StyleSheet.create({
   saldo: { ...textos.legenda, color: cores.cinza },
   bloco: { gap: espacos.sm },
   cabecalho: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
-  titulo: { ...textos.rotulo, color: cores.tinta },
+  contador: {
+    minWidth: 28,
+    height: 28,
+    paddingHorizontal: espacos.sm,
+    borderRadius: raios.pilula,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: cores.coral,
+  },
+  numero: { ...textos.corpo, ...pesos.forte, color: cores.superficie },
+  titulo: { ...textos.subtitulo, color: cores.tinta },
   pedido: { gap: espacos.xs, paddingTop: espacos.sm, borderTopWidth: 1, borderTopColor: cores.linha },
   texto: { ...textos.corpo, color: cores.tinta },
   tarefa: { ...pesos.medio },

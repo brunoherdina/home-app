@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { useState, type ReactNode } from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Icone } from '../design-system/componentes/Icone'
 import { cores, espacos, pesos, raios, textos, sombras } from '../design-system/tokens'
 import { Convite } from './Convite'
 
@@ -21,15 +22,40 @@ type Props = {
  *
  * "Concluir" olha a SUA parte, e não o total: o passo é a pessoa fazer o
  * primeiro gesto do loop, não a casa ter pontos.
+ *
+ * Recolhível: tocar no título deixa só a linha "Primeiros passos · 1 de 2",
+ * para quem já viu o convite não ter o cartão inteiro empurrando as tarefas.
+ * Recolher não é gravado; ao abrir o app de novo, o cartão volta aberto
+ * enquanto faltar passo.
  */
 export function PrimeirosPassos({ moradores, suaParte }: Props) {
+  const [aberto, setAberto] = useState(true)
   const convidou = moradores >= 2
   const concluiu = suaParte > 0
   if (convidou && concluiu) return null
+  const feitos = Number(convidou) + Number(concluiu)
 
   return (
     <View style={estilos.cartao}>
-      <Text style={estilos.titulo}>Primeiros passos</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: aberto }}
+        accessibilityLabel={`Primeiros passos, ${feitos} de 2 feitos`}
+        onPress={() => setAberto((atual) => !atual)}
+        style={estilos.cabecalho}
+      >
+        <Text style={estilos.titulo}>Primeiros passos</Text>
+        <Text style={estilos.progresso}>{feitos} de 2</Text>
+        <Icone nome={aberto ? 'chevron-up' : 'chevron-down'} tamanho={18} cor="moss" />
+      </Pressable>
+      {aberto ? <Conteudo convidou={convidou} concluiu={concluiu} /> : null}
+    </View>
+  )
+}
+
+function Conteudo({ convidou, concluiu }: { convidou: boolean; concluiu: boolean }) {
+  return (
+    <>
       <Passo numero={1} feito={convidou} titulo="Chame quem mora com você">
         {convidou ? null : <Convite />}
       </Passo>
@@ -40,7 +66,7 @@ export function PrimeirosPassos({ moradores, suaParte }: Props) {
           </Text>
         )}
       </Passo>
-    </View>
+    </>
   )
 }
 
@@ -76,7 +102,9 @@ const estilos = StyleSheet.create({
     backgroundColor: cores.superficie,
     ...sombras.cartao,
   },
-  titulo: { ...textos.corpo, color: cores.moss, ...pesos.medio },
+  cabecalho: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm, minHeight: 32 },
+  titulo: { ...textos.corpo, color: cores.moss, ...pesos.medio, flex: 1 },
+  progresso: { ...textos.legenda, color: cores.cinza },
   passo: { gap: espacos.xs },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
   marca: {

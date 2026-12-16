@@ -3,10 +3,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { loginSchema, type Login } from '@casa/contracts'
 import { router } from 'expo-router'
 import { useForm } from 'react-hook-form'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { CampoDeTexto } from '../componentes/CampoDeTexto'
 import { Aviso } from '../design-system/componentes/Aviso'
 import { Botao } from '../design-system/componentes/Botao'
+import { Icone } from '../design-system/componentes/Icone'
 import { Tela } from '../design-system/componentes/Tela'
+import { cores, espacos, pesos, raios, sombras, textos } from '../design-system/tokens'
 import { chaveDaSessao, entra } from '../lib/api/auth'
 import { mensagemDoErro } from '../lib/erros'
 
@@ -23,6 +26,10 @@ type Formulario = { email: string; senha: string }
  * As duas ações ficam na mesma tela porque a Fase 0 tem orçamento de um minuto
  * e um menu "criar ou entrar" antes do formulário gasta um toque para não
  * decidir nada — quem chega aqui já sabe qual dos dois é.
+ *
+ * Entrar é o botão principal e Criar conta o secundário. A entrada da criança
+ * é um cartão próprio, com ícone, embaixo dos dois: entre três botões do mesmo
+ * peso ela sumia, e a criança precisa achar sozinha.
  */
 export default function Entrar() {
   const cache = useQueryClient()
@@ -59,16 +66,27 @@ export default function Entrar() {
           />
           <Botao
             titulo="Criar conta"
-            variante="texto"
+            variante="suave"
             aoTocar={() => router.push('/criar-conta')}
             desabilitado={login.isPending}
           />
-          <Botao
-            titulo="Sou criança da casa"
-            variante="texto"
-            aoTocar={() => router.push('/entrar-crianca')}
-            desabilitado={login.isPending}
-          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Sou criança da casa. Entrar com o código de um adulto"
+            accessibilityState={{ disabled: login.isPending }}
+            disabled={login.isPending}
+            onPress={() => router.push('/entrar-crianca')}
+            style={({ pressed }) => [estilos.crianca, pressed && estilos.pressionado]}
+          >
+            <View style={estilos.iconeDaCrianca}>
+              <Icone nome="happy-outline" tamanho={28} cor="amber" />
+            </View>
+            <View style={estilos.textosDaCrianca}>
+              <Text style={estilos.tituloDaCrianca}>Sou criança da casa</Text>
+              <Text style={estilos.legendaDaCrianca}>Entre com o código que um adulto mostra</Text>
+            </View>
+            <Icone nome="chevron-forward" tamanho={20} cor="moss" />
+          </Pressable>
         </>
       }
     >
@@ -116,3 +134,28 @@ export default function Entrar() {
     </Tela>
   )
 }
+
+const estilos = StyleSheet.create({
+  crianca: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espacos.md,
+    marginTop: espacos.sm,
+    padding: espacos.md,
+    borderRadius: raios.md,
+    backgroundColor: cores.superficie,
+    ...sombras.cartao,
+  },
+  pressionado: { opacity: 0.85 },
+  iconeDaCrianca: {
+    width: 48,
+    height: 48,
+    borderRadius: raios.pilula,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: cores.amberClaro,
+  },
+  textosDaCrianca: { flex: 1 },
+  tituloDaCrianca: { ...textos.corpo, ...pesos.medio, color: cores.tinta },
+  legendaDaCrianca: { ...textos.legenda, color: cores.cinza },
+})

@@ -13,11 +13,11 @@ import { Controller, useForm, type Resolver } from 'react-hook-form'
 import { StyleSheet, Switch, Text, View } from 'react-native'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { Botao } from '../../design-system/componentes/Botao'
+import { Blocos, type Bloco } from '../../design-system/componentes/Blocos'
 import { Chips, type Opcao } from '../../design-system/componentes/Chips'
 import { Tela } from '../../design-system/componentes/Tela'
 import { cores, espacos, textos, type Cor } from '../../design-system/tokens'
 import { CampoDeTexto } from '../CampoDeTexto'
-import { EscolhaDeChips } from '../EscolhaDeChips'
 import { EXPLICACAO_DO_MODO, NOMES_DE_MODO, NOMES_DE_PESO, pontosPorExtenso } from './rotulos'
 
 /** Os cinco campos, todos presentes — editar é mandar o formulário inteiro. */
@@ -41,9 +41,11 @@ export const TAREFA_EM_BRANCO: FormularioDaTarefa = {
 const PESOS: readonly PesoDeTarefa[] = ['leve', 'medio', 'pesado']
 const MODOS: readonly ModoDeTarefa[] = ['aberta', 'rodizio', 'fixo']
 
-const OPCOES_DE_PESO: readonly Opcao<PesoDeTarefa>[] = PESOS.map((peso) => ({
+const OPCOES_DE_PESO: readonly Bloco<PesoDeTarefa>[] = PESOS.map((peso) => ({
   valor: peso,
-  rotulo: `${NOMES_DE_PESO[peso]} · ${pontosPorExtenso(PONTOS_POR_PESO[peso])}`,
+  rotulo: NOMES_DE_PESO[peso],
+  numero: PONTOS_POR_PESO[peso],
+  descricao: `${NOMES_DE_PESO[peso]}, ${pontosPorExtenso(PONTOS_POR_PESO[peso])}`,
 }))
 
 const OPCOES_DE_MODO: readonly Opcao<ModoDeTarefa>[] = MODOS.map((modo) => ({
@@ -123,6 +125,8 @@ export function FormularioDeTarefa({
       valor: morador.id,
       rotulo: morador.id === euId ? `${morador.apelido} (você)` : morador.apelido,
       amostra: cores[morador.cor as Cor] ?? cores.cinza,
+      // Só o Fixo lista crianças; o selo diz quem é quem sem depender do nome.
+      selo: criancas.has(morador.id) ? 'criança' : undefined,
     }))
 
   /**
@@ -165,7 +169,19 @@ export function FormularioDeTarefa({
         placeholder="Lavar a louça"
       />
 
-      <EscolhaDeChips control={control} name="peso" rotulo="Esforço" opcoes={OPCOES_DE_PESO} />
+      <Controller
+        control={control}
+        name="peso"
+        render={({ field, fieldState }) => (
+          <Blocos
+            rotulo="Esforço"
+            opcoes={OPCOES_DE_PESO}
+            valor={field.value}
+            aoEscolher={field.onChange}
+            erro={fieldState.error?.message}
+          />
+        )}
+      />
 
       <Controller
         control={control}
