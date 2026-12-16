@@ -50,7 +50,7 @@ aplica_down() {
 estrutura() { # asserções que valem depois de todo up
   # ── 0000 + 0001: toda tabela nasce com RLS, FORCE e dono casa_owner.
   local tabela
-  for tabela in moradores casas sessoes revoked_tokens tarefas convites conclusoes pareamentos pedidos recuperacoes_senha; do
+  for tabela in moradores casas sessoes revoked_tokens tarefas convites conclusoes pareamentos pedidos recuperacoes_senha listas_de_compra itens_de_compra; do
     afirma "tabela $tabela existe" "1" \
       "$(como_owner -c "select count(*) from pg_tables where schemaname='public' and tablename='$tabela'")"
     afirma "$tabela com RLS habilitada" "t" \
@@ -293,6 +293,26 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select has_column_privilege('casa_auth','moradores','hash_senha','UPDATE')")"
   afirma "casa_auth NÃO troca e-mail nem casa" "f" \
     "$(como_owner -c "select has_column_privilege('casa_auth','moradores','email','UPDATE') or has_column_privilege('casa_auth','moradores','casa_id','UPDATE')")"
+  # ── 0013 (ADR-0021): lista de compras. Sem autoria: nenhuma coluna aponta
+  # para moradores, então não há item contado por pessoa (§2, regra 1).
+  afirma "listas e itens não têm FK para moradores" "0" \
+    "$(como_owner -c "select count(*) from pg_constraint where contype='f' and conrelid in ('listas_de_compra'::regclass,'itens_de_compra'::regclass) and confrelid='moradores'::regclass")"
+  afirma "quatro policies em listas_de_compra" "4" \
+    "$(como_owner -c "select count(*) from pg_policies where tablename='listas_de_compra'")"
+  afirma "quatro policies em itens_de_compra" "4" \
+    "$(como_owner -c "select count(*) from pg_policies where tablename='itens_de_compra'")"
+  afirma "só adulto cria, edita e apaga lista" "3" \
+    "$(como_owner -c "select count(*) from pg_policies where tablename='listas_de_compra' and cmd in ('INSERT','UPDATE','DELETE') and coalesce(with_check,qual) ilike '%adulto%'")"
+  afirma "só adulto marca e apaga item" "2" \
+    "$(como_owner -c "select count(*) from pg_policies where tablename='itens_de_compra' and cmd in ('UPDATE','DELETE') and qual ilike '%adulto%'")"
+  afirma "item novo não nasce comprado" "t" \
+    "$(como_owner -c "select with_check ilike '%comprado_em IS NULL%' from pg_policies where policyname='morador_adiciona_item'")"
+  afirma "casa_app NÃO muda a casa nem a lista de um item" "f" \
+    "$(como_owner -c "select has_column_privilege('casa_app','itens_de_compra','casa_id','UPDATE') or has_column_privilege('casa_app','itens_de_compra','lista_id','UPDATE') or has_column_privilege('casa_app','listas_de_compra','casa_id','UPDATE')")"
+  afirma "casa_app NÃO escreve comprado_em ao criar o item" "f" \
+    "$(como_owner -c "select has_column_privilege('casa_app','itens_de_compra','comprado_em','INSERT')")"
+  afirma "um nome de lista por casa (índice único)" "1" \
+    "$(como_owner -c "select count(*) from pg_indexes where indexname='listas_de_compra_nome_por_casa'")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"

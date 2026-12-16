@@ -4,6 +4,7 @@
 export * from './auth'
 export * from './casa'
 export * from './comum'
+export * from './compra'
 export * from './conclusao'
 export * from './convite'
 export * from './crianca'
