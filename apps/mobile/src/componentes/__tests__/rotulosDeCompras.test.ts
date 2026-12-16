@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { faltamNaCasa, faltamPorExtenso, rotuloDoItem, separaItens } from '../compras/rotulos'
+import {
+  faltamNaCasa,
+  faltamPorExtenso,
+  numeroDoSelo,
+  rotuloDoItem,
+  separaItens,
+} from '../compras/rotulos'
 
 describe('rótulos da lista de compras', () => {
   it('diz quanto falta no singular e no plural', () => {
@@ -11,6 +17,13 @@ describe('rótulos da lista de compras', () => {
   it('soma o que falta em todas as listas da casa', () => {
     expect(faltamNaCasa([])).toBe(0)
     expect(faltamNaCasa([{ faltam: 2 }, { faltam: 0 }, { faltam: 3 }])).toBe(5)
+  })
+
+  it('põe no selo do botão só o que cabe no círculo', () => {
+    expect(numeroDoSelo(0)).toBeNull()
+    expect(numeroDoSelo(3)).toBe('3')
+    expect(numeroDoSelo(9)).toBe('9')
+    expect(numeroDoSelo(12)).toBe('9+')
   })
 
   it('mostra a quantidade só quando tem', () => {

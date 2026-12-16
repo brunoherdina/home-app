@@ -2,21 +2,24 @@ import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Icone } from '../../design-system/componentes/Icone'
-import { cores, espacos, pesos, raios, textos, sombras } from '../../design-system/tokens'
+import { cores, espacos, pesos, raios, sombras, textos } from '../../design-system/tokens'
 import { buscaListas, chaveDasCompras } from '../../lib/api/compras'
-import { faltamNaCasa, faltamPorExtenso } from './rotulos'
+import { faltamNaCasa, faltamPorExtenso, numeroDoSelo } from './rotulos'
 
 /**
- * A porta da lista de compras, no topo da aba Tarefas (ADR-0021: não vira aba;
- * as 4 abas do §5 ficam como estão até o Figma).
+ * A porta da lista de compras: um botão de ícone na linha do topo da aba
+ * Tarefas, ao lado da sua parte e da casa (ADR-0021: não vira aba; as 4 abas do
+ * §5 ficam como estão até o Figma).
  *
- * Erro aqui não derruba a aba: sem a contagem, o atalho só não diz quanto
- * falta, e continua abrindo a lista.
+ * O número no canto é quanto falta comprar, somado por lista. Erro aqui não
+ * derruba a aba: sem a contagem, o botão só não mostra o número, e continua
+ * abrindo a lista.
  */
 export function AtalhoDeCompras() {
   const router = useRouter()
   const listas = useQuery({ queryKey: chaveDasCompras, queryFn: buscaListas })
   const faltam = listas.data ? faltamNaCasa(listas.data) : null
+  const selo = faltam === null ? null : numeroDoSelo(faltam)
 
   return (
     <Pressable
@@ -24,45 +27,42 @@ export function AtalhoDeCompras() {
       accessibilityLabel={
         faltam === null ? 'Abrir as listas de compras' : `Compras. ${faltamPorExtenso(faltam)}`
       }
+      hitSlop={espacos.xs}
       onPress={() => router.push('/compras')}
-      style={({ pressed }) => [estilos.atalho, pressed && estilos.pressionado]}
+      style={({ pressed }) => [estilos.botao, pressed && estilos.pressionado]}
     >
-      <View style={estilos.icone}>
-        <Icone nome="cart-outline" tamanho={22} cor="moss" />
-      </View>
-      <View style={estilos.textos}>
-        <Text style={estilos.titulo}>Compras</Text>
-        <Text style={estilos.legenda}>
-          {faltam === null ? 'Mercado, padaria e o que mais a casa precisar' : faltamPorExtenso(faltam)}
-        </Text>
-      </View>
-      <Icone nome="chevron-forward" tamanho={20} cor="moss" />
+      <Icone nome="cart-outline" tamanho={24} cor="moss" />
+      {selo ? (
+        <View style={estilos.selo}>
+          <Text style={estilos.numero}>{selo}</Text>
+        </View>
+      ) : null}
     </Pressable>
   )
 }
 
 const estilos = StyleSheet.create({
-  atalho: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 52,
-    padding: espacos.md,
-    gap: espacos.md,
-    borderRadius: raios.md,
-    backgroundColor: cores.superficie,
-    ...sombras.cartao,
-  },
-  icone: {
-    width: 40,
-    height: 40,
+  botao: {
+    width: 48,
+    height: 48,
     borderRadius: raios.pilula,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: cores.mossClaro,
+    backgroundColor: cores.superficie,
+    ...sombras.cartao,
   },
-  textos: { flex: 1 },
   pressionado: { opacity: 0.85 },
-  titulo: { ...textos.corpo, color: cores.tinta, ...pesos.medio },
-  legenda: { ...textos.legenda, color: cores.cinza },
+  selo: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: espacos.xs,
+    borderRadius: raios.pilula,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: cores.moss,
+  },
+  numero: { ...textos.legenda, ...pesos.forte, fontSize: 11, lineHeight: 14, color: cores.papel },
 })

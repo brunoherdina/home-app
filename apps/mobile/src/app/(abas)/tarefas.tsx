@@ -2,19 +2,19 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pontosDaTarefa, type Pedido, type Tarefa } from '@casa/contracts'
 import { Redirect, useRouter } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Alert, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native'
 import { PrimeirosPassos } from '../../componentes/PrimeirosPassos'
 import { AtalhoDeCompras } from '../../componentes/compras/AtalhoDeCompras'
+import { CartaoDeSaldo } from '../../componentes/recompensas/CartaoDeSaldo'
 import { SemConexao } from '../../componentes/SemConexao'
 import { CartaoDeTarefa } from '../../componentes/tarefa/CartaoDeTarefa'
 import { ParaConfirmar } from '../../componentes/tarefa/ParaConfirmar'
 import { pontosPorExtenso } from '../../componentes/tarefa/rotulos'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { BotaoFlutuante } from '../../design-system/componentes/BotaoFlutuante'
-import { Cartao } from '../../design-system/componentes/Cartao'
-import { Icone } from '../../design-system/componentes/Icone'
+import { Icone, type NomeDeIcone } from '../../design-system/componentes/Icone'
 import { Segmentos } from '../../design-system/componentes/Segmentos'
-import { cores, espacos, textos } from '../../design-system/tokens'
+import { cores, espacos, pesos, raios, textos, type Cor } from '../../design-system/tokens'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
 import { buscaPedidos, chaveDosPedidos } from '../../lib/api/pedidos'
@@ -74,6 +74,38 @@ function pedidoDeHoje(pedidos: readonly Pedido[], tarefaId: string): Pedido | un
 const MS_DO_RECADO = 4000
 
 /**
+ * Um dos dois números da linha do topo: a sua parte ou a casa. Pílula, e não
+ * cartão, para o topo caber numa linha e as tarefas aparecerem logo.
+ */
+function PilulaDoTopo({
+  rotulo,
+  numero,
+  icone,
+  cor,
+}: {
+  rotulo: string
+  numero: number
+  icone: NomeDeIcone
+  cor: Cor
+}) {
+  return (
+    <View
+      style={estilos.pilula}
+      accessible
+      accessibilityLabel={`${rotulo}: ${pontosPorExtenso(numero)}`}
+    >
+      <Icone nome={icone} tamanho={18} cor={cor} />
+      <View style={estilos.pilulaTextos}>
+        <Text style={estilos.pilulaRotulo} numberOfLines={1}>
+          {rotulo}
+        </Text>
+        <Text style={estilos.pilulaNumero}>{numero}</Text>
+      </View>
+    </View>
+  )
+}
+
+/**
  * A aba Tarefas — o loop central do Épico 2: ver o que tem, concluir.
  *
  * Três leituras do cache: a casa (moradores e quem é você), as tarefas e os
@@ -82,6 +114,10 @@ const MS_DO_RECADO = 4000
  *
  * Os pontos aparecem aqui, uma vez, e em nenhum outro lugar: a SUA parte e a
  * da casa. Não há número ao lado de morador nenhum (ADR-0010).
+ *
+ * O topo é uma linha só (sua parte, a casa e o botão de Compras), e o filtro
+ * fica preso no alto ao rolar: é uma SectionList de uma seção, com o filtro
+ * no cabeçalho da seção, que gruda; o resto do topo rola junto com a lista.
  */
 export default function Tarefas() {
   const router = useRouter()
@@ -185,12 +221,15 @@ export default function Tarefas() {
   const pendentes = pedidosQuery.data ?? []
   const tarefasPorId = new Map(tarefasQuery.data.map((tarefa) => [tarefa.id, tarefa]))
 
+  const vazio = souCrianca && filtro === 'todas' ? VAZIO_DA_CRIANCA : VAZIO[filtro]
+
   return (
     <View style={estilos.raiz}>
-      <FlatList
-        data={lista}
+      <SectionList
+        sections={[{ key: 'tarefas', data: lista }]}
         keyExtractor={(tarefa) => tarefa.id}
         contentContainerStyle={estilos.conteudo}
+        stickySectionHeadersEnabled
         refreshControl={
           <RefreshControl
             refreshing={puxando}
@@ -206,34 +245,14 @@ export default function Tarefas() {
         }
         ListHeaderComponent={
           <View style={estilos.cabecalho}>
-            <Cartao style={estilos.pontos}>
-              <View
-                style={estilos.pontosItem}
-                accessible
-                accessibilityLabel={`Sua parte: ${pontosPorExtenso(pontos.suaParte)}`}
-              >
-                <Text style={estilos.pontosRotulo}>Sua parte</Text>
-                <View style={estilos.pontosLinha}>
-                  <Icone nome="star" tamanho={18} cor="amber" />
-                  <Text style={estilos.pontosNumero}>{pontos.suaParte}</Text>
-                </View>
-              </View>
-              <View style={estilos.pontosDivisoria} />
-              <View
-                style={estilos.pontosItem}
-                accessible
-                accessibilityLabel={`A casa: ${pontosPorExtenso(pontos.total)}`}
-              >
-                <Text style={estilos.pontosRotulo}>A casa</Text>
-                <View style={estilos.pontosLinha}>
-                  <Icone nome="home" tamanho={18} cor="moss" />
-                  <Text style={estilos.pontosNumero}>{pontos.total}</Text>
-                </View>
-              </View>
-            </Cartao>
-            <AtalhoDeCompras />
-            {recado ? <Aviso tom="nota" mensagem={recado} /> : null}
-            {souCrianca ? null : (
+            <View style={estilos.topo}>
+              <PilulaDoTopo rotulo="Sua parte" numero={pontos.suaParte} icone="star" cor="amber" />
+              <PilulaDoTopo rotulo="A casa" numero={pontos.total} icone="home" cor="moss" />
+              <AtalhoDeCompras />
+            </View>
+            {souCrianca ? (
+              <CartaoDeSaldo />
+            ) : (
               <>
                 <ParaConfirmar pedidos={pendentes} tarefas={tarefasPorId} moradores={moradores} />
                 <PrimeirosPassos
@@ -243,31 +262,40 @@ export default function Tarefas() {
               </>
             )}
             {conclusao.isError ? <Aviso mensagem={mensagemDoErro(conclusao.error)} /> : null}
-            <Segmentos rotulo="Mostrar" opcoes={FILTROS} valor={filtro} aoEscolher={setFiltro} />
           </View>
         }
-        ListEmptyComponent={
-          <Aviso
-            tom="nota"
-            mensagem={souCrianca && filtro === 'todas' ? VAZIO_DA_CRIANCA : VAZIO[filtro]}
-          />
+        renderSectionHeader={() => (
+          <View style={estilos.filtro}>
+            <Segmentos rotulo="Mostrar" opcoes={FILTROS} valor={filtro} aoEscolher={setFiltro} />
+            {recado ? (
+              <View style={estilos.recado} accessibilityLiveRegion="polite">
+                <Icone nome="checkmark-circle" tamanho={18} cor="lime" />
+                <Text style={estilos.recadoTexto}>{recado}</Text>
+              </View>
+            ) : null}
+          </View>
+        )}
+        renderSectionFooter={({ section }) =>
+          section.data.length === 0 ? <Aviso tom="nota" mensagem={vazio} /> : null
         }
         renderItem={({ item }) => (
-          <CartaoDeTarefa
-            tarefa={item}
-            moradores={moradores}
-            euId={euId}
-            aoAbrir={souCrianca ? undefined : () => router.push(`/tarefa/${item.id}`)}
-            aoConcluir={
-              // A criança pede Aberta e o Fixo dela; o resto o banco recusaria.
-              souCrianca && item.modo !== 'aberta' && item.responsavelId !== euId
-                ? undefined
-                : () => confirmaConclusao(item, souCrianca)
-            }
-            concluindo={conclusao.isPending && conclusao.variables?.id === item.id}
-            rotuloDoConcluir={souCrianca ? 'Fiz' : 'Concluir'}
-            esperandoAdulto={souCrianca && pedidoDeHoje(pendentes, item.id) !== undefined}
-          />
+          <View style={estilos.item}>
+            <CartaoDeTarefa
+              tarefa={item}
+              moradores={moradores}
+              euId={euId}
+              aoAbrir={souCrianca ? undefined : () => router.push(`/tarefa/${item.id}`)}
+              aoConcluir={
+                // A criança pede Aberta e o Fixo dela; o resto o banco recusaria.
+                souCrianca && item.modo !== 'aberta' && item.responsavelId !== euId
+                  ? undefined
+                  : () => confirmaConclusao(item, souCrianca)
+              }
+              concluindo={conclusao.isPending && conclusao.variables?.id === item.id}
+              rotuloDoConcluir={souCrianca ? 'Fiz' : 'Concluir'}
+              esperandoAdulto={souCrianca && pedidoDeHoje(pendentes, item.id) !== undefined}
+            />
+          </View>
         )}
       />
       {souCrianca ? null : (
@@ -280,12 +308,39 @@ export default function Tarefas() {
 const estilos = StyleSheet.create({
   raiz: { flex: 1, backgroundColor: cores.papel },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.papel },
-  conteudo: { padding: espacos.lg, gap: espacos.sm, paddingBottom: espacos.xl * 3 },
+  conteudo: { paddingHorizontal: espacos.lg, paddingTop: espacos.md, paddingBottom: espacos.xl * 3 },
   cabecalho: { gap: espacos.md, marginBottom: espacos.sm },
-  pontos: { flexDirection: 'row', alignItems: 'center' },
-  pontosItem: { flex: 1, gap: espacos.xs },
-  pontosRotulo: { ...textos.rotulo, color: cores.cinza },
-  pontosLinha: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
-  pontosNumero: { ...textos.titulo, color: cores.tinta },
-  pontosDivisoria: { width: 1, alignSelf: 'stretch', backgroundColor: cores.linha, marginHorizontal: espacos.md },
+  topo: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
+  pilula: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espacos.sm,
+    minHeight: 48,
+    paddingHorizontal: espacos.md,
+    borderRadius: raios.pilula,
+    backgroundColor: cores.amberClaro,
+  },
+  pilulaTextos: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: espacos.xs,
+  },
+  pilulaRotulo: { ...textos.legenda, color: cores.cinza, flexShrink: 1 },
+  pilulaNumero: { ...textos.subtitulo, color: cores.tinta },
+  // Fundo de papel: o filtro gruda no alto e os cartões passam por baixo dele.
+  filtro: { gap: espacos.sm, paddingVertical: espacos.sm, backgroundColor: cores.papel },
+  recado: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espacos.sm,
+    paddingHorizontal: espacos.md,
+    paddingVertical: espacos.sm,
+    borderRadius: raios.pilula,
+    backgroundColor: cores.mossClaro,
+  },
+  recadoTexto: { ...textos.legenda, ...pesos.medio, color: cores.moss, flexShrink: 1 },
+  item: { marginBottom: espacos.sm },
 })

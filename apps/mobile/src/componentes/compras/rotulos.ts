@@ -26,3 +26,12 @@ export function separaItens<T extends Pick<ItemDeCompra, 'compradoEm'>>(
     comprados: itens.filter((item) => item.compradoEm !== null),
   }
 }
+
+/**
+ * O número no canto do botão de Compras: nada quando não falta nada, e "9+"
+ * acima de nove, para o selo caber no círculo.
+ */
+export function numeroDoSelo(faltam: number): string | null {
+  if (faltam <= 0) return null
+  return faltam > 9 ? '9+' : String(faltam)
+}
