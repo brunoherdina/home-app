@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { cores, espacos, raios, textos } from '../tokens'
+import { cores, espacos, pesos, raios, sombras, textos } from '../tokens'
 
 type Props<T extends string> = {
   /** Lido pelo leitor de tela; não aparece — o contexto já diz o que se filtra. */
@@ -37,16 +37,22 @@ export function Segmentos<T extends string>({ rotulo, opcoes, valor, aoEscolher 
 }
 
 const estilos = StyleSheet.create({
-  linha: { flexDirection: 'row', gap: espacos.sm },
+  linha: {
+    flexDirection: 'row',
+    gap: espacos.xs,
+    padding: espacos.xs,
+    borderRadius: raios.pilula,
+    backgroundColor: cores.mossClaro,
+  },
   segmento: {
-    minHeight: 44,
+    flex: 1,
+    minHeight: 40,
+    alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: espacos.md,
     borderRadius: raios.pilula,
-    borderWidth: 1,
-    borderColor: cores.cinza,
   },
-  escolhido: { backgroundColor: cores.moss, borderColor: cores.moss },
+  escolhido: { backgroundColor: cores.superficie, ...sombras.cartao },
   texto: { ...textos.corpo, color: cores.tinta },
-  textoEscolhido: { color: cores.papel, fontWeight: '600' },
+  textoEscolhido: { color: cores.moss, ...pesos.medio },
 })

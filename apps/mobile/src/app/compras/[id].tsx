@@ -22,7 +22,7 @@ import { useSouCrianca } from '../../componentes/compras/useSouCrianca'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { Botao } from '../../design-system/componentes/Botao'
 import { Campo } from '../../design-system/componentes/Campo'
-import { cores, espacos, raios, textos } from '../../design-system/tokens'
+import { cores, espacos, pesos, raios, textos } from '../../design-system/tokens'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
 import {
@@ -334,11 +334,10 @@ const estilos = StyleSheet.create({
     gap: espacos.sm,
     padding: espacos.md,
     borderRadius: raios.md,
-    borderWidth: 1,
-    borderColor: cores.moss,
+    backgroundColor: cores.mossClaro,
   },
   textoDaOferta: { ...textos.corpo, color: cores.tinta },
-  secao: { ...textos.legenda, color: cores.cinza, fontWeight: '600', marginTop: espacos.md },
+  secao: { ...textos.legenda, color: cores.cinza, ...pesos.medio, marginTop: espacos.md },
   item: {
     minHeight: 48,
     flexDirection: 'row',

@@ -1,6 +1,6 @@
 import { forwardRef, useState } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native'
-import { cores, espacos, raios, textos } from '../tokens'
+import { cores, espacos, pesos, raios, textos } from '../tokens'
 
 type Props = TextInputProps & {
   rotulo: string
@@ -80,8 +80,9 @@ const estilos = StyleSheet.create({
     ...textos.corpo,
     minHeight: 52,
     color: cores.tinta,
+    backgroundColor: cores.superficie,
     borderWidth: 1,
-    borderColor: cores.cinza,
+    borderColor: cores.linha,
     borderRadius: raios.md,
     paddingHorizontal: espacos.md,
   },
@@ -96,7 +97,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: espacos.md,
   },
-  textoMostrar: { ...textos.legenda, color: cores.moss, fontWeight: '600' },
+  textoMostrar: { ...textos.legenda, color: cores.moss, ...pesos.medio },
   erro: { ...textos.legenda, color: cores.coral, minHeight: 18 },
   dica: { ...textos.legenda, color: cores.cinza, minHeight: 18 },
 })

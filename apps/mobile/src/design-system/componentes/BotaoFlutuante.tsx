@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text } from 'react-native'
-import { cores, espacos, raios } from '../tokens'
+import { Pressable, StyleSheet } from 'react-native'
+import { cores, espacos, raios, sombras } from '../tokens'
+import { Icone } from './Icone'
 
 type Props = {
   /** Obrigatório: o "+" sozinho não diz nada ao leitor de tela. */
@@ -19,7 +20,7 @@ export function BotaoFlutuante({ rotulo, aoTocar }: Props) {
       onPress={aoTocar}
       style={({ pressed }) => [estilos.botao, pressed && estilos.pressionado]}
     >
-      <Text style={estilos.mais}>+</Text>
+      <Icone nome="add" tamanho={30} cor="papel" />
     </Pressable>
   )
 }
@@ -35,8 +36,7 @@ const estilos = StyleSheet.create({
     backgroundColor: cores.moss,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 4,
+    ...sombras.flutuante,
   },
   pressionado: { opacity: 0.85 },
-  mais: { fontSize: 32, lineHeight: 36, color: cores.papel },
 })

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { cores, espacos, raios, textos } from '../design-system/tokens'
+import { cores, espacos, pesos, raios, textos, sombras } from '../design-system/tokens'
 import { Convite } from './Convite'
 
 type Props = {
@@ -73,10 +73,10 @@ const estilos = StyleSheet.create({
     gap: espacos.md,
     padding: espacos.md,
     borderRadius: raios.md,
-    borderWidth: 1,
-    borderColor: cores.moss,
+    backgroundColor: cores.superficie,
+    ...sombras.cartao,
   },
-  titulo: { ...textos.corpo, color: cores.moss, fontWeight: '600' },
+  titulo: { ...textos.corpo, color: cores.moss, ...pesos.medio },
   passo: { gap: espacos.xs },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
   marca: {
@@ -89,7 +89,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   marcaFeita: { backgroundColor: cores.lime, borderColor: cores.lime },
-  numero: { ...textos.legenda, color: cores.moss, fontWeight: '600' },
+  numero: { ...textos.legenda, color: cores.moss, ...pesos.medio },
   numeroFeito: { color: cores.papel },
   tituloDoPasso: { ...textos.corpo, color: cores.tinta, flexShrink: 1 },
   tituloFeito: { color: cores.cinza, textDecorationLine: 'line-through' },

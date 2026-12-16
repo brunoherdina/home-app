@@ -1,5 +1,6 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native'
-import { cores, espacos, raios, textos } from '../tokens'
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
+import { cores, espacos, pesos, raios, textos } from '../tokens'
+import { Icone, type NomeDeIcone } from './Icone'
 
 type Props = {
   titulo: string
@@ -7,7 +8,14 @@ type Props = {
   /** Ação em curso: trava o toque e mostra o giro, sem trocar a altura do botão. */
   ocupado?: boolean
   desabilitado?: boolean
-  variante?: 'primario' | 'texto'
+  /**
+   * `primario`: a ação da tela. `suave`: ação de um item da lista (Concluir no
+   * cartão), presente sem competir com a principal. `texto`: secundária.
+   */
+  variante?: 'primario' | 'suave' | 'texto'
+  /** 44 pt em vez de 52: botão dentro de cartão, ao lado de outro conteúdo. */
+  compacto?: boolean
+  icone?: NomeDeIcone
 }
 
 /**
@@ -19,9 +27,18 @@ type Props = {
  * ainda inválido. Colapsar os dois faria o botão parecer travado quando na
  * verdade está trabalhando.
  */
-export function Botao({ titulo, aoTocar, ocupado, desabilitado, variante = 'primario' }: Props) {
+export function Botao({
+  titulo,
+  aoTocar,
+  ocupado,
+  desabilitado,
+  variante = 'primario',
+  compacto = false,
+  icone,
+}: Props) {
   const inerte = ocupado || desabilitado
-  const texto = variante === 'primario' ? estilos.textoPrimario : estilos.textoLink
+  const texto = ESTILO_DO_TEXTO[variante]
+  const corDoConteudo = variante === 'primario' ? 'papel' : 'moss'
 
   return (
     <Pressable
@@ -31,12 +48,20 @@ export function Botao({ titulo, aoTocar, ocupado, desabilitado, variante = 'prim
       disabled={inerte}
       style={({ pressed }) => [
         estilos.base,
-        variante === 'primario' ? estilos.primario : estilos.link,
+        compacto && estilos.compacto,
+        ESTILO_DO_FUNDO[variante],
         pressed && estilos.pressionado,
         inerte && estilos.inerte,
       ]}
     >
-      {ocupado ? <ActivityIndicator color={cores.papel} /> : <Text style={texto}>{titulo}</Text>}
+      {ocupado ? (
+        <ActivityIndicator color={cores[corDoConteudo]} />
+      ) : (
+        <View style={estilos.conteudo}>
+          {icone ? <Icone nome={icone} tamanho={18} cor={corDoConteudo} /> : null}
+          <Text style={texto}>{titulo}</Text>
+        </View>
+      )}
     </Pressable>
   )
 }
@@ -49,10 +74,20 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  compacto: { minHeight: 44, paddingHorizontal: espacos.md },
+  conteudo: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
   primario: { backgroundColor: cores.moss },
+  suave: { backgroundColor: cores.mossClaro },
   link: { backgroundColor: 'transparent' },
   pressionado: { opacity: 0.85 },
   inerte: { opacity: 0.5 },
-  textoPrimario: { ...textos.corpo, color: cores.papel, fontWeight: '600' },
-  textoLink: { ...textos.corpo, color: cores.moss, fontWeight: '600' },
+  textoPrimario: { ...textos.corpo, ...pesos.medio, color: cores.papel },
+  textoLink: { ...textos.corpo, ...pesos.medio, color: cores.moss },
 })
+
+const ESTILO_DO_FUNDO = { primario: estilos.primario, suave: estilos.suave, texto: estilos.link } as const
+const ESTILO_DO_TEXTO = {
+  primario: estilos.textoPrimario,
+  suave: estilos.textoLink,
+  texto: estilos.textoLink,
+} as const

@@ -1,8 +1,11 @@
 import { BONUS_DA_TAREFA_DETESTADA, pontosDaTarefa, type MoradorPublico, type Tarefa } from '@casa/contracts'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Botao } from '../../design-system/componentes/Botao'
-import { cores, espacos, raios, textos, type Cor } from '../../design-system/tokens'
-import { NOMES_DE_MODO, NOMES_DE_PESO, pontosPorExtenso } from './rotulos'
+import { Cartao } from '../../design-system/componentes/Cartao'
+import { Icone } from '../../design-system/componentes/Icone'
+import { PilulaDePontos } from '../../design-system/componentes/PilulaDePontos'
+import { type Cor, cores, espacos, pesos, raios, textos } from '../../design-system/tokens'
+import { NOMES_DE_MODO, NOMES_DE_PESO } from './rotulos'
 
 type Props = {
   tarefa: Tarefa
@@ -42,10 +45,12 @@ export function CartaoDeTarefa({
   esperandoAdulto = false,
 }: Props) {
   const comBonus = tarefa.modo === 'rodizio' && tarefa.bonusDetestada
-  const vale = pontosPorExtenso(pontosDaTarefa(tarefa))
+  const ehComigo = tarefa.modo !== 'aberta' && tarefa.responsavelId === euId
 
   return (
-    <View style={estilos.cartao}>
+    // A faixa musgo marca o que é seu, para "é com você" aparecer de longe na
+    // lista. Não é ranking: diz de quem é a tarefa, não quanto alguém fez.
+    <Cartao destaque={ehComigo ? 'moss' : undefined} style={estilos.cartao}>
       <Pressable
         accessibilityRole={aoAbrir ? 'button' : undefined}
         accessibilityLabel={aoAbrir ? `Editar ${tarefa.titulo}` : tarefa.titulo}
@@ -53,23 +58,45 @@ export function CartaoDeTarefa({
         disabled={!aoAbrir}
         style={({ pressed }) => [estilos.corpo, pressed && aoAbrir && estilos.pressionado]}
       >
-        <Text style={estilos.titulo}>{tarefa.titulo}</Text>
-        <Text style={estilos.detalhe}>
-          {NOMES_DE_MODO[tarefa.modo]} · {NOMES_DE_PESO[tarefa.peso]} · {vale}
-        </Text>
+        <View style={estilos.topo}>
+          <View style={estilos.textos}>
+            <Text style={estilos.titulo}>{tarefa.titulo}</Text>
+            <Text style={estilos.detalhe}>
+              {NOMES_DE_MODO[tarefa.modo]} · {NOMES_DE_PESO[tarefa.peso]}
+            </Text>
+          </View>
+          <PilulaDePontos pontos={pontosDaTarefa(tarefa)} />
+        </View>
         {comBonus ? (
-          <Text style={estilos.bonus}>
-            Todo mundo detesta: +{BONUS_DA_TAREFA_DETESTADA} de bônus para quem fizer
-          </Text>
+          <View style={estilos.linha}>
+            <Icone nome="flame" tamanho={14} cor="coral" />
+            <Text style={estilos.bonus}>
+              Todo mundo detesta: +{BONUS_DA_TAREFA_DETESTADA} de bônus para quem fizer
+            </Text>
+          </View>
         ) : null}
-        <DeQuemE tarefa={tarefa} moradores={moradores} euId={euId} />
       </Pressable>
-      {esperandoAdulto ? (
-        <Text style={estilos.esperando}>Esperando um adulto confirmar</Text>
-      ) : aoConcluir ? (
-        <Botao titulo={rotuloDoConcluir} variante="texto" aoTocar={aoConcluir} ocupado={concluindo} />
-      ) : null}
-    </View>
+      <View style={estilos.rodape}>
+        <View style={estilos.quemCaixa}>
+          <DeQuemE tarefa={tarefa} moradores={moradores} euId={euId} />
+        </View>
+        {esperandoAdulto ? (
+          <View style={estilos.esperando}>
+            <Icone nome="time-outline" tamanho={14} cor="cinza" />
+            <Text style={estilos.esperandoTexto}>Esperando um adulto</Text>
+          </View>
+        ) : aoConcluir ? (
+          <Botao
+            titulo={rotuloDoConcluir}
+            variante="suave"
+            compacto
+            icone="checkmark"
+            aoTocar={aoConcluir}
+            ocupado={concluindo}
+          />
+        ) : null}
+      </View>
+    </Cartao>
   )
 }
 
@@ -109,25 +136,28 @@ function DeQuemE({ tarefa, moradores, euId }: Pick<Props, 'tarefa' | 'moradores'
 }
 
 const estilos = StyleSheet.create({
-  cartao: {
-    borderRadius: raios.md,
-    borderWidth: 1,
-    borderColor: cores.cinza,
-    paddingBottom: espacos.xs,
-  },
-  corpo: { padding: espacos.md, paddingBottom: espacos.xs, gap: espacos.xs },
+  cartao: { padding: 0, gap: 0 },
+  corpo: { padding: espacos.md, paddingBottom: espacos.sm, gap: espacos.sm },
   pressionado: { opacity: 0.7 },
-  titulo: { ...textos.corpo, color: cores.tinta, fontWeight: '600' },
+  topo: { flexDirection: 'row', alignItems: 'flex-start', gap: espacos.md },
+  textos: { flex: 1, gap: 2 },
+  titulo: { ...textos.corpo, ...pesos.forte, color: cores.tinta },
   detalhe: { ...textos.legenda, color: cores.cinza },
-  bonus: { ...textos.legenda, color: cores.amber, fontWeight: '600' },
+  linha: { flexDirection: 'row', alignItems: 'center', gap: espacos.xs },
+  bonus: { ...textos.legenda, ...pesos.medio, color: cores.coral, flexShrink: 1 },
+  rodape: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espacos.sm,
+    paddingHorizontal: espacos.md,
+    paddingBottom: espacos.sm,
+    minHeight: 44,
+  },
+  quemCaixa: { flex: 1 },
   linhaQuem: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
   bolinha: { width: 10, height: 10, borderRadius: raios.pilula },
   quem: { ...textos.legenda, color: cores.tinta },
-  quemEu: { color: cores.moss, fontWeight: '600' },
-  esperando: {
-    ...textos.legenda,
-    color: cores.cinza,
-    paddingHorizontal: espacos.md,
-    paddingVertical: espacos.sm,
-  },
+  quemEu: { color: cores.moss, ...pesos.forte },
+  esperando: { flexDirection: 'row', alignItems: 'center', gap: espacos.xs },
+  esperandoTexto: { ...textos.legenda, color: cores.cinza },
 })

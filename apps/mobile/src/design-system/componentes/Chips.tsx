@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { cores, espacos, raios, textos } from '../tokens'
+import { cores, espacos, pesos, raios, textos } from '../tokens'
 
 export type Opcao<T extends string> = {
   valor: T
@@ -68,12 +68,13 @@ const estilos = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: espacos.md,
     borderRadius: raios.pilula,
-    borderWidth: 1,
-    borderColor: cores.cinza,
+    borderWidth: 2,
+    borderColor: cores.linha,
+    backgroundColor: cores.superficie,
   },
-  chipEscolhido: { borderColor: cores.moss, borderWidth: 2, backgroundColor: cores.papel },
+  chipEscolhido: { borderColor: cores.moss, backgroundColor: cores.mossClaro },
   amostra: { width: 18, height: 18, borderRadius: raios.pilula },
   texto: { ...textos.corpo, color: cores.tinta },
-  textoEscolhido: { color: cores.moss, fontWeight: '600' },
+  textoEscolhido: { color: cores.moss, ...pesos.medio },
   erro: { ...textos.legenda, color: cores.coral, minHeight: 18 },
 })

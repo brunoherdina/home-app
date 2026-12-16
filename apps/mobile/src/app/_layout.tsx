@@ -1,10 +1,16 @@
+import { BricolageGrotesque_600SemiBold } from '@expo-google-fonts/bricolage-grotesque/600SemiBold'
+import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold'
+import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular'
+import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold'
+import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Stack, router } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
+import { useFonts } from 'expo-font'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
-import { cores } from '../design-system/tokens'
+import { cores, fontes } from '../design-system/tokens'
 import { ErroDaApi } from '../lib/api/cliente'
 import { sessao } from '../lib/sessao'
 
@@ -40,7 +46,27 @@ const queryClient = new QueryClient({
   },
 })
 
+/**
+ * Só os cinco pesos que `tokens.fontes` usa, importados pelo caminho de cada um:
+ * o índice de `@expo-google-fonts/*` puxaria todos os pesos para o bundle.
+ * As chaves são os nomes que `fontes` cita.
+ */
+const FONTES = {
+  BricolageGrotesque_600SemiBold,
+  BricolageGrotesque_700Bold,
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+}
+
 export default function RootLayout() {
+  /**
+   * Erro ao carregar a fonte não trava o app: segue com a fonte do sistema.
+   * Enquanto carrega, nada é desenhado e o splash (preso acima) continua na
+   * frente; o boot em `index.tsx` é quem o esconde.
+   */
+  const [fontesProntas, erroDasFontes] = useFonts(FONTES)
+
   /**
    * A sessão morreu sem a pessoa pedir (refresh revogado, reusado ou expirado
    * — ADR-0008). Mora no layout raiz, e não numa tela, porque pode acontecer em
@@ -54,6 +80,8 @@ export default function RootLayout() {
     router.replace('/entrar')
   }), [])
 
+  if (!fontesProntas && !erroDasFontes) return null
+
   return (
     // O provider do teclado escuta o IME para toda a árvore; quem o usa é a
     // `Tela` (design-system/componentes/Tela.tsx), que explica por quê.
@@ -64,6 +92,7 @@ export default function RootLayout() {
           screenOptions={{
             headerStyle: { backgroundColor: cores.papel },
             headerTintColor: cores.tinta,
+            headerTitleStyle: { fontFamily: fontes.displayMedio },
             headerShadowVisible: false,
             contentStyle: { backgroundColor: cores.papel },
           }}

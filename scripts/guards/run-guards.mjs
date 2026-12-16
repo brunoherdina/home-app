@@ -112,6 +112,20 @@ const guardas = [
   },
   {
     /**
+     * Com fonte própria o Android ignora fontWeight: cada peso é uma família.
+     * O peso vem de `pesos` (ou da escala `textos`) do design system.
+     */
+    nome: 'ui: nenhum fontWeight fora do design system',
+    dirs: [MOBILE],
+    extensoes: ['.ts', '.tsx'],
+    isento: (rel) => rel.includes(`src${sep}design-system${sep}`),
+    padrao: /\bfontWeight\s*:/,
+    dica: 'use ...pesos.medio / pesos.forte de apps/mobile/src/design-system/tokens',
+    reprova: ["titulo: { fontSize: 16, fontWeight: '600' }"],
+    aceita: ['titulo: { ...textos.corpo, ...pesos.medio }'],
+  },
+  {
+    /**
      * ADR-0010: pontos por pessoa são matéria-prima de pódio. As duas únicas
      * leituras de `conclusoes` são "sua parte" (`where morador_id = eu`) e o
      * total da casa — nenhuma agrupa por morador, nenhuma ordena por pontos.
