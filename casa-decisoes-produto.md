@@ -864,6 +864,50 @@ concluir.
 
 ---
 
+## ADR-0020 — Recuperar senha com código por e-mail, e senha mínima de 8
+
+**Data:** 2026-12-16 · **Status:** ✅ Aceito (recuperação implementada; verificação de e-mail segue no B6) · **Parte do** [ADR-0018](#adr-0018--e-mail-transacional-pelo-resend-antes-do-beta) · **Ajusta o** [ADR-0003](#adr-0003--auth-jwt-próprio-herdado-do-improvisa-ai) (mínimo da senha)
+
+### Contexto
+
+O Bruno pediu quatro melhorias na senha: recuperar senha, campo de confirmar senha no cadastro, botão
+para mostrar a senha digitada e baixar o mínimo de 12 para 8 caracteres. Recuperar senha depende de
+e-mail, que o ADR-0018 já escolheu (Resend).
+
+### Decisão
+
+- **Código de 6 números, não link.** O app ainda não abre links (deep link é a história 13b). O e-mail
+  leva um código que a pessoa digita na tela "Nova senha".
+- **Regras do código:** só o hash (sha256) fica no banco (`recuperacoes_senha`); vale 15 minutos
+  (default no banco); uma vez só; 5 palpites errados matam o código (o incremento é commitado, mesmo
+  quando a rota recusa); pedir de novo invalida o anterior; no máximo um código novo por minuto por
+  conta.
+- **Sem enumeração:** `POST /auth/senha/esqueci` responde 202 vazio para qualquer e-mail. O envio
+  acontece depois do commit, sem segurar a resposta.
+- **Trocar a senha derruba as sessões da conta** e devolve um par novo: a pessoa sai da tela logada.
+- **`casa_auth` cresce de forma fechada:** lê `recuperacoes_senha`, insere só `morador_id` e
+  `codigo_hash`, atualiza só `usado_em` e `tentativas`, e ganha `UPDATE (hash_senha)` em `moradores`.
+  `infra/scripts/check-roles.sh` e `check-migration.sh` conferem isso.
+- **Sem chave do Resend, nada é enviado.** Em produção a API registra um erro sem o código; em dev o
+  código aparece no log, para testar sem e-mail. O segredo é `RESEND_API_KEY`, com `EMAIL_REMETENTE`.
+- **Senha mínima de 8** (era 12), máximo 128, decisão do Bruno em 2026-12-16. 8 é o piso do NIST SP
+  800-63B. O login não muda: ele aceita qualquer senha não vazia, então contas antigas seguem
+  entrando. Cadastro e recuperação pedem a senha duas vezes; a confirmação só existe na tela.
+
+### Alternativas descartadas
+
+- **Link mágico no e-mail:** precisa de deep link, que ainda não existe.
+- **Responder 404 para e-mail sem conta:** diria a qualquer pessoa quem usa o app.
+
+### Consequências
+
+- Antes do primeiro e-mail de verdade: criar a chave no painel do Resend, verificar o domínio da
+  Prumoz (SPF e DKIM no DNS da Hostinger) e gravar `RESEND_API_KEY` e `EMAIL_REMETENTE` direto no
+  `infra/.env` da VPS, nunca por chat.
+- A verificação de e-mail do ADR-0003 continua pendente no B6 e pode reaproveitar o `Correio`
+  (`apps/api/src/email/correio.ts`).
+
+
 ## Decisões ainda em aberto
 
 ### Técnicas

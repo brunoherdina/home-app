@@ -1,9 +1,9 @@
-import { randomUUID } from 'node:crypto'
-import { and, eq, isNull, sql } from 'drizzle-orm'
-import type { Login, ParDeTokens, Registro } from '@casa/contracts'
+import { createHash, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
+import { and, desc, eq, gt, isNotNull, isNull, lt, sql } from 'drizzle-orm'
+import type { Login, ParDeTokens, RedefinicaoDeSenha, Registro } from '@casa/contracts'
 import type { CasaDb } from '../plugins/withUser.js'
 import { codigoPg } from '../db/erros.js'
-import { moradores, sessoes } from '../db/schema.js'
+import { moradores, recuperacoesDeSenha, sessoes } from '../db/schema.js'
 import { CredencialInvalidaError, ErroHttp, SessaoInvalidaError } from '../erros.js'
 import { consomePareamento } from '../casa/crianca.js'
 import { conferaSenha, geraHash } from './senha.js'
@@ -347,7 +347,135 @@ export function criaServicoDeAuth(tokens: Tokens, opcoes: OpcoesDeAuth) {
     return abreFamilia(db, criancaId)
   }
 
-  return { registra, autentica, renova, encerra, pareia }
+  /**
+   * `POST /api/auth/senha/esqueci` — gera o código de recuperação (ADR-0020).
+   *
+   * Devolve o que o e-mail precisa levar, ou `null` quando não há o que enviar.
+   * Quem envia é a rota, DEPOIS do commit: mandar de dentro da transação
+   * entregaria um código que um ROLLBACK posterior deixaria sem linha no banco.
+   *
+   * Três casos dão `null`, e a rota responde igual a todos (202):
+   *   * e-mail sem conta — responder diferente seria o oráculo que o login evita;
+   *   * conta sem senha (criança pareada, conta social) — não há senha a trocar;
+   *   * código pedido há menos de um minuto — sem isso, quem souber o e-mail de
+   *     alguém lota a caixa dele trocando de IP, e cada pedido novo invalida o
+   *     código que a pessoa estava digitando.
+   *
+   * Pedir um código novo invalida os anteriores: só o último e-mail vale, que é
+   * o que a pessoa espera quando aperta "reenviar".
+   */
+  async function pedeRecuperacao(
+    db: CasaDb,
+    email: string,
+  ): Promise<{ email: string; codigo: string } | null> {
+    const [morador] = await db
+      .select({ id: moradores.id })
+      .from(moradores)
+      .where(and(eq(moradores.email, email), isNotNull(moradores.hashSenha)))
+      .limit(1)
+    if (!morador) return null
+
+    const [recente] = await db
+      .select({ id: recuperacoesDeSenha.id })
+      .from(recuperacoesDeSenha)
+      .where(
+        and(
+          eq(recuperacoesDeSenha.moradorId, morador.id),
+          gt(recuperacoesDeSenha.criadoEm, sql`now() - interval '1 minute'`),
+        ),
+      )
+      .limit(1)
+    if (recente) return null
+
+    await db
+      .update(recuperacoesDeSenha)
+      .set({ usadoEm: sql`now()` })
+      .where(and(eq(recuperacoesDeSenha.moradorId, morador.id), isNull(recuperacoesDeSenha.usadoEm)))
+
+    // `randomInt` e não `Math.random()`, pelo mesmo motivo do convite. O zero à
+    // esquerda faz parte do código: "004512" tem seis números.
+    const codigo = String(randomInt(0, 1_000_000)).padStart(6, '0')
+
+    // SQL explícito pelo motivo do `registra`: o construtor do drizzle listaria
+    // `expira_em` e `tentativas`, e o casa_auth não tem INSERT nelas — de
+    // propósito, a validade é do banco.
+    await db.execute(sql`
+      insert into ${recuperacoesDeSenha} ("morador_id", "codigo_hash")
+      values (${morador.id}, ${hashDoCodigoDeRecuperacao(codigo)})
+    `)
+
+    return { email, codigo }
+  }
+
+  /**
+   * `POST /api/auth/senha/redefinir` — troca a senha com o código e já entra.
+   *
+   * Devolve `null` na recusa em vez de lançar, pelo mesmo motivo do `renova`:
+   * o palpite errado INCREMENTA `tentativas`, e uma exceção faria o
+   * `semIdentidade` dar ROLLBACK no próprio incremento — o limite de 5
+   * palpites viraria infinito. Quem transforma `null` em 400 é a rota.
+   *
+   * Uma recusa só para tudo (e-mail sem conta, sem código vivo, código errado,
+   * palpites esgotados): a pessoa faz a mesma coisa em todos os casos — pede
+   * outro código —, e mensagens diferentes contariam quem tem conta.
+   *
+   * Trocar a senha derruba TODAS as sessões da conta. Quem recupera senha
+   * costuma estar fugindo de alguém que sabia a antiga; manter o celular desse
+   * alguém logado anularia a troca. O aparelho de quem pediu entra com o par
+   * novo que esta função devolve.
+   */
+  async function redefineSenha(db: CasaDb, dados: RedefinicaoDeSenha): Promise<ParDeTokens | null> {
+    const [morador] = await db
+      .select({ id: moradores.id })
+      .from(moradores)
+      .where(and(eq(moradores.email, dados.email), isNotNull(moradores.hashSenha)))
+      .limit(1)
+    if (!morador) return null
+
+    // FOR UPDATE: dois palpites ao mesmo tempo no mesmo código precisam contar
+    // como dois. Sem o lock, os dois leem `tentativas = 4`, os dois gravam 5, e
+    // o sexto palpite ainda entra.
+    const [recuperacao] = await db
+      .select({ id: recuperacoesDeSenha.id, codigoHash: recuperacoesDeSenha.codigoHash })
+      .from(recuperacoesDeSenha)
+      .where(
+        and(
+          eq(recuperacoesDeSenha.moradorId, morador.id),
+          isNull(recuperacoesDeSenha.usadoEm),
+          gt(recuperacoesDeSenha.expiraEm, sql`now()`),
+          lt(recuperacoesDeSenha.tentativas, MAXIMO_DE_PALPITES),
+        ),
+      )
+      .orderBy(desc(recuperacoesDeSenha.criadoEm))
+      .limit(1)
+      .for('update')
+    if (!recuperacao) return null
+
+    if (!mesmoHash(hashDoCodigoDeRecuperacao(dados.codigo), recuperacao.codigoHash)) {
+      await db
+        .update(recuperacoesDeSenha)
+        .set({ tentativas: sql`${recuperacoesDeSenha.tentativas} + 1` })
+        .where(eq(recuperacoesDeSenha.id, recuperacao.id))
+      return null
+    }
+
+    const hashSenha = await geraHash(dados.novaSenha)
+    const agora = new Date()
+
+    await db.update(moradores).set({ hashSenha }).where(eq(moradores.id, morador.id))
+    await db
+      .update(recuperacoesDeSenha)
+      .set({ usadoEm: agora })
+      .where(eq(recuperacoesDeSenha.id, recuperacao.id))
+    await db
+      .update(sessoes)
+      .set({ revogadaEm: agora })
+      .where(and(eq(sessoes.moradorId, morador.id), isNull(sessoes.revogadaEm)))
+
+    return abreFamilia(db, morador.id)
+  }
+
+  return { registra, autentica, renova, encerra, pareia, pedeRecuperacao, redefineSenha }
 }
 
 export type ServicoDeAuth = ReturnType<typeof criaServicoDeAuth>
@@ -358,4 +486,19 @@ export type ServicoDeAuth = ReturnType<typeof criaServicoDeAuth>
  */
 function ehViolacaoDeUnicidade(erro: unknown): boolean {
   return codigoPg(erro) === '23505'
+}
+
+/** Palpites errados que um código de recuperação aguenta antes de morrer (ADR-0020). */
+export const MAXIMO_DE_PALPITES = 5
+
+/** O hash que o banco guarda. O código chega já normalizado pelo contrato. */
+export function hashDoCodigoDeRecuperacao(codigo: string): string {
+  return createHash('sha256').update(codigo).digest('hex')
+}
+
+/** Comparação em tempo constante: `===` em string para no primeiro caractere diferente. */
+function mesmoHash(a: string, b: string): boolean {
+  const ba = Buffer.from(a, 'hex')
+  const bb = Buffer.from(b, 'hex')
+  return ba.length === bb.length && timingSafeEqual(ba, bb)
 }

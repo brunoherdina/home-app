@@ -72,6 +72,8 @@ export default function RootLayout() {
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="entrar" options={{ headerShown: false }} />
           <Stack.Screen name="criar-conta" options={{ title: 'Criar conta' }} />
+          <Stack.Screen name="esqueci-senha" options={{ title: 'Esqueci a senha' }} />
+          <Stack.Screen name="redefinir-senha" options={{ title: 'Nova senha' }} />
           {/* Sem voltar: a conta já existe, e voltar cairia num formulário de
               cadastro que só daria 409. A casa é o próximo passo obrigatório. */}
           <Stack.Screen name="nova-casa" options={{ headerShown: false, gestureEnabled: false }} />

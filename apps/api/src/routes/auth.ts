@@ -2,17 +2,22 @@ import type { FastifyPluginAsync } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
 import {
   loginSchema,
+  MINUTOS_DE_VALIDADE_DA_RECUPERACAO,
   parDeTokensSchema,
   parearAparelhoSchema,
+  pedidoDeRecuperacaoSchema,
+  redefinicaoDeSenhaSchema,
   refreshSchema,
   registroSchema,
 } from '@casa/contracts'
 import { ErroHttp, SessaoInvalidaError } from '../erros.js'
-import { auth } from '../auth/instancia.js'
+import { auth, correio as correioPadrao } from '../auth/instancia.js'
+import type { Correio } from '../email/correio.js'
 import { valida } from './valida.js'
 
 /**
- * `/api/auth` — as três rotas que acontecem ANTES de existir identidade.
+ * `/api/auth` — as rotas que acontecem ANTES de existir identidade: cadastro,
+ * login, pareamento, refresh e recuperar senha.
  *
  * Todas passam por `request.semIdentidade`, nunca pelo pool cru: é o que o
  * ADR-0013 troca pela exceção, e o que `npm run guards` cobra.
@@ -25,7 +30,14 @@ import { valida } from './valida.js'
  * e-mail só existe no Épico 0b — token que ninguém consegue resgatar seria
  * decoração) e `google` (ADR-0003, ainda sem client id).
  */
-export const rotasAuth: FastifyPluginAsync = async (app) => {
+type OpcoesDasRotasAuth = {
+  /** Injetável para o teste ler o código sem caixa de e-mail. */
+  correio?: Correio
+}
+
+export const rotasAuth: FastifyPluginAsync<OpcoesDasRotasAuth> = async (app, opcoes) => {
+  const correio = opcoes.correio ?? correioPadrao
+
   // Registrado DENTRO deste plugin: encapsulamento do Fastify faz o limite
   // valer só para /api/auth. O resto da API não deve herdar limite de auth.
   await app.register(rateLimit, {
@@ -76,6 +88,73 @@ export const rotasAuth: FastifyPluginAsync = async (app) => {
       const { codigo } = valida(parearAparelhoSchema, request.body)
       const par = await request.semIdentidade((db) => auth.pareia(db, codigo))
       return reply.status(201).send(parDeTokensSchema.parse(par))
+    },
+  )
+
+  /**
+   * "Esqueci a senha" (ADR-0020): manda um código de 6 números para o e-mail.
+   *
+   * 202 SEMPRE, com ou sem conta, e sem corpo que diferencie: ver
+   * `auth.pedeRecuperacao`. O envio acontece DEPOIS do commit e sem `await`:
+   * esperar o Resend faria a resposta de quem tem conta demorar o tempo de uma
+   * chamada HTTP a mais que a de quem não tem — o oráculo voltaria pelo
+   * relógio. Falha de envio vai para o log; a pessoa vê "não chegou" e pede de
+   * novo.
+   */
+  app.post(
+    '/auth/senha/esqueci',
+    { config: { rateLimit: { max: 5, timeWindow: '15 minutes' } } },
+    async (request, reply) => {
+      const { email } = valida(pedidoDeRecuperacaoSchema, request.body)
+      const pedido = await request.semIdentidade((db) => auth.pedeRecuperacao(db, email))
+
+      if (pedido) {
+        void correio
+          .enviaCodigoDeRecuperacao(
+            {
+              para: pedido.email,
+              codigo: pedido.codigo,
+              minutosDeValidade: MINUTOS_DE_VALIDADE_DA_RECUPERACAO,
+            },
+            request.log,
+          )
+          .catch((erro: unknown) => {
+            request.log.error(
+              { erro: erro instanceof Error ? erro.message : String(erro) },
+              'falha ao enviar o e-mail de recuperação de senha',
+            )
+          })
+      }
+
+      return reply.status(202).send()
+    },
+  )
+
+  /**
+   * Troca a senha com o código e devolve o par de tokens, como o login.
+   *
+   * O limite aqui é por IP; o limite por CÓDIGO (5 palpites) é do banco. Os
+   * dois juntos: um milhão de códigos possíveis, 5 palpites antes de o código
+   * morrer, e um código novo por minuto no máximo.
+   */
+  app.post(
+    '/auth/senha/redefinir',
+    { config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } },
+    async (request, reply) => {
+      const dados = valida(redefinicaoDeSenhaSchema, request.body)
+      const par = await request.semIdentidade((db) => auth.redefineSenha(db, dados))
+
+      // Fora da transação pelo motivo do refresh: o palpite errado precisa
+      // COMMITAR o incremento de `tentativas` antes de virar 400.
+      if (!par) {
+        throw new ErroHttp(
+          400,
+          'CODIGO_INVALIDO',
+          'Esse código não vale mais ou não confere. Peça um novo.',
+        )
+      }
+
+      return reply.send(parDeTokensSchema.parse(par))
     },
   )
 

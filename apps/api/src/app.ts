@@ -10,13 +10,19 @@ import { rotasTarefas } from './routes/tarefas.js'
 import { rotasPedidos } from './routes/pedidos.js'
 import { ErroHttp, PayloadInvalidoError } from './erros.js'
 import type { Erro } from '@casa/contracts'
+import type { Correio } from './email/correio.js'
 
 type OpcoesDoApp = {
   /** Ver `PROXY_CONFIAVEL` no config. Parâmetro para o teste provar os dois lados. */
   proxyConfiavel?: string
+  /** Ver `rotasAuth`. O teste injeta um correio que guarda o código em memória. */
+  correio?: Correio
 }
 
-export async function criaApp({ proxyConfiavel = config.PROXY_CONFIAVEL }: OpcoesDoApp = {}) {
+export async function criaApp({
+  proxyConfiavel = config.PROXY_CONFIAVEL,
+  correio,
+}: OpcoesDoApp = {}) {
   const app = Fastify({
     // Por endereço, nunca `true`: o `X-Forwarded-For` só é lido quando o socket
     // vem do proxy, e só a entrada que ELE anotou vale como IP do cliente.
@@ -60,7 +66,7 @@ export async function criaApp({ proxyConfiavel = config.PROXY_CONFIAVEL }: Opcoe
   await app.register(withUserPlugin)
   await app.register(semIdentidadePlugin)
   await app.register(rotaSaude, { prefix: '/api' })
-  await app.register(rotasAuth, { prefix: '/api' })
+  await app.register(rotasAuth, { prefix: '/api', ...(correio ? { correio } : {}) })
   await app.register(rotasSessao, { prefix: '/api' })
   await app.register(rotasCasa, { prefix: '/api' })
   await app.register(rotasTarefas, { prefix: '/api' })
