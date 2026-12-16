@@ -3,9 +3,13 @@ import { describe, expect, it } from 'vitest'
 import {
   chaveDaCasa,
   chaveDasCompras,
+  chaveDasRecompensas,
   chaveDasTarefas,
+  chaveDosPedidos,
   chaveDosPontos,
+  chaveDoSaldo,
   depoisDeMudarCompras,
+  depoisDeMudarRecompensas,
   depoisDeMudarTarefas,
 } from '../chaves'
 
@@ -22,6 +26,10 @@ function cacheComTudo() {
   cache.setQueryData(chaveDosPontos, { suaParte: 0, total: 0 })
   cache.setQueryData(chaveDasCompras, [])
   cache.setQueryData([...chaveDasCompras, 'lista-1'], { itens: [] })
+  cache.setQueryData(chaveDasRecompensas, [])
+  cache.setQueryData(chaveDosPedidos, [])
+  cache.setQueryData([...chaveDoSaldo, 'eu'], { saldo: 0 })
+  cache.setQueryData([...chaveDoSaldo, 'crianca-1'], { saldo: 0 })
   cache.setQueryData(['sessao'], true)
   return cache
 }
@@ -66,6 +74,29 @@ describe('lista de compras', () => {
 
     expect(invalidada(cache, chaveDasCompras)).toBe(true)
     expect(invalidada(cache, [...chaveDasCompras, 'lista-1'])).toBe(true)
+    expect(invalidada(cache, chaveDasTarefas)).toBe(false)
+  })
+})
+
+describe('recompensas e trocas', () => {
+  it('confirmar um pedido deixa velho o saldo da criança, no aparelho dela e no do adulto', async () => {
+    const cache = cacheComTudo()
+
+    await depoisDeMudarTarefas(cache)
+
+    expect(invalidada(cache, [...chaveDoSaldo, 'eu'])).toBe(true)
+    expect(invalidada(cache, [...chaveDoSaldo, 'crianca-1'])).toBe(true)
+  })
+
+  it('pedir troca ou mexer numa recompensa invalida recompensas, pedidos e saldo, e não os pontos da casa', async () => {
+    const cache = cacheComTudo()
+
+    await depoisDeMudarRecompensas(cache)
+
+    expect(invalidada(cache, chaveDasRecompensas)).toBe(true)
+    expect(invalidada(cache, chaveDosPedidos)).toBe(true)
+    expect(invalidada(cache, [...chaveDoSaldo, 'eu'])).toBe(true)
+    expect(invalidada(cache, chaveDosPontos)).toBe(false)
     expect(invalidada(cache, chaveDasTarefas)).toBe(false)
   })
 })

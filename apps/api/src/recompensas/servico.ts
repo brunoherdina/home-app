@@ -1,0 +1,211 @@
+import { asc, eq, sql, type SQL } from 'drizzle-orm'
+import type { CriarRecompensa, EditarRecompensa, PedidoDeTroca, Recompensa, Saldo } from '@casa/contracts'
+import type { CasaDb } from '../plugins/withUser.js'
+import { exigeCriancaDaCasa } from '../casa/crianca.js'
+import { codigoPg } from '../db/erros.js'
+import { exigeAdulto, moradorDaTransacao, papelDaTransacao } from '../db/identidade.js'
+import { recompensas } from '../db/schema.js'
+import { ErroHttp } from '../erros.js'
+
+/**
+ * Recompensas e trocas da criança (ADR-0022). A criança troca pontos por tempo
+ * numa atividade, e um adulto libera.
+ *
+ * O saldo não existe em tabela nenhuma: é sempre os pontos das conclusões da
+ * criança menos o custo das trocas liberadas. Quem garante que ele nunca fica
+ * negativo é o trigger `saldo_cobre_a_troca` (0014); este arquivo só lê e
+ * traduz a recusa.
+ */
+
+const RECUSADO_PELA_POLICY = '42501'
+const SALDO_NAO_COBRE = '23514'
+
+export class RecompensaNaoEncontradaError extends ErroHttp {
+  constructor() {
+    super(404, 'RECOMPENSA_NAO_ENCONTRADA', 'Essa recompensa não existe na sua casa.')
+  }
+}
+
+export class SaldoInsuficienteError extends ErroHttp {
+  constructor() {
+    super(409, 'SALDO_INSUFICIENTE', 'Ainda faltam pontos para essa troca.')
+  }
+}
+
+/**
+ * A recusa do trigger chega como 23514 com o nome `saldo_cobre_a_troca`. Os
+ * CHECKs da tabela também são 23514, então o nome da constraint é o que separa
+ * "faltam pontos" de "dado inválido".
+ */
+export function ehFaltaDeSaldo(erro: unknown): boolean {
+  if (codigoPg(erro) !== SALDO_NAO_COBRE) return false
+  const constraint =
+    (erro as { constraint?: unknown } | null)?.constraint ??
+    (erro as { cause?: { constraint?: unknown } } | null)?.cause?.constraint
+  return constraint === 'saldo_cobre_a_troca'
+}
+
+/**
+ * Trava as trocas de UMA criança até o fim da transação. Duas aprovações ao
+ * mesmo tempo leriam o mesmo saldo e as duas passariam; com a trava, a segunda
+ * espera a primeira e o trigger dela já enxerga a troca liberada.
+ *
+ * Trava de aviso e não `select ... for update` na criança: o adulto não tem
+ * UPDATE na linha de outro morador, e o `for update` exige esse privilégio.
+ */
+export async function travaTrocasDaCrianca(db: CasaDb, criancaId: SQL | string): Promise<void> {
+  await db.execute(sql`select pg_advisory_xact_lock(hashtextextended('saldo:' || ${criancaId}::text, 0))`)
+}
+
+const colunasDaRecompensa = {
+  id: recompensas.id,
+  titulo: recompensas.titulo,
+  minutos: recompensas.minutos,
+  custo: recompensas.custo,
+  ativa: recompensas.ativa,
+}
+
+/** `GET /api/recompensas` — a criança vê só as ativas; o adulto, todas. */
+export async function listaRecompensas(db: CasaDb): Promise<Recompensa[]> {
+  const soAtivas = (await papelDaTransacao(db)) === 'crianca'
+  return db
+    .select(colunasDaRecompensa)
+    .from(recompensas)
+    .where(soAtivas ? eq(recompensas.ativa, true) : undefined)
+    .orderBy(asc(recompensas.custo), asc(recompensas.titulo), asc(recompensas.id))
+}
+
+/** `POST /api/recompensas` (adulto). */
+export async function criaRecompensa(db: CasaDb, dados: CriarRecompensa): Promise<Recompensa> {
+  await exigeAdulto(db)
+  // SQL cru com lista de colunas explícita: casa_app só tem INSERT nas quatro
+  // que o adulto escreve, e o INSERT do Drizzle manda `default` para todas.
+  const { rows } = await db.execute<Recompensa>(sql`
+    insert into ${recompensas} ("casa_id", "titulo", "minutos", "custo")
+    values (casa_atual(), ${dados.titulo}, ${dados.minutos}, ${dados.custo})
+    returning id, titulo, minutos, custo, ativa
+  `)
+  const linha = rows[0]
+  if (!linha) throw new Error('INSERT em recompensas não devolveu a linha')
+  return linha
+}
+
+/**
+ * `PATCH /api/recompensas/:id` (adulto). Mudar o custo não mexe em troca já
+ * pedida: o pedido guarda o custo do momento em que foi feito.
+ */
+export async function editaRecompensa(db: CasaDb, id: string, dados: EditarRecompensa): Promise<Recompensa> {
+  await exigeAdulto(db)
+  const [linha] = await db
+    .update(recompensas)
+    .set(dados)
+    .where(eq(recompensas.id, id))
+    .returning(colunasDaRecompensa)
+  if (!linha) throw new RecompensaNaoEncontradaError()
+  return linha
+}
+
+type LinhaDaTroca = {
+  id: string
+  crianca_id: string
+  recompensa_id: string
+  titulo: string
+  custo: number
+  minutos: number
+  estado: PedidoDeTroca['estado']
+  criado_em: Date | string
+  decidido_em: Date | string | null
+}
+
+/**
+ * `POST /api/recompensas/:id/trocas` (criança) — nasce um pedido pendente. O
+ * custo e os minutos vêm da recompensa, lidos pelo próprio INSERT: a criança
+ * não manda preço, e a policy confere que o trio bate com uma recompensa ativa.
+ * O trigger recusa se o saldo, já descontadas as trocas pendentes, não cobre.
+ */
+export async function pedeTroca(db: CasaDb, recompensaId: string): Promise<PedidoDeTroca> {
+  if ((await papelDaTransacao(db)) !== 'crianca') {
+    throw new ErroHttp(403, 'SO_CRIANCA', 'Trocar pontos é coisa da criança.')
+  }
+  const [recompensa] = await db
+    .select({ id: recompensas.id, ativa: recompensas.ativa })
+    .from(recompensas)
+    .where(eq(recompensas.id, recompensaId))
+  if (!recompensa || !recompensa.ativa) throw new RecompensaNaoEncontradaError()
+
+  await travaTrocasDaCrianca(db, moradorDaTransacao())
+  try {
+    const { rows } = await db.execute<LinhaDaTroca>(sql`
+      with nova as (
+        insert into pedidos ("casa_id", "crianca_id", "tipo", "recompensa_id", "custo", "minutos")
+        select casa_atual(), ${moradorDaTransacao()}, 'trocar_recompensa', r.id, r.custo, r.minutos
+        from ${recompensas} r
+        where r.id = ${recompensaId} and r.ativa
+        returning id, crianca_id, recompensa_id, custo, minutos, estado, criado_em, decidido_em
+      )
+      select nova.*, ${recompensas.titulo} as titulo
+      from nova join ${recompensas} on ${recompensas.id} = nova.recompensa_id
+    `)
+    const linha = rows[0]
+    if (!linha) throw new RecompensaNaoEncontradaError()
+    return trocaParaContrato(linha)
+  } catch (erro) {
+    if (ehFaltaDeSaldo(erro)) throw new SaldoInsuficienteError()
+    if (codigoPg(erro) === RECUSADO_PELA_POLICY) throw new RecompensaNaoEncontradaError()
+    throw erro
+  }
+}
+
+function trocaParaContrato(linha: LinhaDaTroca): PedidoDeTroca {
+  return {
+    id: linha.id,
+    tipo: 'trocar_recompensa',
+    criancaId: linha.crianca_id,
+    recompensaId: linha.recompensa_id,
+    titulo: linha.titulo,
+    custo: Number(linha.custo),
+    minutos: Number(linha.minutos),
+    estado: linha.estado,
+    criadoEm: new Date(linha.criado_em).toISOString(),
+    decididoEm: linha.decidido_em === null ? null : new Date(linha.decidido_em).toISOString(),
+  }
+}
+
+/**
+ * O saldo de UMA criança: pontos das conclusões dela menos o custo das trocas
+ * liberadas. Pendente não desconta aqui — é reserva, e o app desconta na hora
+ * de mostrar o botão.
+ */
+async function saldoDe(db: CasaDb, criancaId: SQL | string): Promise<Saldo> {
+  const { rows } = await db.execute<{ saldo: string | number }>(sql`
+    select
+      coalesce((select sum(pontos) from conclusoes where morador_id = ${criancaId}::uuid), 0)
+      - coalesce((
+          select sum(custo) from pedidos
+          where crianca_id = ${criancaId}::uuid and tipo = 'trocar_recompensa' and estado = 'aprovado'
+        ), 0) as saldo
+  `)
+  // O trigger impede liberar além do que ela ganhou; o max é só para um dado
+  // corrompido à mão não virar um número negativo na tela de uma criança.
+  return { saldo: Math.max(0, Number(rows[0]?.saldo ?? 0)) }
+}
+
+/** `GET /api/eu/saldo` — só a criança, e só o dela. */
+export async function leMeuSaldo(db: CasaDb): Promise<Saldo> {
+  if ((await papelDaTransacao(db)) !== 'crianca') {
+    throw new ErroHttp(403, 'SO_CRIANCA', 'Saldo de pontos é coisa da criança.')
+  }
+  return saldoDe(db, moradorDaTransacao())
+}
+
+/**
+ * `GET /api/casa/criancas/:id/saldo` — um adulto lê o saldo de UMA criança da
+ * casa (exceção de ADR-0010, registrada em ADR-0022). Nunca de adulto, nunca
+ * em lista.
+ */
+export async function leSaldoDaCrianca(db: CasaDb, criancaId: string): Promise<Saldo> {
+  await exigeAdulto(db)
+  await exigeCriancaDaCasa(db, criancaId)
+  return saldoDe(db, criancaId)
+}
+

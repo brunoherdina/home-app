@@ -82,7 +82,7 @@ O iOS entra depois como acréscimo: `apple-app-site-association` + `associatedDo
 | B7a | Lista de compras simples, antes do realtime (ADR-0021): uma lista por lugar, busca de 15 em 15 s | PR revisado e mergeado | C1 |
 | B7 | Épico 3b: trocar a busca de 15 s da lista de compras pelo realtime (ADR-0015, ADR-0021) | DoD do 3b | B5 + B7a |
 | C1 | Criança moradora, fatia 1 (ADR-0019): papel, cadastro, pareamento por código do adulto, pedidos e confirmação, rodízio só de adultos, telas | PR revisado e mergeado | B3 |
-| C2 | Criança, fatia 2: recompensas, trocas e saldo de uma criança por vez | critério do plano | C1 |
+| C2 | Criança, fatia 2: recompensas, trocas e saldo de uma criança por vez (ADR-0022, migration 0014) | critério do plano | C1 |
 | C3 | Criança, fatia 3: acabamento da tela da criança, guardas, concorrência, revisão de LGPD | critério do plano | C2 |
 
 **C1 (2026-12-16):**

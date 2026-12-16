@@ -54,7 +54,7 @@ export async function criaCrianca(db: CasaDb, dados: CriarCrianca): Promise<Cria
  * casa" de `moradores`, então criança de outra casa é tão inexistente quanto
  * um uuid inventado.
  */
-async function exigeCriancaDaCasa(db: CasaDb, criancaId: string): Promise<void> {
+export async function exigeCriancaDaCasa(db: CasaDb, criancaId: string): Promise<void> {
   const [crianca] = await db
     .select({ id: moradores.id })
     .from(moradores)

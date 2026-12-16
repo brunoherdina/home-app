@@ -333,15 +333,40 @@ export const convites = pgTable(
   (tabela) => [index('convites_casa_id_idx').on(tabela.casaId)],
 )
 
+/**
+ * O que a criança pode pedir em troca dos pontos dela (ADR-0022): tempo numa
+ * atividade de que ela gosta, com um custo em pontos. Vale para todas as
+ * crianças da casa. Só adulto cadastra e muda; ninguém apaga, porque o pedido de
+ * troca aponta para ela — desativar tira da lista da criança.
+ *
+ * Sem coluna de morador: a recompensa é da casa, não de quem cadastrou.
+ */
+export const recompensas = pgTable(
+  'recompensas',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    casaId: uuid('casa_id')
+      .notNull()
+      .references(() => casas.id, { onDelete: 'cascade' }),
+    titulo: text('titulo').notNull(),
+    /** Minutos de atividade que a troca libera (5 a 240, CHECK em 0014). */
+    minutos: smallint('minutos').notNull(),
+    /** Pontos que a troca custa (1 a 500, CHECK em 0014). */
+    custo: smallint('custo').notNull(),
+    ativa: boolean('ativa').notNull().default(true),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabela) => [index('recompensas_casa_id_idx').on(tabela.casaId)],
+)
+
 export const tipoDePedido = pgEnum('tipo_de_pedido', ['concluir_tarefa', 'trocar_recompensa'])
 
 export const estadoDePedido = pgEnum('estado_de_pedido', ['pendente', 'aprovado', 'recusado'])
 
 /**
- * O que a criança fez e espera um adulto confirmar (ADR-0019). Nesta fatia só
- * existe `concluir_tarefa`; `trocar_recompensa` já está no enum para a 0012 não
- * precisar de `ALTER TYPE`, mas o CHECK `pedido_tem_o_alvo_do_tipo` (0011)
- * recusa esse tipo até as recompensas existirem.
+ * O que a criança fez ou quer, e espera um adulto confirmar (ADR-0019): concluir
+ * uma tarefa ou trocar pontos por uma recompensa (ADR-0022). O CHECK
+ * `pedido_tem_o_alvo_do_tipo` (0014) amarra cada tipo às colunas dele.
  *
  * Sem DELETE para ninguém: pedido recusado fica como histórico, e é o estado
  * `recusado` que libera a criança a pedir de novo no mesmo dia.
@@ -359,6 +384,14 @@ export const pedidos = pgTable(
     tipo: tipoDePedido('tipo').notNull(),
     /** Cascade: tarefa apagada leva os pedidos dela, como leva as conclusões. */
     tarefaId: uuid('tarefa_id').references(() => tarefas.id, { onDelete: 'cascade' }),
+    /**
+     * Só em troca (ADR-0022). Sem cascade nem `set null`: recompensa não se
+     * apaga (não há DELETE), e o pedido aprovado é o histórico do saldo.
+     */
+    recompensaId: uuid('recompensa_id').references(() => recompensas.id),
+    /** Pontos e minutos copiados da recompensa no pedido: mudar o preço depois não muda a troca. */
+    custo: smallint('custo'),
+    minutos: smallint('minutos'),
     estado: estadoDePedido('estado').notNull().default('pendente'),
     criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
     /** `set null`: apagar a conta de quem decidiu não desfaz a decisão. */
@@ -377,6 +410,7 @@ export const pedidos = pgTable(
     uniqueIndex('pedidos_uma_conclusao_por_dia')
       .on(tabela.tarefaId, tabela.criancaId, tabela.dia)
       .where(sql`"estado" <> 'recusado' AND "tipo" = 'concluir_tarefa'`),
+    index('pedidos_crianca_id_tipo_idx').on(tabela.criancaId, tabela.tipo),
   ],
 )
 
@@ -522,6 +556,7 @@ export type Convite = typeof convites.$inferSelect
 export type NovoConvite = typeof convites.$inferInsert
 export type Pareamento = typeof pareamentos.$inferSelect
 export type Pedido = typeof pedidos.$inferSelect
+export type Recompensa = typeof recompensas.$inferSelect
 export type RecuperacaoDeSenha = typeof recuperacoesDeSenha.$inferSelect
 export type ListaDeCompra = typeof listasDeCompra.$inferSelect
 export type ItemDeCompra = typeof itensDeCompra.$inferSelect

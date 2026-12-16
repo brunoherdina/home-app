@@ -4,6 +4,8 @@ import { Redirect, useRouter } from 'expo-router'
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Convite } from '../../componentes/Convite'
 import { Criancas } from '../../componentes/Criancas'
+import { MinhasTrocas } from '../../componentes/recompensas/MinhasTrocas'
+import { Recompensas } from '../../componentes/recompensas/Recompensas'
 import { SemConexao } from '../../componentes/SemConexao'
 import { Botao } from '../../design-system/componentes/Botao'
 import { cores, espacos, raios, textos, type Cor, sombras } from '../../design-system/tokens'
@@ -12,7 +14,9 @@ import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
 
 /**
- * A aba Casa — quem mora aqui, convidar e sair.
+ * A aba Casa — quem mora aqui, convidar e sair. Para o adulto, também as
+ * recompensas que os pontos compram; para a criança, o saldo dela e as trocas
+ * (ADR-0022).
  *
  * Até o Épico 2 era aqui que a casa povoada listava as tarefas; com as abas
  * (decisão de escopo 6) a lista mora na aba Tarefas, e esta fica com o que é
@@ -105,11 +109,21 @@ export default function Casa() {
           </View>
 
           <View style={estilos.secao}>
+            <Text style={estilos.rotulo}>Recompensas</Text>
+            <Recompensas />
+          </View>
+
+          <View style={estilos.secao}>
             <Text style={estilos.rotulo}>Convidar</Text>
             <Convite />
           </View>
         </>
-      ) : null}
+      ) : (
+        <View style={estilos.secao}>
+          <Text style={estilos.rotulo}>Trocar pontos</Text>
+          <MinhasTrocas />
+        </View>
+      )}
 
       {/* Variante `texto` e no fim da rolagem de propósito: sair é a ação mais
           rara desta tela e a única que custa digitar a senha de volta. */}

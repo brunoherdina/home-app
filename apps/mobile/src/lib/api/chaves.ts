@@ -12,6 +12,13 @@ export const chaveDosPontos = ['pontos'] as const
 export const chaveDosPedidos = ['pedidos'] as const
 /** As listas de compras; o detalhe de uma lista é `[...chaveDasCompras, id]`. */
 export const chaveDasCompras = ['compras'] as const
+/** As recompensas da casa (ADR-0022). */
+export const chaveDasRecompensas = ['recompensas'] as const
+/**
+ * Saldo de pontos de UMA criança: `[...chaveDoSaldo, 'eu']` no aparelho dela,
+ * `[...chaveDoSaldo, criancaId]` no do adulto. Nunca uma lista.
+ */
+export const chaveDoSaldo = ['saldo'] as const
 
 /**
  * O que fica velho quando uma tarefa muda — e é a MESMA resposta para criar,
@@ -24,7 +31,9 @@ export const chaveDasCompras = ['compras'] as const
  * - `pontos`: concluir soma, e apagar também mexe — as conclusões da tarefa
  *   saem por cascade (migration 0007), e o total da casa encolhe junto;
  * - `compras`: a lista ligada a uma tarefa apagada perde a ligação (0013), e
- *   a tela da lista não pode continuar oferecendo concluir uma tarefa que sumiu.
+ *   a tela da lista não pode continuar oferecendo concluir uma tarefa que sumiu;
+ * - `saldo`: confirmar o pedido de uma criança soma no saldo dela, e liberar
+ *   uma troca (que passa pelo mesmo "Para confirmar") desconta.
  *
  * Uma regra só, e não uma por mutação: quatro listas quase iguais são onde a
  * próxima mutação esquece uma chave e a tela passa a mentir até o staleTime.
@@ -36,6 +45,20 @@ export function depoisDeMudarTarefas(cache: QueryClient): Promise<void> {
     cache.invalidateQueries({ queryKey: chaveDosPontos }),
     cache.invalidateQueries({ queryKey: chaveDosPedidos }),
     cache.invalidateQueries({ queryKey: chaveDasCompras }),
+    cache.invalidateQueries({ queryKey: chaveDoSaldo }),
+  ]).then(() => undefined)
+}
+
+/**
+ * Depois de mexer numa recompensa ou pedir uma troca: as recompensas, os
+ * pedidos (a troca nasce pendente) e o saldo. Tarefas e pontos da casa não
+ * mudam — gastar não tira nada do que foi feito.
+ */
+export function depoisDeMudarRecompensas(cache: QueryClient): Promise<void> {
+  return Promise.all([
+    cache.invalidateQueries({ queryKey: chaveDasRecompensas }),
+    cache.invalidateQueries({ queryKey: chaveDosPedidos }),
+    cache.invalidateQueries({ queryKey: chaveDoSaldo }),
   ]).then(() => undefined)
 }
 

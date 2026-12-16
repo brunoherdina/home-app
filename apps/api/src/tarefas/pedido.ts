@@ -3,16 +3,19 @@ import type { EstadoDePedido, Pedido } from '@casa/contracts'
 import type { CasaDb } from '../plugins/withUser.js'
 import { codigoPg } from '../db/erros.js'
 import { exigeAdulto } from '../db/identidade.js'
-import { pedidos, tarefas } from '../db/schema.js'
+import { pedidos, recompensas, tarefas } from '../db/schema.js'
 import { ErroHttp } from '../erros.js'
+import { ehFaltaDeSaldo, SaldoInsuficienteError, travaTrocasDaCrianca } from '../recompensas/servico.js'
 import { registraConclusao } from './conclusao.js'
 import { TarefaNaoEncontradaError } from './servico.js'
 
 /**
  * Pedidos da criança (ADR-0019). A criança conclui tarefa pedindo; um adulto
  * aprova (e só então a conclusão existe, com os pontos) ou recusa (e ela pode
- * pedir de novo no mesmo dia). Quem decide quem pode o quê são as policies de
- * 0011; este arquivo traduz as recusas em respostas que dizem o que houve.
+ * pedir de novo no mesmo dia). Troca de pontos por recompensa (ADR-0022) é o
+ * outro tipo de pedido: nasce em `recompensas/servico.ts` e é decidida aqui.
+ * Quem decide quem pode o quê são as policies de 0011 e 0014; este arquivo
+ * traduz as recusas em respostas que dizem o que houve.
  */
 
 const JA_EXISTE = '23505'
@@ -22,6 +25,9 @@ const colunasDoPedido = {
   id: pedidos.id,
   tipo: pedidos.tipo,
   tarefaId: pedidos.tarefaId,
+  recompensaId: pedidos.recompensaId,
+  custo: pedidos.custo,
+  minutos: pedidos.minutos,
   criancaId: pedidos.criancaId,
   estado: pedidos.estado,
   criadoEm: pedidos.criadoEm,
@@ -32,6 +38,11 @@ type LinhaDoPedido = {
   id: string
   tipo: 'concluir_tarefa' | 'trocar_recompensa'
   tarefaId: string | null
+  recompensaId: string | null
+  custo: number | null
+  minutos: number | null
+  /** Só na troca: o título atual da recompensa (o custo é o do pedido). */
+  titulo?: string | null
   criancaId: string
   estado: EstadoDePedido
   criadoEm: Date
@@ -39,20 +50,29 @@ type LinhaDoPedido = {
 }
 
 function paraContrato(linha: LinhaDoPedido): Pedido {
-  // Nesta fatia todo pedido é de concluir tarefa — o CHECK de 0011 garante
-  // `tarefa_id` preenchido. Outro tipo aqui é contrato e migration divergindo.
-  if (linha.tipo !== 'concluir_tarefa' || !linha.tarefaId) {
-    throw new Error(`pedido ${linha.id} de tipo inesperado: ${linha.tipo}`)
-  }
-  return {
+  const base = {
     id: linha.id,
-    tipo: linha.tipo,
-    tarefaId: linha.tarefaId,
     criancaId: linha.criancaId,
     estado: linha.estado,
     criadoEm: linha.criadoEm.toISOString(),
     decididoEm: linha.decididoEm?.toISOString() ?? null,
   }
+  // O CHECK `pedido_tem_o_alvo_do_tipo` (0014) garante o alvo de cada tipo;
+  // faltar aqui é contrato e migration divergindo.
+  if (linha.tipo === 'concluir_tarefa' && linha.tarefaId) {
+    return { ...base, tipo: 'concluir_tarefa', tarefaId: linha.tarefaId }
+  }
+  if (linha.tipo === 'trocar_recompensa' && linha.recompensaId && linha.custo && linha.minutos) {
+    return {
+      ...base,
+      tipo: 'trocar_recompensa',
+      recompensaId: linha.recompensaId,
+      titulo: linha.titulo ?? '',
+      custo: linha.custo,
+      minutos: linha.minutos,
+    }
+  }
+  throw new Error(`pedido ${linha.id} sem o alvo do tipo ${linha.tipo}`)
 }
 
 export class PedidoNaoEncontradoError extends ErroHttp {
@@ -101,6 +121,9 @@ export async function pedeConclusao(db: CasaDb, tarefaId: string): Promise<Pedid
       id: linha.id,
       tipo: linha.tipo,
       tarefaId: linha.tarefa_id,
+      recompensaId: null,
+      custo: null,
+      minutos: null,
       criancaId: linha.crianca_id,
       estado: linha.estado,
       criadoEm: new Date(linha.criado_em),
@@ -130,8 +153,9 @@ export async function pedeConclusao(db: CasaDb, tarefaId: string): Promise<Pedid
  */
 export async function listaPedidos(db: CasaDb, estado?: EstadoDePedido): Promise<Pedido[]> {
   const linhas = await db
-    .select(colunasDoPedido)
+    .select({ ...colunasDoPedido, titulo: recompensas.titulo })
     .from(pedidos)
+    .leftJoin(recompensas, eq(recompensas.id, pedidos.recompensaId))
     .where(estado ? eq(pedidos.estado, estado) : undefined)
     .orderBy(asc(pedidos.criadoEm), asc(pedidos.id))
   return linhas.map(paraContrato)
@@ -163,18 +187,53 @@ async function decide(db: CasaDb, id: string, estado: 'aprovado' | 'recusado'): 
 }
 
 /**
- * `POST /api/pedidos/:id/aprovacao` — aprova e grava a conclusão em nome da
- * criança, na mesma transação: ou as duas coisas acontecem, ou nenhuma. Os
- * pontos são os da tarefa no momento da aprovação.
+ * `POST /api/pedidos/:id/aprovacao`.
+ *
+ * Conclusão: aprova e grava a conclusão em nome da criança, na mesma
+ * transação — ou as duas coisas acontecem, ou nenhuma. Os pontos são os da
+ * tarefa no momento da aprovação.
+ *
+ * Troca: aprovar é o débito; não há outra escrita. Antes, trava as trocas
+ * daquela criança, para duas aprovações juntas não lerem o mesmo saldo; o
+ * trigger recusa se o saldo não cobre mais (outra troca foi liberada antes).
  */
 export async function aprovaPedido(db: CasaDb, id: string): Promise<Pedido> {
+  await exigeAdulto(db)
+  const [alvo] = await db
+    .select({ tipo: pedidos.tipo, criancaId: pedidos.criancaId })
+    .from(pedidos)
+    .where(eq(pedidos.id, id))
+  if (!alvo) throw new PedidoNaoEncontradoError()
+
+  if (alvo.tipo === 'trocar_recompensa') {
+    await travaTrocasDaCrianca(db, alvo.criancaId)
+    try {
+      return paraContrato(await comTitulo(db, await decide(db, id, 'aprovado')))
+    } catch (erro) {
+      if (ehFaltaDeSaldo(erro)) throw new SaldoInsuficienteError()
+      throw erro
+    }
+  }
+
   const linha = await decide(db, id, 'aprovado')
   if (!linha.tarefaId) throw new Error(`pedido ${linha.id} sem tarefa`)
   await registraConclusao(db, linha.tarefaId, { moradorId: linha.criancaId, pedidoId: linha.id })
   return paraContrato(linha)
 }
 
-/** `POST /api/pedidos/:id/recusa` — sem conclusão; a criança pode pedir de novo hoje. */
+async function comTitulo(db: CasaDb, linha: LinhaDoPedido): Promise<LinhaDoPedido> {
+  if (!linha.recompensaId) return linha
+  const [recompensa] = await db
+    .select({ titulo: recompensas.titulo })
+    .from(recompensas)
+    .where(eq(recompensas.id, linha.recompensaId))
+  return { ...linha, titulo: recompensa?.titulo ?? null }
+}
+
+/**
+ * `POST /api/pedidos/:id/recusa` — sem conclusão e sem débito; a criança pode
+ * pedir de novo.
+ */
 export async function recusaPedido(db: CasaDb, id: string): Promise<Pedido> {
-  return paraContrato(await decide(db, id, 'recusado'))
+  return paraContrato(await comTitulo(db, await decide(db, id, 'recusado')))
 }

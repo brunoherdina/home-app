@@ -1,5 +1,6 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pontosDaTarefa, type MoradorPublico, type Pedido, type Tarefa } from '@casa/contracts'
+import type { ReactNode } from 'react'
 import { Alert, StyleSheet, Text, View } from 'react-native'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { Botao } from '../../design-system/componentes/Botao'
@@ -9,6 +10,8 @@ import { cores, espacos, pesos, textos } from '../../design-system/tokens'
 import { aprovaPedido, recusaPedido } from '../../lib/api/pedidos'
 import { depoisDeMudarTarefas } from '../../lib/api/tarefas'
 import { mensagemDoErro } from '../../lib/erros'
+import { buscaSaldoDaCrianca, chaveDoSaldo } from '../../lib/api/recompensas'
+import { minutosPorExtenso } from '../recompensas/rotulos'
 import { pontosPorExtenso } from './rotulos'
 
 type Props = {
@@ -19,11 +22,12 @@ type Props = {
 
 /**
  * O bloco "Para confirmar" do ADULTO na aba Tarefas: o que as crianças marcaram
- * como feito e espera alguém confirmar (ADR-0019). Qualquer adulto da casa
- * confirma; o primeiro que tocar decide, e o pedido some da lista dos outros.
+ * como feito, e as trocas de pontos que elas pediram (ADR-0019, ADR-0022).
+ * Qualquer adulto da casa decide; o primeiro que tocar decide, e o pedido some
+ * da lista dos outros.
  *
- * Confirmar é o que dá os pontos à criança. Recusar não tira nada: só libera
- * a criança para pedir de novo.
+ * Confirmar uma tarefa dá os pontos à criança; liberar uma troca desconta do
+ * saldo dela. Recusar não mexe em nada: só libera a criança para pedir de novo.
  */
 export function ParaConfirmar({ pedidos, tarefas, moradores }: Props) {
   const cache = useQueryClient()
@@ -38,7 +42,11 @@ export function ParaConfirmar({ pedidos, tarefas, moradores }: Props) {
   if (pedidos.length === 0) return null
 
   function confirmaRecusa(pedido: Pedido, quem: string, titulo: string) {
-    Alert.alert(`Recusar "${titulo}"?`, `${quem} não ganha os pontos e pode marcar de novo.`, [
+    const consequencia =
+      pedido.tipo === 'trocar_recompensa'
+        ? `${quem} fica com os pontos e pode pedir de novo.`
+        : `${quem} não ganha os pontos e pode marcar de novo.`
+    Alert.alert(`Recusar "${titulo}"?`, consequencia, [
       { text: 'Voltar', style: 'cancel' },
       { text: 'Recusar', style: 'destructive', onPress: () => decisao.mutate({ pedido, aprovar: false }) },
     ])
@@ -54,20 +62,37 @@ export function ParaConfirmar({ pedidos, tarefas, moradores }: Props) {
       </View>
       {decisao.isError ? <Aviso mensagem={mensagemDoErro(decisao.error)} /> : null}
       {pedidos.map((pedido) => {
-        const tarefa = tarefas.get(pedido.tarefaId)
         const quem = moradores.get(pedido.criancaId)?.apelido ?? 'A criança'
-        const titulo = tarefa?.titulo ?? 'Tarefa'
-        const vale = tarefa ? ` · vale ${pontosPorExtenso(pontosDaTarefa(tarefa))}` : ''
         const ocupado = decisao.isPending && decisao.variables?.pedido.id === pedido.id
-        return (
-          <View key={pedido.id} style={estilos.pedido}>
-            <Text style={estilos.texto}>
+        const troca = pedido.tipo === 'trocar_recompensa'
+        let titulo: string
+        let frase: ReactNode
+        if (pedido.tipo === 'trocar_recompensa') {
+          titulo = `${minutosPorExtenso(pedido.minutos)} de ${pedido.titulo}`
+          frase = (
+            <>
+              {quem} quer trocar {pontosPorExtenso(pedido.custo)} por{' '}
+              <Text style={estilos.tarefa}>{titulo}</Text>
+            </>
+          )
+        } else {
+          const tarefa = tarefas.get(pedido.tarefaId)
+          titulo = tarefa?.titulo ?? 'Tarefa'
+          const vale = tarefa ? ` · vale ${pontosPorExtenso(pontosDaTarefa(tarefa))}` : ''
+          frase = (
+            <>
               {quem} disse que fez <Text style={estilos.tarefa}>{titulo}</Text>
               {vale}
-            </Text>
+            </>
+          )
+        }
+        return (
+          <View key={pedido.id} style={estilos.pedido}>
+            <Text style={estilos.texto}>{frase}</Text>
+            {troca ? <SaldoDaCrianca criancaId={pedido.criancaId} /> : null}
             <View style={estilos.botoes}>
               <Botao
-                titulo="Confirmar"
+                titulo={troca ? 'Liberar' : 'Confirmar'}
                 variante="primario"
                 compacto
                 icone="checkmark"
@@ -91,7 +116,21 @@ export function ParaConfirmar({ pedidos, tarefas, moradores }: Props) {
   )
 }
 
+/**
+ * O saldo de UMA criança, ao lado do pedido de troca dela — é o que o adulto
+ * precisa para decidir. Nunca em lista, nunca de adulto (ADR-0022).
+ */
+function SaldoDaCrianca({ criancaId }: { criancaId: string }) {
+  const consulta = useQuery({
+    queryKey: [...chaveDoSaldo, criancaId],
+    queryFn: () => buscaSaldoDaCrianca(criancaId),
+  })
+  if (!consulta.data) return null
+  return <Text style={estilos.saldo}>Tem {pontosPorExtenso(consulta.data.saldo)} para trocar</Text>
+}
+
 const estilos = StyleSheet.create({
+  saldo: { ...textos.legenda, color: cores.cinza },
   bloco: { gap: espacos.sm },
   cabecalho: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
   titulo: { ...textos.rotulo, color: cores.tinta },

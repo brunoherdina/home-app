@@ -9,6 +9,7 @@ import { rotasSessao } from './routes/sessao.js'
 import { rotasTarefas } from './routes/tarefas.js'
 import { rotasPedidos } from './routes/pedidos.js'
 import { rotasCompras } from './routes/compras.js'
+import { rotasRecompensas } from './routes/recompensas.js'
 import { ErroHttp, PayloadInvalidoError } from './erros.js'
 import type { Erro } from '@casa/contracts'
 import type { Correio } from './email/correio.js'
@@ -73,6 +74,7 @@ export async function criaApp({
   await app.register(rotasTarefas, { prefix: '/api' })
   await app.register(rotasPedidos, { prefix: '/api' })
   await app.register(rotasCompras, { prefix: '/api' })
+  await app.register(rotasRecompensas, { prefix: '/api' })
 
   return app
 }
