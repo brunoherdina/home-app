@@ -1,4 +1,5 @@
 import { config } from '../config.js'
+import { criaCorreioResend, criaCorreioSemTransporte } from '../email/correio.js'
 import { criaServicoDeAuth } from './servico.js'
 import { criaTokens } from './tokens.js'
 
@@ -20,3 +21,9 @@ export const tokens = criaTokens({
 export const auth = criaServicoDeAuth(tokens, {
   gracaSegundos: config.REFRESH_GRACA_SEGUNDOS,
 })
+
+/** O e-mail do código de recuperação (ADR-0020). Sem chave do Resend, ver `criaCorreioSemTransporte`. */
+export const correio =
+  config.RESEND_API_KEY && config.EMAIL_REMETENTE
+    ? criaCorreioResend({ chave: config.RESEND_API_KEY, remetente: config.EMAIL_REMETENTE })
+    : criaCorreioSemTransporte(config.NODE_ENV)

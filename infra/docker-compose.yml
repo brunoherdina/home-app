@@ -59,6 +59,9 @@ services:
       PORT: 3333
       HOST: 0.0.0.0
       NODE_ENV: ${NODE_ENV:-development}
+      # E-mail (ADR-0020). Vazio = não envia; ver infra/.env.example.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_REMETENTE: ${EMAIL_REMETENTE:-}
     ports:
       # 0a-only: em produção quem publica porta é o nginx do vps-edge; a API fica
       # só nas redes Docker (a do compose e a `edge`).

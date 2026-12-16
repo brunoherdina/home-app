@@ -41,6 +41,7 @@ Skills `casa-*` referenciam este arquivo; se um ADR mudar, as skills afetadas mu
 | [0016](#adr-0016--finanças-poupança-coletiva-e-contas-como-tarefa) | Finanças: poupança coletiva e contas como tarefa, sem divisão de despesas | ✅ Aceito |
 | [0017](#adr-0017--distribuição-testflight-contas-da-prumoz-e-ota-de-teste) | Distribuição: TestFlight interno, contas de loja da Prumoz, OTA no canal `preview` | ✅ Aceito |
 | [0018](#adr-0018--e-mail-transacional-pelo-resend-antes-do-beta) | E-mail transacional pelo Resend, antes do beta | ✅ Aceito |
+| [0019](#adr-0019--criança-é-moradora-com-papel-e-o-que-ela-faz-espera-um-adulto) | Criança é moradora, com papel; o que ela faz espera um adulto | ✅ Aceito (fatia 1) |
 
 ---
 
@@ -800,6 +801,112 @@ gratuito tem cerca de 3 mil e-mails por mês.
   no `infra/.env` da VPS, nunca por chat.
 
 ---
+
+## ADR-0019 — Criança é moradora, com papel, e o que ela faz espera um adulto
+
+**Data:** 2026-12-16 · **Status:** ✅ Aceito (fatia 1 implementada) · **Ajusta o** [ADR-0010](#adr-0010--rodízio-com-bônus-de-pontos-para-tarefa-detestada) (rodízio) e o [ADR-0012](#adr-0012--identidade-é-o-morador-escopo-de-casa-por-função-sql) (identidade) · Plano: Claude Doc "Casa: tarefas da criança com estrelas e trocas"
+
+### Contexto
+
+O Bruno quer que criança use o app: ter tarefas, ganhar pontos e trocar pontos por recompensas que um
+adulto libera. Nas palavras dele, a criança "pode ser um morador da casa", com tarefas e participação
+nas outras partes, e não uma conta de convidado. O que a diferencia é a parte das pontuações e a
+confirmação do adulto nas ações dela.
+
+Até aqui todo morador tinha e-mail e senha, e qualquer morador podia criar tarefa, convidar e
+concluir.
+
+### Decisão
+
+- **Papel no morador.** `moradores.papel` é `adulto` ou `crianca` (default `adulto`). Criança não tem
+  e-mail nem senha: um CHECK exige e-mail de todo adulto. `papel_atual()` lê o papel da identidade da
+  transação, como `casa_atual()` lê a casa.
+- **Quem cadastra é um adulto.** `cria_crianca()` (SECURITY DEFINER) cria a criança na casa de quem
+  chama, com `criado_por`. Só adulto com casa chama (SQLSTATE `C0004`).
+- **Entrada por código do adulto.** O adulto gera um código de seis caracteres que vale 15 minutos e
+  uma vez só (`pareamentos`, só o hash). O aparelho da criança troca o código por um par de tokens em
+  `POST /auth/pareamento`, pelo `casa_auth` e por `pareia_crianca()` (`C0005` para código inválido).
+  O adulto pode desligar os aparelhos da criança (revoga as sessões dela).
+- **Só adulto** cria, edita e apaga tarefa, convida e grava conclusão direto. As policies de `tarefas`,
+  `convites` e `conclusoes` ganham `papel_atual() = 'adulto'`.
+- **Pedido e confirmação.** O "Fiz" da criança vira um `pedido` pendente. Qualquer adulto da casa
+  confirma ou recusa; confirmar grava UMA conclusão com os pontos na parte da criança
+  (`conclusoes.pedido_id`, único). Um pedido por tarefa por criança por dia; recusado libera pedir de
+  novo. A criança pede tarefa Aberta e o Fixo dela, nunca a vez de outra pessoa.
+- **Rodízio só de adultos.** A fila do rodízio pula criança, e a policy de `tarefas` recusa criança como
+  responsável no modo rodízio. Criança fica com tarefa Fixa e pega Aberta.
+- **O banco é a lei, como no ADR-0002.** Cada regra acima é policy ou função no Postgres; o serviço só
+  repete a pergunta para devolver o erro certo (`SO_ADULTO`, `CRIANCA_FORA_DO_RODIZIO`).
+
+### Alternativas descartadas
+
+- **Função definer para gerar o código de pareamento.** Ela precisaria ler `moradores` como owner, e a
+  policy de owner em `moradores` com `casa_atual()` entra em recursão (`casa_atual()` lê `moradores`).
+  Ficou um `GRANT INSERT` por coluna para o `casa_app` em `pareamentos`, sem SELECT, com a policy de
+  INSERT conferindo casa, papel e que o alvo é criança da casa.
+- **Criança com e-mail e senha de um adulto.** Misturaria duas identidades numa conta e quebraria a
+  "sua parte" de cada um.
+- **Conta de convidado.** O Bruno descartou: criança é moradora.
+
+### Consequências
+
+- **Fatia 1 (esta):** papel, cadastro, pareamento, pedidos e confirmação, rodízio só de adultos e as
+  telas (entrada da criança, "Adicionar criança", "Ligar aparelho", "Para confirmar", aba Tarefas da
+  criança sem edição).
+- **Fatia 2:** recompensas e trocas. O adulto vê o saldo de UMA criança por vez, nunca uma lista de
+  crianças com números lado a lado. É a única exceção ao "sem número ao lado de morador" do ADR-0010,
+  e ela entra com a guarda que a mantém assim.
+- **Fatia 3:** acabamento da tela da criança, guardas novas, testes de concorrência e revisão de LGPD
+  para dado de criança.
+- Desligar os aparelhos revoga as sessões, mas um access token já emitido vale até expirar sozinho
+  (ADR-0008). É o mesmo comportamento do logout de adulto.
+- Apagar o adulto que cadastrou a criança não apaga a criança: `criado_por` vira NULL.
+
+---
+
+## ADR-0020 — Recuperar senha com código por e-mail, e senha mínima de 8
+
+**Data:** 2026-12-16 · **Status:** ✅ Aceito (recuperação implementada; verificação de e-mail segue no B6) · **Parte do** [ADR-0018](#adr-0018--e-mail-transacional-pelo-resend-antes-do-beta) · **Ajusta o** [ADR-0003](#adr-0003--auth-jwt-próprio-herdado-do-improvisa-ai) (mínimo da senha)
+
+### Contexto
+
+O Bruno pediu quatro melhorias na senha: recuperar senha, campo de confirmar senha no cadastro, botão
+para mostrar a senha digitada e baixar o mínimo de 12 para 8 caracteres. Recuperar senha depende de
+e-mail, que o ADR-0018 já escolheu (Resend).
+
+### Decisão
+
+- **Código de 6 números, não link.** O app ainda não abre links (deep link é a história 13b). O e-mail
+  leva um código que a pessoa digita na tela "Nova senha".
+- **Regras do código:** só o hash (sha256) fica no banco (`recuperacoes_senha`); vale 15 minutos
+  (default no banco); uma vez só; 5 palpites errados matam o código (o incremento é commitado, mesmo
+  quando a rota recusa); pedir de novo invalida o anterior; no máximo um código novo por minuto por
+  conta.
+- **Sem enumeração:** `POST /auth/senha/esqueci` responde 202 vazio para qualquer e-mail. O envio
+  acontece depois do commit, sem segurar a resposta.
+- **Trocar a senha derruba as sessões da conta** e devolve um par novo: a pessoa sai da tela logada.
+- **`casa_auth` cresce de forma fechada:** lê `recuperacoes_senha`, insere só `morador_id` e
+  `codigo_hash`, atualiza só `usado_em` e `tentativas`, e ganha `UPDATE (hash_senha)` em `moradores`.
+  `infra/scripts/check-roles.sh` e `check-migration.sh` conferem isso.
+- **Sem chave do Resend, nada é enviado.** Em produção a API registra um erro sem o código; em dev o
+  código aparece no log, para testar sem e-mail. O segredo é `RESEND_API_KEY`, com `EMAIL_REMETENTE`.
+- **Senha mínima de 8** (era 12), máximo 128, decisão do Bruno em 2026-12-16. 8 é o piso do NIST SP
+  800-63B. O login não muda: ele aceita qualquer senha não vazia, então contas antigas seguem
+  entrando. Cadastro e recuperação pedem a senha duas vezes; a confirmação só existe na tela.
+
+### Alternativas descartadas
+
+- **Link mágico no e-mail:** precisa de deep link, que ainda não existe.
+- **Responder 404 para e-mail sem conta:** diria a qualquer pessoa quem usa o app.
+
+### Consequências
+
+- Antes do primeiro e-mail de verdade: criar a chave no painel do Resend, verificar o domínio da
+  Prumoz (SPF e DKIM no DNS da Hostinger) e gravar `RESEND_API_KEY` e `EMAIL_REMETENTE` direto no
+  `infra/.env` da VPS, nunca por chat.
+- A verificação de e-mail do ADR-0003 continua pendente no B6 e pode reaproveitar o `Correio`
+  (`apps/api/src/email/correio.ts`).
+
 
 ## Decisões ainda em aberto
 

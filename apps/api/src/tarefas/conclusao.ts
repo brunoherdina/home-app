@@ -1,4 +1,4 @@
-import { asc, eq, sum } from 'drizzle-orm'
+import { asc, eq, sum, type SQL } from 'drizzle-orm'
 import { pontosDaTarefa, type Conclusao, type PontosDaCasa } from '@casa/contracts'
 import type { CasaDb } from '../plugins/withUser.js'
 import { moradorDaTransacao } from '../db/identidade.js'
@@ -29,6 +29,26 @@ import { TarefaNaoEncontradaError } from './servico.js'
  * mesma resposta de tarefa inexistente.
  */
 export async function concluiTarefa(db: CasaDb, tarefaId: string): Promise<Conclusao> {
+  return registraConclusao(db, tarefaId, { moradorId: moradorDaTransacao(), pedidoId: null })
+}
+
+/**
+ * Quem leva os pontos de uma conclusão: a identidade (adulto concluindo) ou a
+ * criança cujo pedido um adulto acabou de aprovar (ADR-0019). Nos dois casos a
+ * policy de INSERT de 0011 confere — o segundo só passa com `pedidoId` de um
+ * pedido aprovado por quem está gravando, da mesma tarefa e da mesma criança.
+ */
+export interface AutorDaConclusao {
+  moradorId: SQL<string> | string
+  pedidoId: string | null
+}
+
+/** Os três passos de `concluiTarefa`, com o autor como parâmetro. */
+export async function registraConclusao(
+  db: CasaDb,
+  tarefaId: string,
+  autor: AutorDaConclusao,
+): Promise<Conclusao> {
   const [tarefa] = await db
     .select({
       casaId: tarefas.casaId,
@@ -48,7 +68,8 @@ export async function concluiTarefa(db: CasaDb, tarefaId: string): Promise<Concl
     .values({
       tarefaId,
       casaId: tarefa.casaId,
-      moradorId: moradorDaTransacao(),
+      moradorId: autor.moradorId,
+      pedidoId: autor.pedidoId,
       pontos: pontosDaTarefa(tarefa),
     })
     .returning({
@@ -63,9 +84,12 @@ export async function concluiTarefa(db: CasaDb, tarefaId: string): Promise<Concl
   if (tarefa.modo === 'rodizio') {
     // A ordem da fila é a de entrada na casa; `id` desempata quem entrou no
     // mesmo instante, para a fila não mudar de uma leitura para a outra.
+    // Só adultos: criança não entra no rodízio (ADR-0019, decisão 3) — a vez
+    // dela seria uma vez que ela não pode cumprir sem um adulto confirmar.
     const fila = await db
       .select({ id: moradores.id })
       .from(moradores)
+      .where(eq(moradores.papel, 'adulto'))
       .orderBy(asc(moradores.criadoEm), asc(moradores.id))
 
     const proximo = proximoDaVez(

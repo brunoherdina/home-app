@@ -35,7 +35,7 @@ test('moradorPublicoSchema faz strip: e-mail e hash de senha NÃO vazam no parse
     senhaHash: 'argon2id$...',
   }
   const publico = moradorPublicoSchema.parse(linhaDoBanco)
-  expect(Object.keys(publico).sort()).toEqual(['apelido', 'cor', 'id'])
+  expect(Object.keys(publico).sort()).toEqual(['apelido', 'cor', 'id', 'papel'])
   expect('email' in publico).toBe(false)
   expect('senhaHash' in publico).toBe(false)
 })
@@ -50,5 +50,5 @@ test('moradorPublicoSchema NÃO re-valida o que o banco guardou — leitura acei
     apelido: 'A',
     cor: '#aabbcc',
   }
-  expect(moradorPublicoSchema.parse(linhaLegada)).toEqual(linhaLegada)
+  expect(moradorPublicoSchema.parse(linhaLegada)).toEqual({ ...linhaLegada, papel: 'adulto' })
 })

@@ -42,10 +42,23 @@ export const corSchema = z.string().regex(/^[a-z][a-z0-9-]{1,31}$/)
  * endpoint de leitura por causa de dado que já estava gravado. O valor deste
  * schema é a allowlist de campos, não a normalização.
  */
+/**
+ * Adulto ou criança (ADR-0019). A criança é moradora de verdade, mas o que ela
+ * conclui espera um adulto confirmar, e ela não cria nem edita tarefas.
+ */
+export const papelSchema = z.enum(['adulto', 'crianca'])
+
+export type Papel = z.infer<typeof papelSchema>
+
 export const moradorPublicoSchema = z.object({
   id: uuidSchema,
   apelido: z.string(),
   cor: z.string(),
+  /**
+   * Default `adulto` na leitura: resposta de uma API anterior ao ADR-0019 não
+   * traz o campo, e toda conta daquela época era de adulto.
+   */
+  papel: papelSchema.default('adulto'),
 })
 
 export type MoradorPublico = z.infer<typeof moradorPublicoSchema>

@@ -10,16 +10,28 @@ import { apelidoSchema, corSchema } from './morador'
  */
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254))
 
+/** O mínimo da senha, em caracteres. Exportado para a dica da tela não repetir o número. */
+export const MINIMO_DA_SENHA = 8
+
 /**
  * Política de senha: comprimento, não composição.
  *
- * OWASP (ASVS V2.1.1) pede mínimo de 12; o NIST SP 800-63B proíbe exigir
- * maiúscula/número/símbolo — regra de composição produz padrão previsível
- * ("Senha@123"), não senha mais forte. O teto de 128 não é estética: o custo do
- * argon2 (ADR-0003) cresce com o tamanho da entrada, e sem teto o registro vira
+ * Mínimo de 8, o piso do NIST SP 800-63B para senha escolhida pela pessoa. Era
+ * 12 (OWASP ASVS V2.1.1) até 2026-12-16, quando o Bruno decidiu baixar para 8.
+ * O que segura força bruta continua sendo o argon2 (ADR-0003) e o rate limit do
+ * login, não o comprimento sozinho. O NIST também
+ * proíbe exigir maiúscula/número/símbolo — regra de composição produz padrão
+ * previsível ("Senha@123"), não senha mais forte. O teto de 128 não é estética:
+ * o custo do argon2 cresce com o tamanho da entrada, e sem teto o registro vira
  * vetor de DoS barato. Sem `trim`: espaço é caractere legítimo de senha.
+ *
+ * Baixar o mínimo não afeta quem já tem conta: o login aceita qualquer senha
+ * não vazia (ver `loginSchema`).
  */
-export const senhaSchema = z.string().min(12).max(128)
+export const senhaSchema = z
+  .string()
+  .min(MINIMO_DA_SENHA, `Pelo menos ${MINIMO_DA_SENHA} caracteres.`)
+  .max(128, 'No máximo 128 caracteres.')
 
 /**
  * Payload de `POST /api/auth/register`.
@@ -81,7 +93,78 @@ export const parDeTokensSchema = z.object({
   expiraEmSegundos: z.number().int().positive(),
 })
 
+/**
+ * Confirmação de senha — só do FORMULÁRIO, nunca do payload.
+ *
+ * O servidor não recebe a confirmação: ela protege contra erro de digitação de
+ * quem está criando a senha, e esse erro só existe do lado do teclado. O
+ * schema mora aqui, e não na tela, pelo ADR-0009 (a regra não é reescrita no
+ * app). O erro sai no campo da confirmação, que é onde a pessoa vai olhar.
+ */
+function exigeConfirmacao<T extends { confirmacao: string }>(
+  campoDaSenha: Exclude<keyof T, 'confirmacao'> & string,
+) {
+  return (dados: T, ctx: z.RefinementCtx) => {
+    if (dados[campoDaSenha] !== dados.confirmacao) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['confirmacao'],
+        message: 'As senhas não são iguais.',
+      })
+    }
+  }
+}
+
+/** Formulário de criar conta: o registro mais a confirmação da senha. */
+export const registroComConfirmacaoSchema = registroSchema
+  .extend({ confirmacao: z.string() })
+  .superRefine(exigeConfirmacao<Registro & { confirmacao: string }>('senha'))
+
+/**
+ * Código de recuperação de senha (ADR-0020): 6 números. Espaço e traço saem
+ * antes de validar, porque é assim que gente copia código de e-mail.
+ */
+export const codigoDeRecuperacaoSchema = z
+  .string()
+  .transform((codigo) => codigo.replace(/[\s-]/g, ''))
+  .pipe(z.string().regex(/^\d{6}$/, 'O código tem 6 números.'))
+
+/** Validade do código. Quem decide é o default do banco (0012); o número aqui é para a tela. */
+export const MINUTOS_DE_VALIDADE_DA_RECUPERACAO = 15
+
+/**
+ * `POST /api/auth/senha/esqueci` — pede o código por e-mail.
+ *
+ * A resposta é a mesma (202) exista a conta ou não: dizer "esse e-mail não tem
+ * conta" aqui viraria o oráculo que o login evita.
+ */
+export const pedidoDeRecuperacaoSchema = z.object({
+  email: emailSchema,
+})
+
+/**
+ * `POST /api/auth/senha/redefinir` — troca a senha com o código e já entra.
+ * Devolve o mesmo par de tokens do login: quem acabou de provar que lê o
+ * e-mail não precisa digitar a senha nova de novo.
+ */
+export const redefinicaoDeSenhaSchema = z.object({
+  email: emailSchema,
+  codigo: codigoDeRecuperacaoSchema,
+  novaSenha: senhaSchema,
+})
+
+/** Formulário de redefinir: o payload mais a confirmação da senha nova. */
+export const redefinicaoComConfirmacaoSchema = redefinicaoDeSenhaSchema
+  .extend({ confirmacao: z.string() })
+  .superRefine(
+    exigeConfirmacao<RedefinicaoDeSenha & { confirmacao: string }>('novaSenha'),
+  )
+
 export type Registro = z.infer<typeof registroSchema>
 export type Login = z.infer<typeof loginSchema>
 export type Refresh = z.infer<typeof refreshSchema>
 export type ParDeTokens = z.infer<typeof parDeTokensSchema>
+export type RegistroComConfirmacao = z.infer<typeof registroComConfirmacaoSchema>
+export type PedidoDeRecuperacao = z.infer<typeof pedidoDeRecuperacaoSchema>
+export type RedefinicaoDeSenha = z.infer<typeof redefinicaoDeSenhaSchema>
+export type RedefinicaoComConfirmacao = z.infer<typeof redefinicaoComConfirmacaoSchema>

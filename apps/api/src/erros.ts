@@ -50,3 +50,10 @@ export class SessaoInvalidaError extends ErroHttp {
     super(401, 'SESSAO_INVALIDA', mensagem)
   }
 }
+
+/** A ação é de adulto e quem pediu é uma criança (ADR-0019). */
+export class SoAdultoError extends ErroHttp {
+  constructor(mensagem = 'Isso é com um adulto da casa.') {
+    super(403, 'SO_ADULTO', mensagem)
+  }
+}

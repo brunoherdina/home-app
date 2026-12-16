@@ -50,7 +50,7 @@ aplica_down() {
 estrutura() { # asserções que valem depois de todo up
   # ── 0000 + 0001: toda tabela nasce com RLS, FORCE e dono casa_owner.
   local tabela
-  for tabela in moradores casas sessoes revoked_tokens tarefas convites conclusoes; do
+  for tabela in moradores casas sessoes revoked_tokens tarefas convites conclusoes pareamentos pedidos recuperacoes_senha; do
     afirma "tabela $tabela existe" "1" \
       "$(como_owner -c "select count(*) from pg_tables where schemaname='public' and tablename='$tabela'")"
     afirma "$tabela com RLS habilitada" "t" \
@@ -62,7 +62,7 @@ estrutura() { # asserções que valem depois de todo up
   done
 
   # ── moradores (0000 + as policies novas de 0001)
-  afirma "quatro policies em moradores (2 de 0000 + mesma_casa + casa_auth)" "4" \
+  afirma "cinco policies em moradores (2 de 0000 + mesma_casa + casa_auth + cria_crianca)" "5" \
     "$(como_owner -c "select count(*) from pg_policies where tablename='moradores'")"
   afirma "as policies de identidade leem com nullif" "2" \
     "$(como_owner -c "select count(*) from pg_policies where tablename='moradores' and qual ilike '%nullif%'")"
@@ -164,14 +164,19 @@ estrutura() { # asserções que valem depois de todo up
   # ── 0005: convites. Duas policies para casa_app (ler os da casa, criar para a
   # própria casa) e duas para casa_owner — estas últimas existem só porque o
   # FORCE RLS sujeita o definer de entra_na_casa() às policies da tabela.
-  afirma "quatro policies em convites" "4" \
+  # 0008 acrescenta a quinta: cancelar (DELETE) o próprio convite não usado.
+  afirma "cinco policies em convites" "5" \
     "$(como_owner -c "select count(*) from pg_policies where tablename='convites'")"
-  afirma "casa_app lê e cria convites" "t" \
-    "$(como_owner -c "select has_table_privilege('casa_app','convites','SELECT') and has_table_privilege('casa_app','convites','INSERT')")"
+  afirma "casa_app lê, cria e cancela convites" "t" \
+    "$(como_owner -c "select has_table_privilege('casa_app','convites','SELECT') and has_table_privilege('casa_app','convites','INSERT') and has_table_privilege('casa_app','convites','DELETE')")"
   # A ausência é o ponto: sem UPDATE, marcar (ou desmarcar) um convite como
   # usado só acontece dentro de entra_na_casa().
-  afirma "casa_app não consome nem apaga convite direto" "f" \
-    "$(como_owner -c "select has_table_privilege('casa_app','convites','UPDATE') or has_table_privilege('casa_app','convites','DELETE')")"
+  afirma "casa_app não consome convite direto" "f" \
+    "$(como_owner -c "select has_table_privilege('casa_app','convites','UPDATE')")"
+  # O DELETE de 0008 só alcança convite vivo de quem o emitiu — as três
+  # cláusulas estão na policy, não no handler.
+  afirma "cancelar exige ser quem emitiu e convite não usado" "t" \
+    "$(como_owner -c "select qual ilike '%criado_por%nullif%' and qual ilike '%usado_em IS NULL%' from pg_policies where policyname='morador_cancela_o_proprio_convite'")"
   afirma "casa_auth não alcança convites" "f" \
     "$(como_owner -c "select has_table_privilege('casa_auth','convites','SELECT')")"
 
@@ -192,8 +197,9 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select prosrc like '%FROM convites%FOR UPDATE%' from pg_proc where proname='entra_na_casa'")"
 
   # ── sessoes e revoked_tokens: assunto do casa_auth (ADR-0013).
-  # Três policies: a do casa_auth (0001) e as duas do logout (0004).
-  afirma "tres policies em sessoes" "3" \
+  # Cinco policies: a do casa_auth (0001), as duas do logout (0004) e as duas
+  # de adulto desligando o aparelho da criança (0010).
+  afirma "cinco policies em sessoes" "5" \
     "$(como_owner -c "select count(*) from pg_policies where tablename='sessoes'")"
   afirma "casa_auth lê e escreve sessoes" "t" \
     "$(como_owner -c "select has_table_privilege('casa_auth','sessoes','SELECT') and has_table_privilege('casa_auth','sessoes','INSERT') and has_table_privilege('casa_auth','sessoes','UPDATE')")"
@@ -220,6 +226,73 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select has_table_privilege('casa_auth','revoked_tokens','SELECT') and has_table_privilege('casa_auth','revoked_tokens','INSERT')")"
   afirma "casa_auth não atualiza revoked_tokens" "f" \
     "$(como_owner -c "select has_table_privilege('casa_auth','revoked_tokens','UPDATE')")"
+
+  # ── 0009 (ADR-0019): criança é moradora com papel próprio.
+  afirma "e-mail só falta para criança (CHECK)" "1" \
+    "$(como_owner -c "select count(*) from pg_constraint where conname='email_so_falta_para_crianca'")"
+  afirma "papel_atual() é security definer com search_path fixo" "t" \
+    "$(como_owner -c "select prosecdef and coalesce(array_to_string(proconfig, ',') like '%search_path=public, pg_temp%', false) from pg_proc where proname='papel_atual'")"
+  afirma "casa_app executa papel_atual()" "t" \
+    "$(como_owner -c "select has_function_privilege('casa_app','papel_atual()','EXECUTE')")"
+  afirma "casa_app lê o papel" "t" \
+    "$(como_owner -c "select has_column_privilege('casa_app','moradores','papel','SELECT')")"
+  afirma "casa_app NÃO escreve o papel" "f" \
+    "$(como_owner -c "select has_column_privilege('casa_app','moradores','papel','UPDATE')")"
+  # Criar, editar e apagar tarefa, convidar e concluir por si são de adulto: a
+  # cláusula está em cada policy, não no handler.
+  afirma "as escritas de tarefas pedem adulto" "3" \
+    "$(como_owner -c "select count(*) from pg_policies where tablename='tarefas' and cmd <> 'SELECT' and coalesce(with_check, qual) ilike '%papel_atual()%'")"
+  afirma "convidar pede adulto" "t" \
+    "$(como_owner -c "select with_check ilike '%papel_atual()%' from pg_policies where policyname='morador_convida_para_a_propria_casa'")"
+  afirma "cria_crianca() é security definer com search_path fixo" "t" \
+    "$(como_owner -c "select prosecdef and coalesce(array_to_string(proconfig, ',') like '%search_path=public, pg_temp%', false) from pg_proc where proname='cria_crianca'")"
+  afirma "casa_app executa cria_crianca(), sem INSERT em moradores" "t" \
+    "$(como_owner -c "select has_function_privilege('casa_app','cria_crianca(text,text)','EXECUTE') and not has_any_column_privilege('casa_app','moradores','INSERT')")"
+
+  # ── 0010: pareamento. casa_app só insere, nunca lê o hash; quem consome é a
+  # função do casa_auth.
+  afirma "casa_app insere pareamento" "t" \
+    "$(como_owner -c "select has_column_privilege('casa_app','pareamentos','codigo_hash','INSERT')")"
+  afirma "casa_app NÃO lê nem consome pareamento" "f" \
+    "$(como_owner -c "select has_any_column_privilege('casa_app','pareamentos','SELECT') or has_any_column_privilege('casa_app','pareamentos','UPDATE') or has_table_privilege('casa_app','pareamentos','DELETE')")"
+  afirma "casa_app NÃO escolhe a validade do código" "f" \
+    "$(como_owner -c "select has_column_privilege('casa_app','pareamentos','expira_em','INSERT')")"
+  afirma "casa_auth não alcança pareamentos direto" "f" \
+    "$(como_owner -c "select has_any_column_privilege('casa_auth','pareamentos','SELECT')")"
+  afirma "casa_auth executa pareia_crianca()" "t" \
+    "$(como_owner -c "select has_function_privilege('casa_auth','pareia_crianca(text)','EXECUTE')")"
+  afirma "casa_app NÃO executa pareia_crianca()" "f" \
+    "$(como_owner -c "select has_function_privilege('casa_app','pareia_crianca(text)','EXECUTE')")"
+  afirma "pareia_crianca() trava o código antes de consumir" "t" \
+    "$(como_owner -c "select prosrc like '%FROM pareamentos%FOR UPDATE%' from pg_proc where proname='pareia_crianca'")"
+
+  # ── 0011: pedidos. Sem DELETE; a criança escreve o pedido e o adulto a decisão.
+  afirma "três policies em pedidos" "3" \
+    "$(como_owner -c "select count(*) from pg_policies where tablename='pedidos'")"
+  afirma "casa_app NÃO apaga pedido" "f" \
+    "$(como_owner -c "select has_table_privilege('casa_app','pedidos','DELETE')")"
+  afirma "casa_app NÃO reescreve tarefa nem criança do pedido" "f" \
+    "$(como_owner -c "select has_column_privilege('casa_app','pedidos','tarefa_id','UPDATE') or has_column_privilege('casa_app','pedidos','crianca_id','UPDATE')")"
+  afirma "um pedido de conclusão por tarefa por dia (índice único)" "1" \
+    "$(como_owner -c "select count(*) from pg_indexes where indexname='pedidos_uma_conclusao_por_dia'")"
+  afirma "um pedido vira no máximo uma conclusão" "1" \
+    "$(como_owner -c "select count(*) from pg_constraint where conname='conclusoes_pedido_id_unique'")"
+  afirma "a conclusão de criança exige pedido aprovado por quem grava" "t" \
+    "$(como_owner -c "select with_check ilike '%aprovado%' and with_check ilike '%decidido_por%' from pg_policies where policyname='morador_conclui_na_propria_casa'")"
+  # ── 0012 (ADR-0020): recuperar senha. A tabela é credencial, do casa_auth; o
+  # casa_app não a alcança. O auth troca a senha (uma coluna) e nada mais.
+  afirma "uma policy em recuperacoes_senha (casa_auth)" "1" \
+    "$(como_owner -c "select count(*) from pg_policies where tablename='recuperacoes_senha'")"
+  afirma "casa_app não alcança recuperacoes_senha" "f" \
+    "$(como_owner -c "select has_any_column_privilege('casa_app','recuperacoes_senha','SELECT') or has_any_column_privilege('casa_app','recuperacoes_senha','INSERT') or has_any_column_privilege('casa_app','recuperacoes_senha','UPDATE')")"
+  afirma "casa_auth NÃO escolhe a validade do código" "f" \
+    "$(como_owner -c "select has_column_privilege('casa_auth','recuperacoes_senha','expira_em','INSERT') or has_column_privilege('casa_auth','recuperacoes_senha','expira_em','UPDATE')")"
+  afirma "casa_auth NÃO apaga código" "f" \
+    "$(como_owner -c "select has_table_privilege('casa_auth','recuperacoes_senha','DELETE')")"
+  afirma "casa_auth troca hash_senha" "t" \
+    "$(como_owner -c "select has_column_privilege('casa_auth','moradores','hash_senha','UPDATE')")"
+  afirma "casa_auth NÃO troca e-mail nem casa" "f" \
+    "$(como_owner -c "select has_column_privilege('casa_auth','moradores','email','UPDATE') or has_column_privilege('casa_auth','moradores','casa_id','UPDATE')")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"

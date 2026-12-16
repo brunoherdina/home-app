@@ -112,11 +112,18 @@ export function FormularioDeTarefa({
   const modo = watch('modo')
   const enviar = handleSubmit(aoEnviar)
 
-  const opcoesDeResponsavel: readonly Opcao<string>[] = moradores.map((morador) => ({
-    valor: morador.id,
-    rotulo: morador.id === euId ? `${morador.apelido} (você)` : morador.apelido,
-    amostra: cores[morador.cor as Cor] ?? cores.cinza,
-  }))
+  // Criança fica com tarefa Fixa e pega Aberta, mas não entra na fila do
+  // rodízio (ADR-0019): no Rodízio a escolha é só entre adultos.
+  const criancas = new Set(
+    moradores.filter((morador) => morador.papel === 'crianca').map((morador) => morador.id),
+  )
+  const opcoesDeResponsavel: readonly Opcao<string>[] = moradores
+    .filter((morador) => modo !== 'rodizio' || !criancas.has(morador.id))
+    .map((morador) => ({
+      valor: morador.id,
+      rotulo: morador.id === euId ? `${morador.apelido} (você)` : morador.apelido,
+      amostra: cores[morador.cor as Cor] ?? cores.cinza,
+    }))
 
   /**
    * Trocar o modo leva junto o que só faz sentido nele: Aberta solta o dono,
@@ -128,7 +135,12 @@ export function FormularioDeTarefa({
     const validar = { shouldValidate: formState.isSubmitted }
     setValue('modo', novo, validar)
     if (novo === 'aberta') setValue('responsavelId', null, validar)
-    else if (getValues('responsavelId') === null) setValue('responsavelId', euId, validar)
+    else {
+      const atual = getValues('responsavelId')
+      if (atual === null || (novo === 'rodizio' && criancas.has(atual))) {
+        setValue('responsavelId', euId, validar)
+      }
+    }
     if (novo !== 'rodizio') setValue('bonusDetestada', false, validar)
   }
 
