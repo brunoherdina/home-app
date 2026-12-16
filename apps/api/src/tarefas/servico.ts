@@ -3,7 +3,8 @@ import type { CriarTarefa, EditarTarefa, Tarefa } from '@casa/contracts'
 import type { CasaDb } from '../plugins/withUser.js'
 import { colunasDaTarefa, leCasaDaIdentidade } from '../casa/servico.js'
 import { codigoPg } from '../db/erros.js'
-import { tarefas } from '../db/schema.js'
+import { exigeAdulto } from '../db/identidade.js'
+import { moradores, tarefas } from '../db/schema.js'
 import { ErroHttp } from '../erros.js'
 
 /**
@@ -34,6 +35,35 @@ export class TarefaNaoEncontradaError extends ErroHttp {
   constructor() {
     super(404, 'TAREFA_NAO_ENCONTRADA', 'Essa tarefa não existe mais.')
   }
+}
+
+class CriancaNoRodizioError extends ErroHttp {
+  constructor() {
+    super(
+      422,
+      'CRIANCA_FORA_DO_RODIZIO',
+      'Criança não entra no rodízio. Dê a ela uma tarefa Fixa ou deixe a tarefa Aberta.',
+    )
+  }
+}
+
+/**
+ * Criança fica com tarefa Fixa e pega Aberta, mas não entra na fila do rodízio
+ * (ADR-0019, decisão 3). A policy de `tarefas` já recusa; a pergunta aqui é só
+ * para a resposta dizer o motivo certo, e não "esse morador não é da casa".
+ * O SELECT passa pela RLS: morador de outra casa volta vazio e segue para a
+ * policy, que o recusa como antes.
+ */
+async function recusaCriancaNoRodizio(
+  db: CasaDb,
+  dados: Pick<CriarTarefa, 'modo' | 'responsavelId'>,
+): Promise<void> {
+  if (dados.modo !== 'rodizio' || !dados.responsavelId) return
+  const [morador] = await db
+    .select({ papel: moradores.papel })
+    .from(moradores)
+    .where(eq(moradores.id, dados.responsavelId))
+  if (morador?.papel === 'crianca') throw new CriancaNoRodizioError()
 }
 
 /**
@@ -79,6 +109,8 @@ export async function criaTarefa(db: CasaDb, dados: CriarTarefa): Promise<Tarefa
   // onde o que houve foi regra de negócio.
   const casa = await leCasaDaIdentidade(db)
   if (!casa) throw new ErroHttp(409, 'SEM_CASA', 'Você precisa de uma casa antes de criar tarefas.')
+  await exigeAdulto(db)
+  await recusaCriancaNoRodizio(db, dados)
 
   try {
     const [tarefa] = await db
@@ -101,6 +133,8 @@ export async function criaTarefa(db: CasaDb, dados: CriarTarefa): Promise<Tarefa
  * quem pediu. O `WITH CHECK` da mesma policy recusa responsável de fora.
  */
 export async function editaTarefa(db: CasaDb, id: string, dados: EditarTarefa): Promise<Tarefa> {
+  await exigeAdulto(db)
+  await recusaCriancaNoRodizio(db, dados)
   let tarefa: Tarefa | undefined
   try {
     ;[tarefa] = await db.update(tarefas).set(dados).where(eq(tarefas.id, id)).returning(colunasDaTarefa)
@@ -118,6 +152,7 @@ export async function editaTarefa(db: CasaDb, id: string, dados: EditarTarefa): 
  * app precisa saber que a tarefa já não estava lá quando ela tentou.
  */
 export async function apagaTarefa(db: CasaDb, id: string): Promise<void> {
+  await exigeAdulto(db)
   const apagadas = await db.delete(tarefas).where(eq(tarefas.id, id)).returning({ id: tarefas.id })
   if (apagadas.length === 0) throw new TarefaNaoEncontradaError()
 }

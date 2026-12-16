@@ -112,7 +112,7 @@ export async function leCasaPovoada(db: CasaDb): Promise<CasaPovoada | null> {
   const [identidade, moradoresDaCasa, tarefasDaCasa] = await Promise.all([
     db.execute<{ id: string }>(sql`select ${moradorDaTransacao()} as id`),
     db
-      .select({ id: moradores.id, apelido: moradores.apelido, cor: moradores.cor })
+      .select({ id: moradores.id, apelido: moradores.apelido, cor: moradores.cor, papel: moradores.papel })
       .from(moradores)
       .orderBy(asc(moradores.criadoEm)),
     db.select(colunasDaTarefa).from(tarefas).orderBy(asc(tarefas.criadoEm)),

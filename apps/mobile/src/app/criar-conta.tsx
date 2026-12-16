@@ -5,36 +5,17 @@ import { router } from 'expo-router'
 import { useForm } from 'react-hook-form'
 import { CampoDeTexto } from '../componentes/CampoDeTexto'
 import { EscolhaDeChips } from '../componentes/EscolhaDeChips'
+import { OPCOES_DE_COR } from '../componentes/opcoesDeCor'
 import { Aviso } from '../design-system/componentes/Aviso'
 import { Botao } from '../design-system/componentes/Botao'
-import type { Opcao } from '../design-system/componentes/Chips'
 import { Tela } from '../design-system/componentes/Tela'
-import { cores, coresDeMorador, type CorDeMorador } from '../design-system/tokens'
+import { coresDeMorador } from '../design-system/tokens'
 import { chaveDaSessao, registra } from '../lib/api/auth'
 import { chaveDaCasa } from '../lib/api/casa'
 import { ErroDaApi } from '../lib/api/cliente'
 import { mensagemDoErro } from '../lib/erros'
 
 type Formulario = { apelido: string; cor: string; email: string; senha: string }
-
-/**
- * O nome de cada cor é copy de produto, não token — por isso mora aqui e não em
- * `design-system/tokens.ts`, que é a fonte dos VALORES. A amostra vem do token;
- * o que é gravado em `moradores.cor` é o nome dele, nunca o hex
- * (contracts/morador.ts).
- */
-const NOMES_DE_COR: Record<CorDeMorador, string> = {
-  moss: 'Musgo',
-  amber: 'Âmbar',
-  coral: 'Coral',
-  lime: 'Limão',
-}
-
-const OPCOES_DE_COR: readonly Opcao<string>[] = coresDeMorador.map((cor) => ({
-  valor: cor,
-  rotulo: NOMES_DE_COR[cor],
-  amostra: cores[cor],
-}))
 
 /**
  * Cadastro do criador da Fase 0: apelido, cor, e-mail e senha numa tela só.

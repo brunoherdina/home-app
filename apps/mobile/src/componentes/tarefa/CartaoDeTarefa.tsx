@@ -9,9 +9,15 @@ type Props = {
   /** Os moradores da casa por id — vem de `GET /api/casa`, já em cache. */
   moradores: ReadonlyMap<string, MoradorPublico>
   euId: string
-  aoAbrir: () => void
-  aoConcluir: () => void
+  /** Sem `aoAbrir` o cartão não abre a edição: é o caso da criança (ADR-0019). */
+  aoAbrir?: () => void
+  /** Sem `aoConcluir` não há botão: tarefa que a criança não pode pedir. */
+  aoConcluir?: () => void
   concluindo: boolean
+  /** "Concluir" para adulto, "Fiz" para criança. */
+  rotuloDoConcluir?: string
+  /** A criança já pediu hoje e o pedido espera um adulto. */
+  esperandoAdulto?: boolean
 }
 
 /**
@@ -25,17 +31,27 @@ type Props = {
  * que o servidor usa ao gravar. Mostrar é permitido; o que vale é o que o
  * servidor devolve na conclusão.
  */
-export function CartaoDeTarefa({ tarefa, moradores, euId, aoAbrir, aoConcluir, concluindo }: Props) {
+export function CartaoDeTarefa({
+  tarefa,
+  moradores,
+  euId,
+  aoAbrir,
+  aoConcluir,
+  concluindo,
+  rotuloDoConcluir = 'Concluir',
+  esperandoAdulto = false,
+}: Props) {
   const comBonus = tarefa.modo === 'rodizio' && tarefa.bonusDetestada
   const vale = pontosPorExtenso(pontosDaTarefa(tarefa))
 
   return (
     <View style={estilos.cartao}>
       <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Editar ${tarefa.titulo}`}
+        accessibilityRole={aoAbrir ? 'button' : undefined}
+        accessibilityLabel={aoAbrir ? `Editar ${tarefa.titulo}` : tarefa.titulo}
         onPress={aoAbrir}
-        style={({ pressed }) => [estilos.corpo, pressed && estilos.pressionado]}
+        disabled={!aoAbrir}
+        style={({ pressed }) => [estilos.corpo, pressed && aoAbrir && estilos.pressionado]}
       >
         <Text style={estilos.titulo}>{tarefa.titulo}</Text>
         <Text style={estilos.detalhe}>
@@ -48,7 +64,11 @@ export function CartaoDeTarefa({ tarefa, moradores, euId, aoAbrir, aoConcluir, c
         ) : null}
         <DeQuemE tarefa={tarefa} moradores={moradores} euId={euId} />
       </Pressable>
-      <Botao titulo="Concluir" variante="texto" aoTocar={aoConcluir} ocupado={concluindo} />
+      {esperandoAdulto ? (
+        <Text style={estilos.esperando}>Esperando um adulto confirmar</Text>
+      ) : aoConcluir ? (
+        <Botao titulo={rotuloDoConcluir} variante="texto" aoTocar={aoConcluir} ocupado={concluindo} />
+      ) : null}
     </View>
   )
 }
@@ -104,4 +124,10 @@ const estilos = StyleSheet.create({
   bolinha: { width: 10, height: 10, borderRadius: raios.pilula },
   quem: { ...textos.legenda, color: cores.tinta },
   quemEu: { color: cores.moss, fontWeight: '600' },
+  esperando: {
+    ...textos.legenda,
+    color: cores.cinza,
+    paddingHorizontal: espacos.md,
+    paddingVertical: espacos.sm,
+  },
 })

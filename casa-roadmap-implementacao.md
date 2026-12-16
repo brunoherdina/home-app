@@ -80,6 +80,16 @@ O iOS entra depois como acréscimo: `apple-app-site-association` + `associatedDo
 | B5 | Épico 3, nesta ordem:<br>1. rodada de produto: o que são energia da casa, ofensiva, meta semanal e recompensa<br>2. quebra em stories<br>3. realtime: WebSocket + LISTEN/NOTIFY, com heartbeat abaixo dos 60 s de ociosidade do nginx<br>4. telas | DoD do Épico 3 | B2 |
 | B6 | E-mail pelo Resend: verificação + recuperar senha (ADR-0018) | antes do beta | B5 |
 | B7 | Épico 3b: lista de compras (ADR-0015) | DoD do 3b | B5 |
+| C1 | Criança moradora, fatia 1 (ADR-0019): papel, cadastro, pareamento por código do adulto, pedidos e confirmação, rodízio só de adultos, telas | PR revisado e mergeado | B3 |
+| C2 | Criança, fatia 2: recompensas, trocas e saldo de uma criança por vez | critério do plano | C1 |
+| C3 | Criança, fatia 3: acabamento da tela da criança, guardas, concorrência, revisão de LGPD | critério do plano | C2 |
+
+**C1 (2026-12-16):**
+- migrations 0009 (papel, `papel_atual()`, `cria_crianca()`), 0010 (pareamento) e 0011 (pedidos);
+- `POST /casa/criancas`, `POST /casa/criancas/:id/pareamentos`, `DELETE /casa/criancas/:id/sessoes`,
+  `POST /auth/pareamento`, `GET /pedidos`, aprovação e recusa;
+- `POST /tarefas/:id/conclusoes` devolve 202 com o pedido quando quem toca é criança;
+- PR aberto para revisão, depois do B2 e do B3.
 
 **Antes de abrir o app para fora do círculo de teste:**
 - cópia do backup fora da VPS (ADR-0014);

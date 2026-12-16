@@ -3,6 +3,7 @@ import rateLimit from '@fastify/rate-limit'
 import {
   loginSchema,
   parDeTokensSchema,
+  parearAparelhoSchema,
   refreshSchema,
   registroSchema,
 } from '@casa/contracts'
@@ -60,6 +61,21 @@ export const rotasAuth: FastifyPluginAsync = async (app) => {
       const dados = valida(loginSchema, request.body)
       const par = await request.semIdentidade((db) => auth.autentica(db, dados))
       return reply.send(parDeTokensSchema.parse(par))
+    },
+  )
+
+  /**
+   * O aparelho da criança entra com o código que um adulto gerou (ADR-0019).
+   * Sem identidade, como o login, e com um limite apertado pelo mesmo motivo
+   * do aceite de convite: acertar um palpite abre uma conta.
+   */
+  app.post(
+    '/auth/pareamento',
+    { config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } },
+    async (request, reply) => {
+      const { codigo } = valida(parearAparelhoSchema, request.body)
+      const par = await request.semIdentidade((db) => auth.pareia(db, codigo))
+      return reply.status(201).send(parDeTokensSchema.parse(par))
     },
   )
 

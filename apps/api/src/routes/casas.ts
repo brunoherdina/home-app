@@ -1,18 +1,26 @@
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
+import { z } from 'zod'
 import {
   casaPovoadaSchema,
   casaSchema,
   conviteSchema,
   criarCasaSchema,
+  criarCriancaSchema,
+  criancaSchema,
   entrarComCodigoSchema,
   parametrosDeConviteSchema,
+  pareamentoSchema,
+  uuidSchema,
 } from '@casa/contracts'
 import { cancelaConvite, criaConvite, entraComConvite } from '../casa/convite.js'
+import { criaCrianca, geraPareamento, revogaSessoesDaCrianca } from '../casa/crianca.js'
 import { criaCasa, leCasaPovoada } from '../casa/servico.js'
 import { ErroHttp } from '../erros.js'
 import { exigeIdentidade } from '../plugins/exigeIdentidade.js'
 import { valida } from './valida.js'
+
+const parametrosDeCrianca = z.object({ id: uuidSchema })
 
 /**
  * A cota é por conta. `exigeIdentidade` já rodou (é `onRequest`, e o rate limit
@@ -93,6 +101,37 @@ export const rotasCasa: FastifyPluginAsync = async (app) => {
       return reply.send(casaSchema.parse(casa))
     },
   )
+
+  /** ADR-0019 — um adulto cadastra uma criança na própria casa. */
+  app.post('/casa/criancas', async (request, reply) => {
+    const dados = valida(criarCriancaSchema, request.body)
+    const crianca = await request.withUser((db) => criaCrianca(db, dados))
+    return reply.status(201).send(criancaSchema.parse(crianca))
+  })
+
+  /**
+   * Gera o código que liga o aparelho da criança. Rate limit por identidade:
+   * gerar código não dá acesso a nada sozinho, mas um adulto não precisa de
+   * mais do que alguns por hora.
+   */
+  app.post(
+    '/casa/criancas/:id/pareamentos',
+    {
+      config: { rateLimit: { max: 20, timeWindow: '1 hour', keyGenerator: chaveDaIdentidade } },
+    },
+    async (request, reply) => {
+      const { id } = valida(parametrosDeCrianca, request.params)
+      const pareamento = await request.withUser((db) => geraPareamento(db, id))
+      return reply.status(201).send(pareamentoSchema.parse(pareamento))
+    },
+  )
+
+  /** Desliga os aparelhos da criança (perdeu o tablet, trocou de aparelho). */
+  app.delete('/casa/criancas/:id/sessoes', async (request, reply) => {
+    const { id } = valida(parametrosDeCrianca, request.params)
+    await request.withUser((db) => revogaSessoesDaCrianca(db, id))
+    return reply.status(204).send()
+  })
 
   app.get('/casa', async (request, reply) => {
     const povoada = await request.withUser((db) => leCasaPovoada(db))

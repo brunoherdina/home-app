@@ -63,6 +63,12 @@ export default function Entrar() {
             aoTocar={() => router.push('/criar-conta')}
             desabilitado={login.isPending}
           />
+          <Botao
+            titulo="Sou criança da casa"
+            variante="texto"
+            aoTocar={() => router.push('/entrar-crianca')}
+            desabilitado={login.isPending}
+          />
         </>
       }
     >

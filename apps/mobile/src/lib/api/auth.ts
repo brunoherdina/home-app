@@ -1,4 +1,4 @@
-import { parDeTokensSchema, type Login, type Registro } from '@casa/contracts'
+import { parDeTokensSchema, type Login, type ParearAparelho, type Registro } from '@casa/contracts'
 import { sessao } from '../sessao'
 import { requisita } from './cliente'
 
@@ -59,6 +59,19 @@ export async function entra(dados: Login): Promise<void> {
  * "não deu para sair" depois de a sessão local já ter sumido só contradiz o que
  * a pessoa está vendo.
  */
+/**
+ * O aparelho da criança entra com o código que um adulto gerou. Não há e-mail
+ * nem senha: o código vira o par de tokens da conta da criança (ADR-0019).
+ */
+export async function pareia(dados: ParearAparelho): Promise<void> {
+  const par = await requisita('/api/auth/pareamento', {
+    method: 'POST',
+    body: JSON.stringify(dados),
+    valida: (dado) => parDeTokensSchema.parse(dado),
+  })
+  await sessao.guardaTokens(par)
+}
+
 export async function sai(): Promise<void> {
   try {
     const refreshToken = await sessao.leRefreshToken()

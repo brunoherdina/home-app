@@ -1,17 +1,19 @@
 import {
   conclusaoSchema,
   listaDeTarefasSchema,
+  pedidoSchema,
   pontosDaCasaSchema,
   tarefaSchema,
   type Conclusao,
   type CriarTarefa,
   type EditarTarefa,
+  type Pedido,
   type PontosDaCasa,
   type Tarefa,
 } from '@casa/contracts'
 import { requisita } from './cliente'
 
-export { chaveDasTarefas, chaveDosPontos, depoisDeMudarTarefas } from './chaves'
+export { chaveDasTarefas, chaveDosPedidos, chaveDosPontos, depoisDeMudarTarefas } from './chaves'
 
 /**
  * Todas as tarefas da casa. Os filtros Todas / Minhas / Livres são recortes
@@ -49,19 +51,27 @@ export async function apagaTarefa(id: string): Promise<void> {
  * URL, e os pontos são do servidor. O que volta é a conclusão com os pontos
  * que ela valeu — para a tela dizer "+3" na hora, não para somar no app.
  */
-export function concluiTarefa(id: string): Promise<Conclusao> {
+/**
+ * O que volta de "concluir" depende de quem toca: o adulto grava a conclusão
+ * (201) e a criança abre um pedido que espera um adulto confirmar (202,
+ * ADR-0019). Quem decide é o servidor, pelo papel de quem pediu; o app só lê a
+ * resposta e diz o que aconteceu.
+ */
+export type ResultadoDeConcluir =
+  | { tipo: 'conclusao'; conclusao: Conclusao }
+  | { tipo: 'pedido'; pedido: Pedido }
+
+export function concluiTarefa(id: string): Promise<ResultadoDeConcluir> {
   return requisita(`/api/tarefas/${id}/conclusoes`, {
     method: 'POST',
     body: '{}',
-    valida: (dado) => conclusaoSchema.parse(dado),
+    valida: (dado): ResultadoDeConcluir =>
+      typeof dado === 'object' && dado !== null && 'estado' in dado
+        ? { tipo: 'pedido', pedido: pedidoSchema.parse(dado) }
+        : { tipo: 'conclusao', conclusao: conclusaoSchema.parse(dado) },
   })
 }
 
-/**
- * "Sua parte" e o total da casa. O `strictObject` do contrato reprova a
- * resposta inteira se ela trouxer qualquer campo a mais — um breakdown por
- * pessoa não chega a entrar no cache (ADR-0010).
- */
 export function buscaPontos(): Promise<PontosDaCasa> {
   return requisita('/api/casa/pontos', { valida: (dado) => pontosDaCasaSchema.parse(dado) })
 }

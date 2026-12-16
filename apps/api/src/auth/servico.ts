@@ -5,6 +5,7 @@ import type { CasaDb } from '../plugins/withUser.js'
 import { codigoPg } from '../db/erros.js'
 import { moradores, sessoes } from '../db/schema.js'
 import { CredencialInvalidaError, ErroHttp, SessaoInvalidaError } from '../erros.js'
+import { consomePareamento } from '../casa/crianca.js'
 import { conferaSenha, geraHash } from './senha.js'
 import type { Tokens } from './tokens.js'
 
@@ -336,7 +337,17 @@ export function criaServicoDeAuth(tokens: Tokens, opcoes: OpcoesDeAuth) {
     }
   }
 
-  return { registra, autentica, renova, encerra }
+  /**
+   * `POST /api/auth/pareamento` — o aparelho da criança troca o código por uma
+   * sessão (ADR-0019). Mesma família de tokens de um login: daqui em diante o
+   * refresh, a rotação e o logout da criança são os de qualquer conta.
+   */
+  async function pareia(db: CasaDb, codigo: string): Promise<ParDeTokens> {
+    const criancaId = await consomePareamento(db, codigo)
+    return abreFamilia(db, criancaId)
+  }
+
+  return { registra, autentica, renova, encerra, pareia }
 }
 
 export type ServicoDeAuth = ReturnType<typeof criaServicoDeAuth>

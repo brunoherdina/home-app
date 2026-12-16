@@ -79,6 +79,8 @@ export default function RootLayout() {
               ramo do convite e pode ter escolhido errado — voltar cai em
               nova-casa, que é um destino legítimo. */}
           <Stack.Screen name="entrar-na-casa" options={{ title: 'Entrar numa casa' }} />
+          {/* A criança entra pelo código que um adulto gerou (ADR-0019). */}
+          <Stack.Screen name="entrar-crianca" options={{ title: 'Sou criança da casa' }} />
           {/* As abas (Tarefas, Casa) têm o próprio cabeçalho. Sem gesto de voltar
               pelo mesmo motivo de antes: atrás delas só há o fluxo da Fase 0. */}
           <Stack.Screen name="(abas)" options={{ headerShown: false, gestureEnabled: false }} />

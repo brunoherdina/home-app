@@ -7,6 +7,7 @@ import { rotasAuth } from './routes/auth.js'
 import { rotasCasa } from './routes/casas.js'
 import { rotasSessao } from './routes/sessao.js'
 import { rotasTarefas } from './routes/tarefas.js'
+import { rotasPedidos } from './routes/pedidos.js'
 import { ErroHttp, PayloadInvalidoError } from './erros.js'
 import type { Erro } from '@casa/contracts'
 
@@ -63,6 +64,7 @@ export async function criaApp({ proxyConfiavel = config.PROXY_CONFIAVEL }: Opcoe
   await app.register(rotasSessao, { prefix: '/api' })
   await app.register(rotasCasa, { prefix: '/api' })
   await app.register(rotasTarefas, { prefix: '/api' })
+  await app.register(rotasPedidos, { prefix: '/api' })
 
   return app
 }

@@ -9,6 +9,7 @@ import type { QueryClient } from '@tanstack/react-query'
 export const chaveDaCasa = ['casa'] as const
 export const chaveDasTarefas = ['tarefas'] as const
 export const chaveDosPontos = ['pontos'] as const
+export const chaveDosPedidos = ['pedidos'] as const
 
 /**
  * O que fica velho quando uma tarefa muda — e é a MESMA resposta para criar,
@@ -29,5 +30,6 @@ export function depoisDeMudarTarefas(cache: QueryClient): Promise<void> {
     cache.invalidateQueries({ queryKey: chaveDasTarefas }),
     cache.invalidateQueries({ queryKey: chaveDaCasa }),
     cache.invalidateQueries({ queryKey: chaveDosPontos }),
+    cache.invalidateQueries({ queryKey: chaveDosPedidos }),
   ]).then(() => undefined)
 }

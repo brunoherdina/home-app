@@ -9,6 +9,7 @@ import {
 } from '@casa/contracts'
 import type { CasaDb } from '../plugins/withUser.js'
 import { codigoPg } from '../db/erros.js'
+import { exigeAdulto } from '../db/identidade.js'
 import { convites } from '../db/schema.js'
 import { ErroHttp } from '../erros.js'
 import { leCasaDaIdentidade } from './servico.js'
@@ -64,6 +65,7 @@ export async function criaConvite(db: CasaDb): Promise<Convite> {
   if (!casa) {
     throw new ErroHttp(409, 'SEM_CASA', 'Você precisa de uma casa antes de convidar alguém.')
   }
+  await exigeAdulto(db)
 
   const expiraEm = new Date(Date.now() + MS_DE_VALIDADE)
 
