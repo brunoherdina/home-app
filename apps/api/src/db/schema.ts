@@ -417,6 +417,44 @@ export const pareamentos = pgTable(
   (tabela) => [index('pareamentos_codigo_hash_idx').on(tabela.codigoHash)],
 )
 
+/**
+ * Recuperação de senha (ADR-0020): um código de 6 números que vai por e-mail,
+ * vale 15 minutos, aceita 5 palpites e serve uma vez só.
+ *
+ * Código digitado, e não link: o app ainda não abre link direto (story 13b), e
+ * um link que só funciona no navegador obrigaria uma página web de redefinição
+ * que o projeto não tem. Seis números se digitam olhando o e-mail no mesmo
+ * celular.
+ */
+export const recuperacoesDeSenha = pgTable(
+  'recuperacoes_senha',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Cascade: conta apagada não deixa código que redefiniria senha de ninguém. */
+    moradorId: uuid('morador_id')
+      .notNull()
+      .references(() => moradores.id, { onDelete: 'cascade' }),
+    /** sha-256 em hex do código. O código em claro só existe no e-mail. */
+    codigoHash: text('codigo_hash').notNull(),
+    /**
+     * 15 minutos, decididos pelo banco: casa_auth não tem INSERT nesta coluna,
+     * então nem um bug na API emite código que vale mais do que isso.
+     */
+    expiraEm: timestamp('expira_em', { withTimezone: true })
+      .notNull()
+      .default(sql`now() + interval '15 minutes'`),
+    /** Preenchido quando o código troca a senha OU quando um pedido novo o substitui. */
+    usadoEm: timestamp('usado_em', { withTimezone: true }),
+    /**
+     * Palpites errados. Com 6 números há um milhão de códigos; 5 palpites por
+     * código dão 1 chance em 200 mil, e o rate limit da rota fecha o resto.
+     */
+    tentativas: smallint('tentativas').notNull().default(0),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabela) => [index('recuperacoes_senha_morador_id_idx').on(tabela.moradorId)],
+)
+
 export type Casa = typeof casas.$inferSelect
 export type NovaCasa = typeof casas.$inferInsert
 export type Morador = typeof moradores.$inferSelect
@@ -433,3 +471,4 @@ export type Convite = typeof convites.$inferSelect
 export type NovoConvite = typeof convites.$inferInsert
 export type Pareamento = typeof pareamentos.$inferSelect
 export type Pedido = typeof pedidos.$inferSelect
+export type RecuperacaoDeSenha = typeof recuperacoesDeSenha.$inferSelect

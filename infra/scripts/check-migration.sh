@@ -50,7 +50,7 @@ aplica_down() {
 estrutura() { # asserções que valem depois de todo up
   # ── 0000 + 0001: toda tabela nasce com RLS, FORCE e dono casa_owner.
   local tabela
-  for tabela in moradores casas sessoes revoked_tokens tarefas convites conclusoes pareamentos pedidos; do
+  for tabela in moradores casas sessoes revoked_tokens tarefas convites conclusoes pareamentos pedidos recuperacoes_senha; do
     afirma "tabela $tabela existe" "1" \
       "$(como_owner -c "select count(*) from pg_tables where schemaname='public' and tablename='$tabela'")"
     afirma "$tabela com RLS habilitada" "t" \
@@ -279,6 +279,20 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select count(*) from pg_constraint where conname='conclusoes_pedido_id_unique'")"
   afirma "a conclusão de criança exige pedido aprovado por quem grava" "t" \
     "$(como_owner -c "select with_check ilike '%aprovado%' and with_check ilike '%decidido_por%' from pg_policies where policyname='morador_conclui_na_propria_casa'")"
+  # ── 0012 (ADR-0020): recuperar senha. A tabela é credencial, do casa_auth; o
+  # casa_app não a alcança. O auth troca a senha (uma coluna) e nada mais.
+  afirma "uma policy em recuperacoes_senha (casa_auth)" "1" \
+    "$(como_owner -c "select count(*) from pg_policies where tablename='recuperacoes_senha'")"
+  afirma "casa_app não alcança recuperacoes_senha" "f" \
+    "$(como_owner -c "select has_any_column_privilege('casa_app','recuperacoes_senha','SELECT') or has_any_column_privilege('casa_app','recuperacoes_senha','INSERT') or has_any_column_privilege('casa_app','recuperacoes_senha','UPDATE')")"
+  afirma "casa_auth NÃO escolhe a validade do código" "f" \
+    "$(como_owner -c "select has_column_privilege('casa_auth','recuperacoes_senha','expira_em','INSERT') or has_column_privilege('casa_auth','recuperacoes_senha','expira_em','UPDATE')")"
+  afirma "casa_auth NÃO apaga código" "f" \
+    "$(como_owner -c "select has_table_privilege('casa_auth','recuperacoes_senha','DELETE')")"
+  afirma "casa_auth troca hash_senha" "t" \
+    "$(como_owner -c "select has_column_privilege('casa_auth','moradores','hash_senha','UPDATE')")"
+  afirma "casa_auth NÃO troca e-mail nem casa" "f" \
+    "$(como_owner -c "select has_column_privilege('casa_auth','moradores','email','UPDATE') or has_column_privilege('casa_auth','moradores','casa_id','UPDATE')")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"

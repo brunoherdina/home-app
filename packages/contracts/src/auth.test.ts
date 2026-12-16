@@ -1,5 +1,12 @@
 import { expect, test } from 'vitest'
-import { loginSchema, registroSchema } from './auth'
+import {
+  codigoDeRecuperacaoSchema,
+  loginSchema,
+  redefinicaoComConfirmacaoSchema,
+  redefinicaoDeSenhaSchema,
+  registroComConfirmacaoSchema,
+  registroSchema,
+} from './auth'
 
 /**
  * Testes de INTENÇÃO (casa-qa): cada caso aqui trava uma regra de negócio que
@@ -12,7 +19,7 @@ const registroValido = {
   apelido: 'Bruno',
   cor: 'verde-menta',
   email: 'bruno@example.com',
-  senha: 'a'.repeat(12),
+  senha: 'a'.repeat(8),
 }
 
 test('e-mail é normalizado ANTES de validado: "  Foo@Bar.COM  " vira "foo@bar.com"', () => {
@@ -26,9 +33,9 @@ test('e-mail com espaço INTERNO reprova — trim só limpa as pontas', () => {
   expect(registroSchema.safeParse({ ...registroValido, email: 'foo @bar.com' }).success).toBe(false)
 })
 
-test('registro: senha de 11 caracteres reprova, 12 passa (OWASP ASVS V2.1.1)', () => {
-  expect(registroSchema.safeParse({ ...registroValido, senha: 'a'.repeat(11) }).success).toBe(false)
-  expect(registroSchema.safeParse({ ...registroValido, senha: 'a'.repeat(12) }).success).toBe(true)
+test('registro: senha de 7 caracteres reprova, 8 passa (NIST SP 800-63B; era 12 até 2026-12-16)', () => {
+  expect(registroSchema.safeParse({ ...registroValido, senha: 'a'.repeat(7) }).success).toBe(false)
+  expect(registroSchema.safeParse({ ...registroValido, senha: 'a'.repeat(8) }).success).toBe(true)
 })
 
 test('login aceita qualquer senha NÃO VAZIA — a assimetria com o registro é deliberada', () => {
@@ -46,4 +53,43 @@ test('registro exige cor — apelido e cor são escolhidos na mesma tela da Fase
   // (story 4) não teria de onde tirar o valor.
   const { cor: _cor, ...semCor } = registroValido
   expect(registroSchema.safeParse(semCor).success).toBe(false)
+})
+
+test('criar conta: confirmação diferente reprova NO CAMPO da confirmação', () => {
+  const r = registroComConfirmacaoSchema.safeParse({ ...registroValido, confirmacao: 'b'.repeat(8) })
+  expect(r.success).toBe(false)
+  expect(r.error?.issues.map((i) => i.path.join('.'))).toEqual(['confirmacao'])
+  expect(
+    registroComConfirmacaoSchema.safeParse({ ...registroValido, confirmacao: registroValido.senha })
+      .success,
+  ).toBe(true)
+})
+
+test('a confirmação não viaja: o payload do registro descarta o campo', () => {
+  // O servidor valida com `registroSchema`, que não conhece `confirmacao`. Se
+  // alguém trocar o objeto por `strict()`, o formulário enviando o campo daria
+  // 400 — o app tira a confirmação antes de mandar, e este teste trava o lado
+  // de cá: o schema do payload continua aceitando o objeto sem ela.
+  const { success, data } = registroSchema.safeParse({ ...registroValido, confirmacao: 'x' })
+  expect(success).toBe(true)
+  expect(data).not.toHaveProperty('confirmacao')
+})
+
+test('código de recuperação: 6 números, com espaço e traço do e-mail tolerados', () => {
+  expect(codigoDeRecuperacaoSchema.parse(' 123 456 ')).toBe('123456')
+  expect(codigoDeRecuperacaoSchema.parse('123-456')).toBe('123456')
+  expect(codigoDeRecuperacaoSchema.safeParse('12345').success).toBe(false)
+  expect(codigoDeRecuperacaoSchema.safeParse('12345a').success).toBe(false)
+})
+
+test('redefinir senha: a senha nova segue a MESMA política do registro', () => {
+  const base = { email: 'a@b.com', codigo: '123456' }
+  expect(redefinicaoDeSenhaSchema.safeParse({ ...base, novaSenha: 'a'.repeat(7) }).success).toBe(false)
+  expect(redefinicaoDeSenhaSchema.safeParse({ ...base, novaSenha: 'a'.repeat(8) }).success).toBe(true)
+  const r = redefinicaoComConfirmacaoSchema.safeParse({
+    ...base,
+    novaSenha: 'a'.repeat(8),
+    confirmacao: 'a'.repeat(9),
+  })
+  expect(r.error?.issues.map((i) => i.path.join('.'))).toEqual(['confirmacao'])
 })

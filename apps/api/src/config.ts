@@ -1,6 +1,14 @@
 import { z } from 'zod'
 
 /**
+ * O compose repassa `${VAR:-}`: variável ausente no `.env` chega como string
+ * vazia, não como indefinida. Para os segredos opcionais, vazio = não definido.
+ */
+function opcionalNaoVazio<T extends z.ZodTypeAny>(tipo: T) {
+  return z.preprocess((valor) => (valor === '' ? undefined : valor), tipo.optional())
+}
+
+/**
  * Env do processo da API, validado no boot.
  *
  * Falhar aqui é de propósito: subir sem `DATABASE_URL` e descobrir na primeira
@@ -62,6 +70,25 @@ const envSchema = z.object({
    */
   PROXY_CONFIAVEL: z.string().default(''),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  /**
+   * Chave da API do Resend (ADR-0018), para o e-mail de recuperar senha
+   * (ADR-0020). Opcional para a API subir sem ela: sem chave, o pedido de
+   * código responde normalmente e o e-mail NÃO sai (em produção fica um
+   * `error` no log; em desenvolvimento o código vai para o log, para testar o
+   * fluxo sem caixa de e-mail). Gerada no painel do Resend e gravada direto no
+   * `infra/.env` da VPS, nunca por chat.
+   */
+  RESEND_API_KEY: opcionalNaoVazio(z.string().min(1)),
+  /**
+   * Remetente do e-mail, no formato `Casa <nao-responda@dominio>`. O domínio
+   * precisa estar verificado no Resend (SPF e DKIM no DNS). Obrigatório quando
+   * há chave: e-mail sem remetente o Resend recusa, e descobrir isso só no
+   * primeiro "esqueci a senha" de alguém é o erro longe da causa.
+   */
+  EMAIL_REMETENTE: opcionalNaoVazio(z.string().min(3)),
+}).refine((env) => !env.RESEND_API_KEY || env.EMAIL_REMETENTE, {
+  path: ['EMAIL_REMETENTE'],
+  message: 'obrigatório quando RESEND_API_KEY está definido',
 })
 
 const parsed = envSchema.safeParse(process.env)
