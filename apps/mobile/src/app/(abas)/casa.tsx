@@ -6,7 +6,7 @@ import { Convite } from '../../componentes/Convite'
 import { Criancas } from '../../componentes/Criancas'
 import { SemConexao } from '../../componentes/SemConexao'
 import { Botao } from '../../design-system/componentes/Botao'
-import { cores, espacos, raios, textos, type Cor } from '../../design-system/tokens'
+import { cores, espacos, raios, textos, type Cor, sombras } from '../../design-system/tokens'
 import { sai } from '../../lib/api/auth'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
@@ -146,7 +146,7 @@ const estilos = StyleSheet.create({
   conteudo: { padding: espacos.lg, gap: espacos.xl, backgroundColor: cores.papel, flexGrow: 1 },
   titulo: { ...textos.titulo, color: cores.moss },
   secao: { gap: espacos.sm },
-  rotulo: { ...textos.legenda, color: cores.cinza, textTransform: 'uppercase' },
+  rotulo: { ...textos.rotulo, color: cores.cinza },
   moradores: { flexDirection: 'row', flexWrap: 'wrap', gap: espacos.sm },
   morador: {
     flexDirection: 'row',
@@ -155,8 +155,8 @@ const estilos = StyleSheet.create({
     paddingVertical: espacos.sm,
     paddingHorizontal: espacos.md,
     borderRadius: raios.pilula,
-    borderWidth: 1,
-    borderColor: cores.cinza,
+    backgroundColor: cores.superficie,
+    ...sombras.cartao,
   },
   bolinha: { width: 14, height: 14, borderRadius: raios.pilula },
   apelido: { ...textos.corpo, color: cores.tinta },
@@ -165,7 +165,7 @@ const estilos = StyleSheet.create({
     color: cores.moss,
     paddingHorizontal: espacos.sm,
     borderRadius: raios.pilula,
-    borderWidth: 1,
-    borderColor: cores.moss,
+    backgroundColor: cores.mossClaro,
+    overflow: 'hidden',
   },
 })

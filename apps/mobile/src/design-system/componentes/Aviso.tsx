@@ -30,10 +30,10 @@ export function Aviso({ mensagem, tom = 'erro' }: Props) {
 }
 
 const estilos = StyleSheet.create({
-  caixa: { padding: espacos.md, borderRadius: raios.sm, borderWidth: 1 },
-  erro: { borderColor: cores.coral },
-  nota: { borderColor: cores.cinza },
+  caixa: { padding: espacos.md, borderRadius: raios.sm },
+  erro: { backgroundColor: cores.coralClaro },
+  nota: { backgroundColor: cores.mossClaro },
   texto: { ...textos.corpo },
-  textoErro: { color: cores.coral },
-  textoNota: { color: cores.cinza },
+  textoErro: { color: cores.tinta },
+  textoNota: { color: cores.tinta },
 })

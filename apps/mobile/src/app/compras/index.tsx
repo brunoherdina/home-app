@@ -16,7 +16,7 @@ import { faltamPorExtenso } from '../../componentes/compras/rotulos'
 import { useSouCrianca } from '../../componentes/compras/useSouCrianca'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { BotaoFlutuante } from '../../design-system/componentes/BotaoFlutuante'
-import { cores, espacos, raios, textos } from '../../design-system/tokens'
+import { cores, espacos, pesos, raios, textos, sombras } from '../../design-system/tokens'
 import { ErroDaApi } from '../../lib/api/cliente'
 import { buscaListas, chaveDasCompras, criaLista, depoisDeMudarCompras } from '../../lib/api/compras'
 import { mensagemDoErro } from '../../lib/erros'
@@ -146,13 +146,13 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     padding: espacos.md,
     borderRadius: raios.md,
-    borderWidth: 1,
-    borderColor: cores.cinza,
+    backgroundColor: cores.superficie,
+    ...sombras.cartao,
     gap: espacos.xs,
   },
   pressionado: { opacity: 0.85 },
-  nome: { ...textos.corpo, color: cores.tinta, fontWeight: '600' },
-  faltam: { ...textos.legenda, color: cores.moss, fontWeight: '600' },
+  nome: { ...textos.corpo, color: cores.tinta, ...pesos.medio },
+  faltam: { ...textos.legenda, color: cores.moss, ...pesos.medio },
   nada: { ...textos.legenda, color: cores.cinza },
   vazio: { gap: espacos.md },
   explicacao: { ...textos.corpo, color: cores.cinza },
@@ -162,8 +162,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: espacos.md,
     borderRadius: raios.pilula,
-    borderWidth: 1,
-    borderColor: cores.moss,
+    backgroundColor: cores.mossClaro,
   },
-  textoDaSugestao: { ...textos.corpo, color: cores.moss, fontWeight: '600' },
+  textoDaSugestao: { ...textos.corpo, color: cores.moss, ...pesos.medio },
 })

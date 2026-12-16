@@ -1,5 +1,13 @@
 import { Tabs } from 'expo-router/js-tabs'
-import { cores, textos } from '../../design-system/tokens'
+import { Icone, type NomeDeIcone } from '../../design-system/componentes/Icone'
+import { cores, fontes, textos } from '../../design-system/tokens'
+
+/** Ícone cheio na aba escolhida, contorno nas outras. */
+function iconeDaAba(cheio: NomeDeIcone, contorno: NomeDeIcone) {
+  return function IconeDaAba({ focused }: { focused: boolean }) {
+    return <Icone nome={focused ? cheio : contorno} tamanho={24} cor={focused ? 'moss' : 'cinza'} />
+  }
+}
 
 /**
  * As abas da casa (Épico 2, decisão de escopo 6): Tarefas e Casa.
@@ -9,9 +17,8 @@ import { cores, textos } from '../../design-system/tokens'
  * desenhada — a pessoa toca, não acha nada, e aprende que o app tem cantos
  * mortos. Cada aba entra junto com o épico que a enche.
  *
- * Sem ícone, por ora: o pacote de ícones seria dependência nova para dois
- * rótulos, e o `tokens.json` do Figma — que decide a iconografia — ainda não
- * chegou. O rótulo em texto maior faz o papel do alvo de toque.
+ * Os ícones são do Ionicons (`design-system/componentes/Icone`), provisórios
+ * como as cores até a iconografia do Figma.
  */
 export default function Abas() {
   return (
@@ -19,17 +26,23 @@ export default function Abas() {
       screenOptions={{
         headerStyle: { backgroundColor: cores.papel },
         headerTintColor: cores.tinta,
+        headerTitleStyle: { fontFamily: fontes.displayMedio },
         headerShadowVisible: false,
         sceneStyle: { backgroundColor: cores.papel },
-        tabBarStyle: { backgroundColor: cores.papel },
+        tabBarStyle: { backgroundColor: cores.superficie, borderTopColor: cores.linha },
         tabBarActiveTintColor: cores.moss,
         tabBarInactiveTintColor: cores.cinza,
-        tabBarIconStyle: { display: 'none' },
-        tabBarLabelStyle: { ...textos.corpo, fontWeight: '600' },
+        tabBarLabelStyle: { ...textos.legenda, fontFamily: fontes.uiMedio },
       }}
     >
-      <Tabs.Screen name="tarefas" options={{ title: 'Tarefas' }} />
-      <Tabs.Screen name="casa" options={{ title: 'Casa' }} />
+      <Tabs.Screen
+        name="tarefas"
+        options={{ title: 'Tarefas', tabBarIcon: iconeDaAba('checkbox', 'checkbox-outline') }}
+      />
+      <Tabs.Screen
+        name="casa"
+        options={{ title: 'Casa', tabBarIcon: iconeDaAba('home', 'home-outline') }}
+      />
     </Tabs>
   )
 }

@@ -3,7 +3,9 @@ import { pontosDaTarefa, type MoradorPublico, type Pedido, type Tarefa } from '@
 import { Alert, StyleSheet, Text, View } from 'react-native'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { Botao } from '../../design-system/componentes/Botao'
-import { cores, espacos, raios, textos } from '../../design-system/tokens'
+import { Cartao } from '../../design-system/componentes/Cartao'
+import { Icone } from '../../design-system/componentes/Icone'
+import { cores, espacos, pesos, textos } from '../../design-system/tokens'
 import { aprovaPedido, recusaPedido } from '../../lib/api/pedidos'
 import { depoisDeMudarTarefas } from '../../lib/api/tarefas'
 import { mensagemDoErro } from '../../lib/erros'
@@ -43,8 +45,13 @@ export function ParaConfirmar({ pedidos, tarefas, moradores }: Props) {
   }
 
   return (
-    <View style={estilos.bloco}>
-      <Text style={estilos.titulo}>Para confirmar</Text>
+    <Cartao destaque="coral" tingido style={estilos.bloco}>
+      <View style={estilos.cabecalho}>
+        <Icone nome="hand-left-outline" tamanho={16} cor="coral" />
+        <Text style={estilos.titulo}>
+          Para confirmar · {pedidos.length}
+        </Text>
+      </View>
       {decisao.isError ? <Aviso mensagem={mensagemDoErro(decisao.error)} /> : null}
       {pedidos.map((pedido) => {
         const tarefa = tarefas.get(pedido.tarefaId)
@@ -61,7 +68,9 @@ export function ParaConfirmar({ pedidos, tarefas, moradores }: Props) {
             <View style={estilos.botoes}>
               <Botao
                 titulo="Confirmar"
-                variante="texto"
+                variante="primario"
+                compacto
+                icone="checkmark"
                 aoTocar={() => decisao.mutate({ pedido, aprovar: true })}
                 ocupado={ocupado && decisao.variables?.aprovar === true}
                 desabilitado={ocupado}
@@ -69,6 +78,7 @@ export function ParaConfirmar({ pedidos, tarefas, moradores }: Props) {
               <Botao
                 titulo="Recusar"
                 variante="texto"
+                compacto
                 aoTocar={() => confirmaRecusa(pedido, quem, titulo)}
                 ocupado={ocupado && decisao.variables?.aprovar === false}
                 desabilitado={ocupado}
@@ -77,21 +87,16 @@ export function ParaConfirmar({ pedidos, tarefas, moradores }: Props) {
           </View>
         )
       })}
-    </View>
+    </Cartao>
   )
 }
 
 const estilos = StyleSheet.create({
-  bloco: {
-    gap: espacos.sm,
-    padding: espacos.md,
-    borderRadius: raios.md,
-    borderWidth: 1,
-    borderColor: cores.coral,
-  },
-  titulo: { ...textos.legenda, color: cores.cinza, textTransform: 'uppercase' },
-  pedido: { gap: espacos.xs },
+  bloco: { gap: espacos.sm },
+  cabecalho: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
+  titulo: { ...textos.rotulo, color: cores.tinta },
+  pedido: { gap: espacos.xs, paddingTop: espacos.sm, borderTopWidth: 1, borderTopColor: cores.linha },
   texto: { ...textos.corpo, color: cores.tinta },
-  tarefa: { fontWeight: '600' },
+  tarefa: { ...pesos.medio },
   botoes: { flexDirection: 'row', gap: espacos.md },
 })

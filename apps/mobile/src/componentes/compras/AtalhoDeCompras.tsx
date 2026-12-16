@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { cores, espacos, raios, textos } from '../../design-system/tokens'
+import { Icone } from '../../design-system/componentes/Icone'
+import { cores, espacos, pesos, raios, textos, sombras } from '../../design-system/tokens'
 import { buscaListas, chaveDasCompras } from '../../lib/api/compras'
 import { faltamNaCasa, faltamPorExtenso } from './rotulos'
 
@@ -26,13 +27,16 @@ export function AtalhoDeCompras() {
       onPress={() => router.push('/compras')}
       style={({ pressed }) => [estilos.atalho, pressed && estilos.pressionado]}
     >
-      <View>
+      <View style={estilos.icone}>
+        <Icone nome="cart-outline" tamanho={22} cor="moss" />
+      </View>
+      <View style={estilos.textos}>
         <Text style={estilos.titulo}>Compras</Text>
         <Text style={estilos.legenda}>
           {faltam === null ? 'Mercado, padaria e o que mais a casa precisar' : faltamPorExtenso(faltam)}
         </Text>
       </View>
-      <Text style={estilos.abrir}>Abrir</Text>
+      <Icone nome="chevron-forward" tamanho={20} cor="moss" />
     </Pressable>
   )
 }
@@ -44,12 +48,21 @@ const estilos = StyleSheet.create({
     justifyContent: 'space-between',
     minHeight: 52,
     padding: espacos.md,
+    gap: espacos.md,
     borderRadius: raios.md,
-    borderWidth: 1,
-    borderColor: cores.moss,
+    backgroundColor: cores.superficie,
+    ...sombras.cartao,
   },
+  icone: {
+    width: 40,
+    height: 40,
+    borderRadius: raios.pilula,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: cores.mossClaro,
+  },
+  textos: { flex: 1 },
   pressionado: { opacity: 0.85 },
-  titulo: { ...textos.corpo, color: cores.tinta, fontWeight: '600' },
+  titulo: { ...textos.corpo, color: cores.tinta, ...pesos.medio },
   legenda: { ...textos.legenda, color: cores.cinza },
-  abrir: { ...textos.legenda, color: cores.moss, fontWeight: '600' },
 })

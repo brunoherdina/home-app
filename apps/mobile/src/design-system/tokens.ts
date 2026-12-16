@@ -18,6 +18,16 @@ export const cores = {
   tinta: '#1C1B18', // PROVISÓRIO
   papel: '#FAF8F3', // PROVISÓRIO
   cinza: '#6F6C64', // PROVISÓRIO
+  /** Fundo do cartão: um degrau acima do papel, para separar sem contorno. */
+  superficie: '#FFFFFF', // PROVISÓRIO
+  /** Linha suave: divisória e contorno de campo, mais leve que o cinza do texto. */
+  linha: '#E4DFD3', // PROVISÓRIO
+  /** Fundo da pílula de pontos (âmbar bem claro). */
+  amberClaro: '#FBEED6', // PROVISÓRIO
+  /** Fundo de botão suave e de coisa "sua" (musgo bem claro). */
+  mossClaro: '#E7ECDF', // PROVISÓRIO
+  /** Fundo do que pede atenção, como o Para confirmar. */
+  coralClaro: '#FBE6E1', // PROVISÓRIO
 } as const
 
 /** Escala de espaçamento em passos de 4 — mesma origem que as cores (handoff §5). */
@@ -30,14 +40,66 @@ export const espacos = {
 } as const
 
 /**
- * Display: Bricolage Grotesque · UI: Plus Jakarta Sans — ambas no Google Fonts,
- * carregadas por `@expo-google-fonts/*` + `expo-font`, sem arquivo solto no repo.
- * As famílias entram junto com a primeira tela de produto.
+ * Display: Bricolage Grotesque · UI: Plus Jakarta Sans (handoff §5), carregadas
+ * pelo `useFonts` do layout raiz a partir de `@expo-google-fonts/*`.
+ *
+ * Cada peso é uma FAMÍLIA, não um `fontWeight`: com fonte própria, o Android
+ * ignora o `fontWeight` (ou desenha um negrito falso) e o iOS escolhe o arquivo
+ * pelo nome. Por isso a guarda reprova `fontWeight` fora deste diretório: o
+ * peso vem de `pesos.*` ou de um estilo de `textos`.
+ */
+export const fontes = {
+  display: 'BricolageGrotesque_700Bold',
+  displayMedio: 'BricolageGrotesque_600SemiBold',
+  ui: 'PlusJakartaSans_400Regular',
+  uiMedio: 'PlusJakartaSans_600SemiBold',
+  uiForte: 'PlusJakartaSans_700Bold',
+} as const
+
+/** Peso da fonte de UI, para somar a um estilo de `textos`. */
+export const pesos = {
+  regular: { fontFamily: fontes.ui },
+  medio: { fontFamily: fontes.uiMedio },
+  forte: { fontFamily: fontes.uiForte },
+} as const
+
+/**
+ * Escala de texto. `titulo` e `subtitulo` usam a fonte display; o resto, a de
+ * UI. `rotulo` é o cabeçalho pequeno de seção (maiúsculo, espaçado).
  */
 export const textos = {
-  titulo: { fontSize: 28, lineHeight: 34 },
-  corpo: { fontSize: 16, lineHeight: 24 },
-  legenda: { fontSize: 13, lineHeight: 18 },
+  titulo: { fontFamily: fontes.display, fontSize: 28, lineHeight: 34 },
+  subtitulo: { fontFamily: fontes.displayMedio, fontSize: 20, lineHeight: 26 },
+  corpo: { fontFamily: fontes.ui, fontSize: 16, lineHeight: 24 },
+  legenda: { fontFamily: fontes.ui, fontSize: 13, lineHeight: 18 },
+  rotulo: {
+    fontFamily: fontes.uiForte,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
+} as const
+
+/**
+ * Sombra do cartão. Leve de propósito: separa o cartão do papel sem parecer
+ * botão flutuando. `elevation` é o Android; o resto, o iOS.
+ */
+export const sombras = {
+  cartao: {
+    shadowColor: '#1C1B18',
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  flutuante: {
+    shadowColor: '#1C1B18',
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
 } as const
 
 export type Cor = keyof typeof cores

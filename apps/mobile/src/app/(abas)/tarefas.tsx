@@ -11,8 +11,10 @@ import { ParaConfirmar } from '../../componentes/tarefa/ParaConfirmar'
 import { pontosPorExtenso } from '../../componentes/tarefa/rotulos'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { BotaoFlutuante } from '../../design-system/componentes/BotaoFlutuante'
+import { Cartao } from '../../design-system/componentes/Cartao'
+import { Icone } from '../../design-system/componentes/Icone'
 import { Segmentos } from '../../design-system/componentes/Segmentos'
-import { cores, espacos, raios, textos } from '../../design-system/tokens'
+import { cores, espacos, textos } from '../../design-system/tokens'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
 import { buscaPedidos, chaveDosPedidos } from '../../lib/api/pedidos'
@@ -201,14 +203,31 @@ export default function Tarefas() {
         }
         ListHeaderComponent={
           <View style={estilos.cabecalho}>
-            <View style={estilos.pontos} accessibilityRole="summary">
-              <Text style={estilos.pontosItem}>
-                Sua parte <Text style={estilos.pontosNumero}>{pontosPorExtenso(pontos.suaParte)}</Text>
-              </Text>
-              <Text style={estilos.pontosItem}>
-                A casa <Text style={estilos.pontosNumero}>{pontosPorExtenso(pontos.total)}</Text>
-              </Text>
-            </View>
+            <Cartao style={estilos.pontos}>
+              <View
+                style={estilos.pontosItem}
+                accessible
+                accessibilityLabel={`Sua parte: ${pontosPorExtenso(pontos.suaParte)}`}
+              >
+                <Text style={estilos.pontosRotulo}>Sua parte</Text>
+                <View style={estilos.pontosLinha}>
+                  <Icone nome="star" tamanho={18} cor="amber" />
+                  <Text style={estilos.pontosNumero}>{pontos.suaParte}</Text>
+                </View>
+              </View>
+              <View style={estilos.pontosDivisoria} />
+              <View
+                style={estilos.pontosItem}
+                accessible
+                accessibilityLabel={`A casa: ${pontosPorExtenso(pontos.total)}`}
+              >
+                <Text style={estilos.pontosRotulo}>A casa</Text>
+                <View style={estilos.pontosLinha}>
+                  <Icone nome="home" tamanho={18} cor="moss" />
+                  <Text style={estilos.pontosNumero}>{pontos.total}</Text>
+                </View>
+              </View>
+            </Cartao>
             <AtalhoDeCompras />
             {recado ? <Aviso tom="nota" mensagem={recado} /> : null}
             {souCrianca ? null : (
@@ -260,14 +279,10 @@ const estilos = StyleSheet.create({
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.papel },
   conteudo: { padding: espacos.lg, gap: espacos.sm, paddingBottom: espacos.xl * 3 },
   cabecalho: { gap: espacos.md, marginBottom: espacos.sm },
-  pontos: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    padding: espacos.md,
-    borderRadius: raios.md,
-    borderWidth: 1,
-    borderColor: cores.amber,
-  },
-  pontosItem: { ...textos.legenda, color: cores.cinza },
-  pontosNumero: { ...textos.corpo, color: cores.tinta, fontWeight: '600' },
+  pontos: { flexDirection: 'row', alignItems: 'center' },
+  pontosItem: { flex: 1, gap: espacos.xs },
+  pontosRotulo: { ...textos.rotulo, color: cores.cinza },
+  pontosLinha: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
+  pontosNumero: { ...textos.titulo, color: cores.tinta },
+  pontosDivisoria: { width: 1, alignSelf: 'stretch', backgroundColor: cores.linha, marginHorizontal: espacos.md },
 })

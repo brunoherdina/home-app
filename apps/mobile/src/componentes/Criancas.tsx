@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form'
 import { Alert, StyleSheet, Text, View } from 'react-native'
 import { Aviso } from '../design-system/componentes/Aviso'
 import { Botao } from '../design-system/componentes/Botao'
-import { coresDeMorador, cores, espacos, raios, textos } from '../design-system/tokens'
+import { cores, coresDeMorador, espacos, pesos, raios, textos, sombras } from '../design-system/tokens'
 import { chaveDaCasa } from '../lib/api/casa'
 import { criaCrianca, desligaAparelhos, geraPareamento } from '../lib/api/crianca'
 import { mensagemDoErro } from '../lib/erros'
@@ -151,10 +151,10 @@ const estilos = StyleSheet.create({
     gap: espacos.xs,
     padding: espacos.md,
     borderRadius: raios.md,
-    borderWidth: 1,
-    borderColor: cores.cinza,
+    backgroundColor: cores.superficie,
+    ...sombras.cartao,
   },
-  nome: { ...textos.corpo, color: cores.tinta, fontWeight: '600' },
+  nome: { ...textos.corpo, color: cores.tinta, ...pesos.medio },
   codigoCaixa: { alignItems: 'center', gap: espacos.xs, paddingVertical: espacos.sm },
   codigo: { ...textos.titulo, color: cores.moss, letterSpacing: 6 },
   nota: { ...textos.legenda, color: cores.cinza },
