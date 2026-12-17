@@ -45,6 +45,7 @@ Skills `casa-*` referenciam este arquivo; se um ADR mudar, as skills afetadas mu
 | [0020](#adr-0020--recuperar-senha-com-código-por-e-mail-e-senha-mínima-de-8) | Recuperar senha com código por e-mail, e senha mínima de 8 | ✅ Aceito |
 | [0021](#adr-0021--lista-de-compras-simples-antes-do-realtime-uma-lista-por-lugar) | Lista de compras simples antes do realtime, uma lista por lugar | ✅ Aceito |
 | [0022](#adr-0022--recompensas-e-trocas-a-criança-troca-pontos-por-tempo-e-um-adulto-libera) | Recompensas e trocas: a criança troca pontos por tempo, e um adulto libera | ✅ Aceito |
+| [0023](#adr-0023--lgpd-da-criança-autorização-do-responsável-no-cadastro-e-remover-criança) | LGPD da criança: autorização do responsável no cadastro e remover criança | ✅ Aceito |
 
 ---
 
@@ -1016,6 +1017,56 @@ compravam nada. O Bruno pediu em 2026-12-16 a fatia 2: recompensas, trocas e o s
 - Tabela nova `recompensas` e três colunas novas em `pedidos` (migration 0014). O down recusa rodar se
   já existir alguma troca, para não perder histórico calado.
 - O C3 (acabamento da tela da criança, guardas, concorrência, LGPD) parte daqui.
+
+## ADR-0023 — LGPD da criança: autorização do responsável no cadastro e remover criança
+
+**Data:** 2026-12-17 · **Status:** ✅ Aceito · **Fatia C3b do** [ADR-0019](#adr-0019--criança-é-moradora-com-papel-e-o-que-ela-faz-espera-um-adulto) · **Fecha só a parte da criança da** decisão em aberto nº 10
+
+### Contexto
+
+A LGPD (art. 14) pede que o dado de criança seja tratado com o consentimento de um dos pais ou do
+responsável legal, e que o titular possa pedir a eliminação dos dados. Até aqui o adulto cadastrava a
+criança sem declarar nada, e não havia como tirar uma criança da casa. O Bruno escolheu em
+2026-12-17 fazer esta parte antes do APK.
+
+### Decisão
+
+- **O cadastro pede a declaração de quem cadastra:** "Sou pai, mãe ou responsável legal e autorizo o
+  cadastro". A tela explica em uma frase o que o Casa guarda (apelido, cor, tarefas e pontos) e que
+  dá para remover. O contrato só aceita `souResponsavel: true`, e o banco confere de novo:
+  `cria_crianca()` recusa sem a autorização (`C0006`) e grava `responsavel_autorizou_em`, o registro
+  de quando a autorização foi dada. A policy de INSERT exige essa data preenchida.
+- **Qualquer adulto da casa remove uma criança da casa** (`DELETE /casa/criancas/:id`). É uma função
+  `SECURITY DEFINER` (`remove_crianca()`), como o cadastro: `casa_app` continua sem DELETE em
+  `moradores`. Só remove criança, só da casa de quem pede; fora disso é 404 (`C0007`), para não
+  dizer se o id existe.
+- **O que vai embora com a criança:** a linha dela em `moradores`, as sessões (todos os aparelhos
+  saem), os códigos de pareamento, os pedidos e as trocas. São as FKs em cascata que já existiam.
+- **O que fica, sem nome:** os pontos das tarefas que ela fez continuam no total da casa, porque as
+  conclusões ficam com `morador_id` nulo. Ninguém consegue ligar esses pontos a ela de novo. A tarefa
+  Fixa que era dela fica sem responsável.
+- **A remoção pega a mesma trava do saldo** da criança (ADR-0022), para não cruzar com uma troca
+  sendo liberada no mesmo instante.
+- **Não tem volta.** A tela pede confirmação e diz o que apaga e o que fica.
+
+### Alternativas descartadas
+
+- **Apagar também os pontos da criança do total da casa:** mudaria o "A casa" de todo mundo sem que
+  ninguém tenha feito nada, e o ponto anônimo não identifica a criança.
+- **Desativar em vez de apagar:** guardaria o dado da criança sem necessidade, que é o que a
+  eliminação quer evitar.
+- **Só a confirmação na tela, sem o banco conferir:** a regra de ouro do projeto é que a RLS e as
+  funções do banco são a lei, não a tela.
+
+### Consequências
+
+- Migration 0015: coluna `responsavel_autorizou_em`, `cria_crianca()` com o terceiro argumento e
+  `remove_crianca()`. Quem foi cadastrada antes fica com a data nula: a autorização dela não foi
+  registrada. O down volta a função de dois argumentos.
+- O APK já instalado manda o cadastro sem `souResponsavel` e leva 400 ao adicionar criança até o
+  próximo APK. O resto do app velho continua funcionando.
+- Termos de uso, política de privacidade, exportação de dados e excluir a conta do adulto continuam
+  na decisão em aberto nº 10 (Épico 6).
 
 ## Decisões ainda em aberto
 

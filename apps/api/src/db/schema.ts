@@ -83,6 +83,13 @@ export const moradores = pgTable(
      * de adulto. `set null`: apagar a conta de quem cadastrou não apaga a criança.
      */
     criadoPor: uuid('criado_por').references((): AnyPgColumn => moradores.id, { onDelete: 'set null' }),
+    /**
+     * Quando o adulto que cadastrou declarou ser responsável pela criança e
+     * autorizou o cadastro (LGPD art. 14, ADR-0023). `cria_crianca()` grava
+     * `now()` e recusa cadastro sem a declaração (0015, à mão). NULL em conta
+     * de adulto e em criança cadastrada antes do aviso existir.
+     */
+    responsavelAutorizouEm: timestamp('responsavel_autorizou_em', { withTimezone: true }),
     criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
   },
   (tabela) => [

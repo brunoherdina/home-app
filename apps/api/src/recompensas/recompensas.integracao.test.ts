@@ -94,7 +94,7 @@ async function casaComCrianca() {
   const beto = await novaConta('Beto')
   const casa = await comoApp(ana, (db) => criaCasa(db, { nome: 'Casa da Lia', tipo: 'familia' }))
   await admin.query(`update moradores set casa_id = $1 where id = $2`, [casa.id, beto])
-  const lia = await comoApp(ana, (db) => criaCrianca(db, { apelido: 'Lia', cor: 'coral' }))
+  const lia = await comoApp(ana, (db) => criaCrianca(db, { apelido: 'Lia', cor: 'coral', souResponsavel: true }))
   return { ana, beto, lia: lia.id, casa }
 }
 

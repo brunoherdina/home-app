@@ -89,7 +89,7 @@ async function erroDe(promessa: Promise<unknown>): Promise<unknown> {
 async function casaComCrianca(nome = 'Casa das Compras') {
   const ana = await novaConta('Ana')
   const casa = await comoApp(ana, (db) => criaCasa(db, { nome, tipo: 'familia' }))
-  const lia = await comoApp(ana, (db) => criaCrianca(db, { apelido: 'Lia', cor: 'coral' }))
+  const lia = await comoApp(ana, (db) => criaCrianca(db, { apelido: 'Lia', cor: 'coral', souResponsavel: true }))
   return { ana, lia: lia.id, casa }
 }
 

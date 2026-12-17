@@ -10,15 +10,17 @@ import { geraCodigo } from './convite.js'
 import { leCasaDaIdentidade } from './servico.js'
 
 /**
- * Criança moradora (ADR-0019): cadastro, pareamento do aparelho e desligar o
- * aparelho. As três são de adulto, e quem garante isso é o banco
- * (`cria_crianca()`, as policies de `pareamentos` e de `sessoes`); o
- * `exigeAdulto` aqui só troca a recusa da policy por uma resposta que diz o
- * que aconteceu.
+ * Criança moradora (ADR-0019): cadastro, pareamento do aparelho, desligar o
+ * aparelho e remover a criança (ADR-0023). Todas são de adulto, e quem
+ * garante isso é o banco (`cria_crianca()`, `remove_crianca()`, as policies de
+ * `pareamentos` e de `sessoes`); o `exigeAdulto` aqui só troca a recusa da
+ * policy por uma resposta que diz o que aconteceu.
  */
 
 const SO_ADULTO_COM_CASA = 'C0004'
 const CODIGO_DE_PAREAMENTO_INVALIDO = 'C0005'
+const SEM_AUTORIZACAO_DO_RESPONSAVEL = 'C0006'
+const CRIANCA_FORA_DA_CASA = 'C0007'
 
 export class CriancaNaoEncontradaError extends ErroHttp {
   constructor() {
@@ -31,20 +33,31 @@ export function hashDoCodigo(codigo: string): string {
   return createHash('sha256').update(codigo).digest('hex')
 }
 
-/** `POST /api/casa/criancas`. */
+/**
+ * `POST /api/casa/criancas`. A declaração do responsável (`souResponsavel`)
+ * chega validada pelo contrato e vai para o banco, que recusa de novo sem ela
+ * e grava quando foi feita (ADR-0023).
+ */
 export async function criaCrianca(db: CasaDb, dados: CriarCrianca): Promise<Crianca> {
   const casa = await leCasaDaIdentidade(db)
   if (!casa) throw new ErroHttp(409, 'SEM_CASA', 'Você precisa de uma casa antes de cadastrar uma criança.')
 
   try {
     const { rows } = await db.execute<{ id: string }>(
-      sql`select cria_crianca(${dados.apelido}, ${dados.cor}) as id`,
+      sql`select cria_crianca(${dados.apelido}, ${dados.cor}, ${dados.souResponsavel}) as id`,
     )
     const id = rows[0]?.id
     if (!id) throw new Error('cria_crianca() não devolveu o id')
     return { id, apelido: dados.apelido, cor: dados.cor, papel: 'crianca' }
   } catch (erro) {
     if (codigoPg(erro) === SO_ADULTO_COM_CASA) throw new SoAdultoError()
+    if (codigoPg(erro) === SEM_AUTORIZACAO_DO_RESPONSAVEL) {
+      throw new ErroHttp(
+        400,
+        'SEM_AUTORIZACAO_DO_RESPONSAVEL',
+        'Confirme que você é responsável pela criança para cadastrar.',
+      )
+    }
     throw erro
   }
 }
@@ -134,4 +147,25 @@ export async function revogaSessoesDaCrianca(db: CasaDb, criancaId: string): Pro
     .update(sessoes)
     .set({ revogadaEm: sql`now()` })
     .where(and(eq(sessoes.moradorId, criancaId), isNull(sessoes.revogadaEm)))
+}
+
+/**
+ * `DELETE /api/casa/criancas/:id` — remove a criança da casa (ADR-0023). Sai
+ * a conta dela, as sessões, os códigos de pareamento e os pedidos; os pontos
+ * das tarefas que ela fez ficam no total da casa, sem nome. Não tem volta.
+ *
+ * Quem decide é `remove_crianca()`: só adulto com casa, só criança da mesma
+ * casa. Criança de outra casa, conta de adulto e uuid inventado dão o mesmo
+ * 404.
+ */
+export async function removeCrianca(db: CasaDb, criancaId: string): Promise<void> {
+  await exigeAdulto(db)
+
+  try {
+    await db.execute(sql`select remove_crianca(${criancaId})`)
+  } catch (erro) {
+    if (codigoPg(erro) === SO_ADULTO_COM_CASA) throw new SoAdultoError()
+    if (codigoPg(erro) === CRIANCA_FORA_DA_CASA) throw new CriancaNaoEncontradaError()
+    throw erro
+  }
 }

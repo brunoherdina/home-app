@@ -62,7 +62,7 @@ estrutura() { # asserções que valem depois de todo up
   done
 
   # ── moradores (0000 + as policies novas de 0001)
-  afirma "cinco policies em moradores (2 de 0000 + mesma_casa + casa_auth + cria_crianca)" "5" \
+  afirma "sete policies em moradores (2 de 0000 + mesma_casa + casa_auth + cria_crianca + as 2 de remove_crianca)" "7" \
     "$(como_owner -c "select count(*) from pg_policies where tablename='moradores'")"
   afirma "as policies de identidade leem com nullif" "2" \
     "$(como_owner -c "select count(*) from pg_policies where tablename='moradores' and qual ilike '%nullif%'")"
@@ -247,7 +247,7 @@ estrutura() { # asserções que valem depois de todo up
   afirma "cria_crianca() é security definer com search_path fixo" "t" \
     "$(como_owner -c "select prosecdef and coalesce(array_to_string(proconfig, ',') like '%search_path=public, pg_temp%', false) from pg_proc where proname='cria_crianca'")"
   afirma "casa_app executa cria_crianca(), sem INSERT em moradores" "t" \
-    "$(como_owner -c "select has_function_privilege('casa_app','cria_crianca(text,text)','EXECUTE') and not has_any_column_privilege('casa_app','moradores','INSERT')")"
+    "$(como_owner -c "select has_function_privilege('casa_app','cria_crianca(text,text,boolean)','EXECUTE') and not has_any_column_privilege('casa_app','moradores','INSERT')")"
 
   # ── 0010: pareamento. casa_app só insere, nunca lê o hash; quem consome é a
   # função do casa_auth.
@@ -329,6 +329,25 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select count(*) from pg_trigger where tgname='saldo_cobre_a_troca' and tgrelid='pedidos'::regclass")"
   afirma "nenhuma tabela de saldo" "0" \
     "$(como_owner -c "select count(*) from pg_tables where schemaname='public' and tablename ilike '%saldo%'")"
+  # ── 0015 (ADR-0023): LGPD da criança. O cadastro exige a declaração do
+  # responsável e guarda quando; remover criança é uma função, e o casa_app
+  # continua sem DELETE em moradores.
+  afirma "uma só cria_crianca(), a de três parâmetros" "1" \
+    "$(como_owner -c "select count(*) from pg_proc where proname='cria_crianca'")"
+  afirma "cria_crianca() recusa sem a autorização do responsável" "t" \
+    "$(como_owner -c "select prosrc like '%p_responsavel_autoriza IS NOT TRUE%' from pg_proc where proname='cria_crianca'")"
+  afirma "a criança nova nasce com a data da autorização (policy)" "t" \
+    "$(como_owner -c "select with_check ilike '%responsavel_autorizou_em IS NOT NULL%' from pg_policies where policyname='cria_crianca_insere_a_crianca'")"
+  afirma "casa_app NÃO escreve a data da autorização" "f" \
+    "$(como_owner -c "select has_column_privilege('casa_app','moradores','responsavel_autorizou_em','UPDATE')")"
+  afirma "remove_crianca() é security definer com search_path fixo" "t" \
+    "$(como_owner -c "select prosecdef and coalesce(array_to_string(proconfig, ',') like '%search_path=public, pg_temp%', false) from pg_proc where proname='remove_crianca'")"
+  afirma "remove_crianca() não é executável por PUBLIC" "f" \
+    "$(como_owner -c "select has_function_privilege('public','remove_crianca(uuid)','EXECUTE')")"
+  afirma "casa_app executa remove_crianca(), sem DELETE em moradores" "t" \
+    "$(como_owner -c "select has_function_privilege('casa_app','remove_crianca(uuid)','EXECUTE') and not has_table_privilege('casa_app','moradores','DELETE')")"
+  afirma "as policies do casa_owner para remover só alcançam criança" "2" \
+    "$(como_owner -c "select count(*) from pg_policies where policyname like 'remove_crianca_%' and qual ilike '%crianca%'")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"

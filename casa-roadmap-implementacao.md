@@ -109,6 +109,13 @@ O iOS entra depois como acréscimo: `apple-app-site-association` + `associatedDo
 - testes de concorrência: dois "Fiz" juntos, dois adultos respondendo o mesmo pedido, o mesmo código em dois aparelhos, trocas pedidas e liberadas ao mesmo tempo;
 - sem migration; PR aberto para revisão. A C3b (LGPD) vem depois.
 
+**C3b (2026-12-17, ADR-0023):**
+- pedido do Bruno: fazer a parte da LGPD antes do APK;
+- cadastro da criança com a declaração do responsável e uma frase do que o Casa guarda; o banco recusa sem ela e grava quando foi dada;
+- "Remover {apelido}" no cartão da criança, com confirmação: apaga a conta, os aparelhos, os pedidos e as trocas; os pontos ficam no total da casa, sem nome;
+- migration 0015; o APK antigo não consegue adicionar criança até o próximo APK;
+- PR aberto para revisão. Termos, política de privacidade, exportação e excluir a conta do adulto seguem no Épico 6.
+
 **Antes de abrir o app para fora do círculo de teste:**
 - cópia do backup fora da VPS (ADR-0014);
 - e-mail (B6).
