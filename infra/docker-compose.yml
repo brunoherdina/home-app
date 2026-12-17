@@ -62,6 +62,9 @@ services:
       # E-mail (ADR-0020). Vazio = não envia; ver infra/.env.example.
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_REMETENTE: ${EMAIL_REMETENTE:-}
+      # Links do convite (story 13b). Vazio = o arquivo do .well-known dá 404.
+      ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
     ports:
       # 0a-only: em produção quem publica porta é o nginx do vps-edge; a API fica
       # só nas redes Docker (a do compose e a `edge`).

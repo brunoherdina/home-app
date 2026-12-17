@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import {
+  ID_DO_APP,
+  assetLinks,
+  associacaoApple,
+  paginaDeLinkInvalido,
+  paginaDoConvite,
+} from './paginas.js'
+
+const SHA = Array.from({ length: 32 }, () => 'AB').join(':')
+
+describe('página do link do convite', () => {
+  it('mostra o código e o botão que abre o app pelo esquema casa://', () => {
+    const html = paginaDoConvite('A1B2C3')
+    expect(html).toContain('<p class="codigo">A1B2C3</p>')
+    expect(html).toContain('href="casa://convite/A1B2C3"')
+  })
+
+  it('não carrega script nem nada de fora', () => {
+    const html = paginaDoConvite('A1B2C3')
+    expect(html).not.toMatch(/<script|src=|https?:\/\//i)
+  })
+
+  it('escapa o que entra, mesmo que o schema já barre', () => {
+    expect(paginaDoConvite('<b>')).not.toContain('<b>')
+  })
+
+  it('o link inválido não repete o que veio na URL', () => {
+    expect(paginaDeLinkInvalido()).not.toMatch(/convite\//)
+  })
+})
+
+describe('arquivos do .well-known', () => {
+  it('assetlinks liga o domínio ao pacote do Casa com as impressões digitais dadas', () => {
+    const [entrada] = assetLinks([SHA])
+    expect(entrada?.relation).toEqual(['delegate_permission/common.handle_all_urls'])
+    expect(entrada?.target).toEqual({
+      namespace: 'android_app',
+      package_name: ID_DO_APP,
+      sha256_cert_fingerprints: [SHA],
+    })
+  })
+
+  it('a associação da Apple abre o app só no caminho do convite', () => {
+    const [detalhe] = associacaoApple('ABCDE12345').applinks.details
+    expect(detalhe?.appIDs).toEqual(['ABCDE12345.com.prumoz.casa'])
+    expect(detalhe?.components.map((c) => c['/'])).toEqual(['/convite/*'])
+  })
+})

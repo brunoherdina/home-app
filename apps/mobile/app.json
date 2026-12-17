@@ -12,7 +12,10 @@
       "bundleIdentifier": "com.prumoz.casa",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "associatedDomains": [
+        "applinks:casa.prumoz.com.br"
+      ]
     },
     "android": {
       "adaptiveIcon": {
@@ -22,7 +25,24 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.prumoz.casa"
+      "package": "com.prumoz.casa",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "casa.prumoz.com.br",
+              "pathPrefix": "/convite/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "output": "static",

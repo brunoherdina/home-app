@@ -110,6 +110,8 @@ export default function RootLayout() {
               ramo do convite e pode ter escolhido errado — voltar cai em
               nova-casa, que é um destino legítimo. */}
           <Stack.Screen name="entrar-na-casa" options={{ title: 'Entrar numa casa' }} />
+          {/* Link do convite (story 13b): só guarda o código e devolve ao boot. */}
+          <Stack.Screen name="convite/[codigo]" options={{ headerShown: false }} />
           {/* A criança entra pelo código que um adulto gerou (ADR-0019). */}
           <Stack.Screen name="entrar-crianca" options={{ title: 'Sou criança da casa' }} />
           {/* As abas (Tarefas, Casa) têm o próprio cabeçalho. Sem gesto de voltar

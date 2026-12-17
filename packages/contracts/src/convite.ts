@@ -61,6 +61,21 @@ export const codigoDeConviteSchema = z
       .regex(/^[0-9A-HJKMNP-TV-Z]+$/, 'Código inválido.'),
   )
 
+/**
+ * Onde o link do convite aponta (story 13b, B4).
+ *
+ * Fixo, e não a `EXPO_PUBLIC_API_URL`: o App Link do Android e o universal link
+ * do iPhone só abrem o app para o domínio declarado no build (`intentFilters` e
+ * `associatedDomains` no `app.json`). Em desenvolvimento a API mora na LAN, mas
+ * o link que vai para o WhatsApp continua sendo o de produção.
+ */
+export const ENDERECO_DO_CONVITE = 'https://casa.prumoz.com.br/convite/'
+
+/** O link de um código: o mesmo que vai no texto do WhatsApp e dentro do QR. */
+export function linkDoConvite(codigo: string): string {
+  return `${ENDERECO_DO_CONVITE}${codigo}`
+}
+
 /** Payload de `POST /api/casas/entrar` — o ramo *tem convite* da Fase 0. */
 export const entrarComCodigoSchema = z.object({
   codigo: codigoDeConviteSchema,

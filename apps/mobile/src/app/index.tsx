@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { Redirect } from 'expo-router'
+import { Alert } from 'react-native'
 import * as SplashScreen from 'expo-splash-screen'
 import { useEffect } from 'react'
 import { SemConexao } from '../componentes/SemConexao'
 import { buscaCasa, chaveDaCasa } from '../lib/api/casa'
 import { ErroDaApi, restauraSessao } from '../lib/api/cliente'
+import { conviteRecebido } from '../lib/conviteRecebido'
 
 /**
  * O boot da Fase 0: decide, ainda debaixo do splash, para qual das três telas a
@@ -13,6 +15,11 @@ import { ErroDaApi, restauraSessao } from '../lib/api/cliente'
  *   sem sessão            → /entrar
  *   sessão, sem casa      → /nova-casa   (ramo do criador)
  *   sessão, com casa      → /tarefas     (a aba do loop central)
+ *
+ * Com um convite que chegou por link (story 13b, `lib/conviteRecebido.ts`), o
+ * ramo "sem casa" vai para /entrar-na-casa com o código preenchido, e não para
+ * /nova-casa. Sem sessão, o código espera o login. Quem já mora numa casa não
+ * entra noutra pelo link: o código é descartado com um aviso.
  *
  * As duas perguntas são feitas em SEQUÊNCIA e o splash só sai depois das duas.
  * É o que o roadmap chama de "sessão restaurada antes do splash sair", levado
@@ -52,6 +59,16 @@ export default function Boot() {
     if (decidido) void SplashScreen.hideAsync()
   }, [decidido])
 
+  const jaTemCasa = temSessao && Boolean(casaQuery.data)
+  useEffect(() => {
+    if (!jaTemCasa || !conviteRecebido.le()) return
+    conviteRecebido.limpa()
+    Alert.alert(
+      'Você já mora numa casa',
+      'O convite não foi usado. Para mudar de casa, saia da sua na aba Casa e abra o link de novo.',
+    )
+  }, [jaTemCasa])
+
   if (!decidido) return null
 
   if (sessaoQuery.isError) {
@@ -77,5 +94,10 @@ export default function Boot() {
     )
   }
 
-  return <Redirect href={casaQuery.data ? '/tarefas' : '/nova-casa'} />
+  if (casaQuery.data) return <Redirect href="/tarefas" />
+
+  const codigo = conviteRecebido.le()
+  if (codigo) return <Redirect href={{ pathname: '/entrar-na-casa', params: { codigo } }} />
+
+  return <Redirect href="/nova-casa" />
 }

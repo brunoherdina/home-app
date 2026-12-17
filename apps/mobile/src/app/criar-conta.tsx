@@ -18,6 +18,7 @@ import { chaveDaSessao, registra } from '../lib/api/auth'
 import { chaveDaCasa } from '../lib/api/casa'
 import { ErroDaApi } from '../lib/api/cliente'
 import { mensagemDoErro } from '../lib/erros'
+import { conviteRecebido } from '../lib/conviteRecebido'
 
 type Formulario = { apelido: string; cor: string; email: string; senha: string; confirmacao: string }
 
@@ -52,7 +53,11 @@ export default function CriarConta() {
       // Conta recém-criada nasce sem casa (ADR-0012) — o boot não precisa
       // perguntar ao servidor algo que este fluxo acabou de determinar.
       cache.setQueryData(chaveDaCasa, null)
-      router.replace('/nova-casa')
+      // Quem chegou por um link de convite (story 13b) vai direto entrar na
+      // casa de quem convidou, com o código preenchido.
+      const codigo = conviteRecebido.le()
+      if (codigo) router.replace({ pathname: '/entrar-na-casa', params: { codigo } })
+      else router.replace('/nova-casa')
     },
     onError: (erro) => {
       // Conflito de unicidade é erro DAQUELE campo: como faixa no topo, a

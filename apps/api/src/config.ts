@@ -86,6 +86,32 @@ const envSchema = z.object({
    * primeiro "esqueci a senha" de alguém é o erro longe da causa.
    */
   EMAIL_REMETENTE: opcionalNaoVazio(z.string().min(3)),
+  /**
+   * SHA-256 do certificado que assina o app Android, para o
+   * `/.well-known/assetlinks.json` do App Link do convite (story 13b, B4).
+   * Mais de um separado por vírgula (o do EAS e, um dia, o da Play Store).
+   * Sai do `eas credentials -p android`, no formato `AB:CD:...` (32 pares).
+   * Não é segredo — é a impressão digital pública da assinatura —, mas mora no
+   * `.env` porque muda quando a credencial do EAS é gerada de novo. Vazio = o
+   * arquivo responde 404 e o link abre a página no navegador.
+   */
+  ANDROID_CERT_SHA256: opcionalNaoVazio(
+    z
+      .string()
+      .transform((valor) =>
+        valor
+          .split(',')
+          .map((parte) => parte.trim().toUpperCase())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.string().regex(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/, 'SHA-256 no formato AB:CD:… (32 pares)')).min(1)),
+  ),
+  /**
+   * Team ID da Apple (10 caracteres), para o `apple-app-site-association` do
+   * universal link no iPhone. Chega com a inscrição da Prumoz no Apple
+   * Developer; vazio = o arquivo responde 404.
+   */
+  APPLE_TEAM_ID: opcionalNaoVazio(z.string().regex(/^[A-Z0-9]{10}$/, 'Team ID tem 10 letras ou números')),
 }).refine((env) => !env.RESEND_API_KEY || env.EMAIL_REMETENTE, {
   path: ['EMAIL_REMETENTE'],
   message: 'obrigatório quando RESEND_API_KEY está definido',

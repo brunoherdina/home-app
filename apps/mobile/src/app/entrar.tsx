@@ -11,6 +11,7 @@ import { Icone } from '../design-system/componentes/Icone'
 import { Tela } from '../design-system/componentes/Tela'
 import { cores, espacos, pesos, raios, sombras, textos } from '../design-system/tokens'
 import { chaveDaSessao, entra } from '../lib/api/auth'
+import { conviteRecebido } from '../lib/conviteRecebido'
 import { mensagemDoErro } from '../lib/erros'
 
 /**
@@ -91,6 +92,13 @@ export default function Entrar() {
       }
     >
       {login.isError ? <Aviso mensagem={mensagemDoErro(login.error)} /> : null}
+      {/* Chegou por um link de convite (story 13b): o código espera o login ou o cadastro. */}
+      {conviteRecebido.le() ? (
+        <Aviso
+          tom="nota"
+          mensagem="Você abriu um convite. Entre ou crie sua conta, e depois é só confirmar a entrada na casa."
+        />
+      ) : null}
 
       <CampoDeTexto
         control={control}
