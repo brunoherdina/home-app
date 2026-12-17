@@ -6,7 +6,7 @@ import { Botao } from '../../design-system/componentes/Botao'
 import { Cartao } from '../../design-system/componentes/Cartao'
 import { Icone } from '../../design-system/componentes/Icone'
 import { PilulaDePontos } from '../../design-system/componentes/PilulaDePontos'
-import { cores, espacos, pesos, textos } from '../../design-system/tokens'
+import { cores, espacos, pesos, raios, textos } from '../../design-system/tokens'
 import { buscaPedidos, chaveDosPedidos } from '../../lib/api/pedidos'
 import {
   buscaMeuSaldo,
@@ -17,6 +17,7 @@ import {
   pedeTroca,
 } from '../../lib/api/recompensas'
 import { mensagemDoErro } from '../../lib/erros'
+import { iconeDaRecompensa } from '../crianca/icones'
 import { pontosPorExtenso } from '../tarefa/rotulos'
 import { livreParaTrocar, minutosPorExtenso, soTrocas } from './rotulos'
 
@@ -87,8 +88,9 @@ export function MinhasTrocas() {
       {troca.isError ? <Aviso mensagem={mensagemDoErro(troca.error)} /> : null}
 
       {esperando.map((pedido) => (
-        <Cartao key={pedido.id} destaque="amber" tingido>
-          <Text style={estilos.corpo}>
+        <Cartao key={pedido.id} destaque="amber" tingido style={estilos.linha}>
+          <Icone nome="hourglass-outline" tamanho={22} cor="amber" />
+          <Text style={estilos.corpoDaLinha}>
             {minutosPorExtenso(pedido.minutos)} de {pedido.titulo}: esperando um adulto
           </Text>
         </Cartao>
@@ -102,6 +104,9 @@ export function MinhasTrocas() {
           const ocupado = troca.isPending && troca.variables?.id === recompensa.id
           return (
             <Cartao key={recompensa.id} style={estilos.linha}>
+              <View style={estilos.figura}>
+                <Icone nome={iconeDaRecompensa(recompensa.titulo)} tamanho={28} cor="moss" />
+              </View>
               <View style={estilos.textoDaLinha}>
                 <Text style={estilos.titulo}>
                   {minutosPorExtenso(recompensa.minutos)} de {recompensa.titulo}
@@ -142,9 +147,17 @@ const estilos = StyleSheet.create({
   saldoTexto: { gap: espacos.xs },
   rotulo: { ...textos.rotulo, color: cores.cinza },
   numero: { ...textos.titulo, color: cores.tinta },
-  corpo: { ...textos.corpo, color: cores.tinta },
+  corpoDaLinha: { ...textos.corpo, color: cores.tinta, flex: 1 },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
   textoDaLinha: { flex: 1, gap: espacos.xs },
+  figura: {
+    width: 52,
+    height: 52,
+    borderRadius: raios.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: cores.mossClaro,
+  },
   titulo: { ...textos.corpo, ...pesos.medio, color: cores.tinta },
   nota: { ...textos.legenda, color: cores.cinza },
   liberadas: { gap: espacos.xs, paddingTop: espacos.sm },
