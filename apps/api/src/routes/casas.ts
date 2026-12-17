@@ -14,7 +14,7 @@ import {
   uuidSchema,
 } from '@casa/contracts'
 import { cancelaConvite, criaConvite, entraComConvite } from '../casa/convite.js'
-import { criaCrianca, geraPareamento, revogaSessoesDaCrianca } from '../casa/crianca.js'
+import { criaCrianca, geraPareamento, removeCrianca, revogaSessoesDaCrianca } from '../casa/crianca.js'
 import { criaCasa, leCasaPovoada } from '../casa/servico.js'
 import { ErroHttp } from '../erros.js'
 import { exigeIdentidade } from '../plugins/exigeIdentidade.js'
@@ -130,6 +130,16 @@ export const rotasCasa: FastifyPluginAsync = async (app) => {
   app.delete('/casa/criancas/:id/sessoes', async (request, reply) => {
     const { id } = valida(parametrosDeCrianca, request.params)
     await request.withUser((db) => revogaSessoesDaCrianca(db, id))
+    return reply.status(204).send()
+  })
+
+  /**
+   * ADR-0023 — um adulto remove a criança da casa e os dados que são só dela.
+   * Os pontos das tarefas feitas ficam no total da casa, sem nome.
+   */
+  app.delete('/casa/criancas/:id', async (request, reply) => {
+    const { id } = valida(parametrosDeCrianca, request.params)
+    await request.withUser((db) => removeCrianca(db, id))
     return reply.status(204).send()
   })
 

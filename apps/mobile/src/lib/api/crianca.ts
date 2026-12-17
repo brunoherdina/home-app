@@ -35,3 +35,15 @@ export async function desligaAparelhos(criancaId: string): Promise<void> {
     valida: () => undefined,
   })
 }
+
+/**
+ * Remove a criança da casa (ADR-0023): a conta dela, os aparelhos, os pedidos e
+ * as trocas. Os pontos das tarefas que ela fez ficam no total da casa, sem nome.
+ * Não tem volta.
+ */
+export async function removeCrianca(criancaId: string): Promise<void> {
+  await requisita(`/api/casa/criancas/${criancaId}`, {
+    method: 'DELETE',
+    valida: () => undefined,
+  })
+}

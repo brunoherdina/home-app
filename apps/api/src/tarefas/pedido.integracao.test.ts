@@ -113,7 +113,7 @@ async function casaComCrianca() {
   const beto = await novaConta('Beto')
   const casa = await comoApp(ana, (db) => criaCasa(db, { nome: 'Casa da Lia', tipo: 'familia' }))
   await admin.query(`update moradores set casa_id = $1 where id = $2`, [casa.id, beto])
-  const lia = await comoApp(ana, (db) => criaCrianca(db, { apelido: 'Lia', cor: 'coral' }))
+  const lia = await comoApp(ana, (db) => criaCrianca(db, { apelido: 'Lia', cor: 'coral', souResponsavel: true }))
   return { ana, beto, lia: lia.id, casa }
 }
 
@@ -154,7 +154,7 @@ describe('cadastro da criança', () => {
 
   it('criança não cadastra criança', async () => {
     const { lia } = await casaComCrianca()
-    expect(await erroDe(comoApp(lia, (db) => criaCrianca(db, { apelido: 'Teo', cor: 'moss' })))).toMatchObject({
+    expect(await erroDe(comoApp(lia, (db) => criaCrianca(db, { apelido: 'Teo', cor: 'moss', souResponsavel: true })))).toMatchObject({
       codigo: 'SO_ADULTO',
     })
   })
@@ -304,7 +304,7 @@ describe('pedido de conclusão', () => {
 
   it('adulto vê os pedidos da casa; criança vê só os dela; outra casa não vê nenhum', async () => {
     const { ana, lia } = await casaComCrianca()
-    const teo = (await comoApp(ana, (db) => criaCrianca(db, { apelido: 'Teo', cor: 'moss' }))).id
+    const teo = (await comoApp(ana, (db) => criaCrianca(db, { apelido: 'Teo', cor: 'moss', souResponsavel: true }))).id
     const cama = await comoApp(ana, (db) => criaTarefa(db, tarefa({})))
     await comoApp(lia, (db) => pedeConclusao(db, cama.id))
     await comoApp(teo, (db) => pedeConclusao(db, cama.id))

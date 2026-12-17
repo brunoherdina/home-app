@@ -66,7 +66,7 @@ Contrato:
 
 - Anonimização é privacy-by-design ✅ (estrutural).
 - Termos de uso + política de privacidade: `<PREENCHER — não produzidos>`.
-- Direito de exclusão/exportação: `<PREENCHER>`.
+- Direito de exclusão/exportação: criança já tem exclusão (`remove_crianca()`, ADR-0023); adulto e exportação `<PREENCHER>` (Épico 6).
 
 ## Definition of Done
 

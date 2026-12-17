@@ -12,10 +12,19 @@ import { codigoDeConviteSchema } from './convite'
 /** Validade do código de pareamento. Quem decide é o default do banco (0010); o número aqui é para a tela. */
 export const MINUTOS_DE_VALIDADE_DO_PAREAMENTO = 15
 
-/** `POST /api/casa/criancas` — um adulto cadastra uma criança na própria casa. */
+/**
+ * `POST /api/casa/criancas` — um adulto cadastra uma criança na própria casa.
+ *
+ * `souResponsavel` é a declaração de quem cadastra: é pai, mãe ou responsável
+ * legal e autoriza o cadastro (LGPD art. 14, ADR-0023). Só `true` passa, e o
+ * banco recusa de novo sem ela (`cria_crianca()`, 0015).
+ */
 export const criarCriancaSchema = z.object({
   apelido: apelidoSchema,
   cor: corSchema,
+  souResponsavel: z.literal(true, {
+    error: 'Confirme que você é responsável pela criança para cadastrar.',
+  }),
 })
 
 export const criancaSchema = moradorPublicoSchema
