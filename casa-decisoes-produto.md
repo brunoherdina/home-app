@@ -46,6 +46,7 @@ Skills `casa-*` referenciam este arquivo; se um ADR mudar, as skills afetadas mu
 | [0021](#adr-0021--lista-de-compras-simples-antes-do-realtime-uma-lista-por-lugar) | Lista de compras simples antes do realtime, uma lista por lugar | ✅ Aceito |
 | [0022](#adr-0022--recompensas-e-trocas-a-criança-troca-pontos-por-tempo-e-um-adulto-libera) | Recompensas e trocas: a criança troca pontos por tempo, e um adulto libera | ✅ Aceito |
 | [0023](#adr-0023--lgpd-da-criança-autorização-do-responsável-no-cadastro-e-remover-criança) | LGPD da criança: autorização do responsável no cadastro e remover criança | ✅ Aceito |
+| [0024](#adr-0024--convite-por-link-e-qr-app-link-no-android-agora-ios-preparado) | Convite por link e QR: App Link no Android agora, iOS preparado | ✅ Aceito |
 
 ---
 
@@ -1067,6 +1068,56 @@ criança sem declarar nada, e não havia como tirar uma criança da casa. O Brun
   próximo APK. O resto do app velho continua funcionando.
 - Termos de uso, política de privacidade, exportação de dados e excluir a conta do adulto continuam
   na decisão em aberto nº 10 (Épico 6).
+
+## ADR-0024 — Convite por link e QR: App Link no Android agora, iOS preparado
+
+**Data:** 2026-12-17 · **Status:** ✅ Aceito · **Story 13b, fatia B4 do roadmap** · **Usa o** [ADR-0017](#adr-0017--distribuição-testflight-contas-da-prumoz-e-ota-de-teste)
+
+### Contexto
+
+O convite era só o código de 6 letras, digitado à mão. A story 13b pede um link que abre o app direto
+no ramo *tem convite* e um QR com o mesmo link. O universal link do iOS depende do Team ID da Apple,
+que ainda não existe; o App Link do Android depende só do fingerprint da assinatura do EAS. O Bruno
+escolheu em 2026-12-17 fazer o convite por link e QR sem esperar a Apple.
+
+### Decisão
+
+- **O link é `https://casa.prumoz.com.br/convite/<código>`**, fixo em `@casa/contracts`
+  (`linkDoConvite`), e não derivado de `EXPO_PUBLIC_API_URL`: o domínio do App Link vai declarado no
+  build, então o link tem de bater com ele.
+- **O QR é esse mesmo link**, desenhado com `View`s a partir do núcleo puro do `qrcode` (sem SVG nem
+  módulo nativo), na tela de convite gerado. O texto do compartilhar leva o link e repete o código.
+- **A API serve três rotas sem prefixo**, e o `vps-edge` encaminha só essas três (além de `/api/`):
+  - `GET /convite/:codigo`: página HTML curta com o código grande e um botão `casa://convite/<código>`
+    para quem tem o app mas o link não abriu direto. A página **não consulta o banco**: mostrar se o
+    código existe viraria um jeito de testar códigos sem limite. Código mal formado dá 404 sem ecoar
+    nada. Sem script, com CSP fechada, `no-store` e `noindex`.
+  - `GET /.well-known/assetlinks.json`: lista os fingerprints de `ANDROID_CERT_SHA256` (variável do
+    `infra/.env`, vinda de `eas credentials -p android`). Sem a variável, 404, e o Android trata o
+    link como site comum.
+  - `GET /.well-known/apple-app-site-association`: só responde quando `APPLE_TEAM_ID` existe. O
+    `associatedDomains` já vai no `app.json`; quando o Team ID chegar, basta a variável e um build iOS.
+- **No app**, a rota `convite/[codigo]` guarda o código em memória e volta para o início. O início
+  manda quem não tem casa para "Entrar numa casa" com o código preenchido; quem não está logado vê um
+  aviso no login, e depois de entrar ou criar a conta cai no mesmo lugar. Quem já mora numa casa vê
+  um alerta e o convite não é usado (mudar de casa continua sendo sair primeiro).
+- **Entrar continua sendo um toque de quem foi convidado**, nunca automático ao abrir o link.
+
+### Alternativas descartadas
+
+- **Página que diz se o convite vale e de que casa é:** daria a qualquer um um jeito de testar
+  códigos e ver nomes de casas sem passar pelo limite de tentativas do `POST /api/convites/entrar`.
+- **Entrar na casa assim que o link abre:** um link encaminhado para a pessoa errada colocaria alguém
+  na casa sem querer.
+- **`react-native-svg` para o QR:** módulo nativo a mais só para quadrados; `View`s bastam.
+- **Esperar o Team ID para fazer tudo junto:** o Android não depende dele.
+
+### Consequências
+
+- Sem migration. Pede um APK novo (o intent filter é nativo e o `qrcode` entra no bundle).
+- O link só abre o app direto depois que `ANDROID_CERT_SHA256` estiver no `.env` da VPS e o servidor
+  for publicado de novo; até lá ele abre a página, e o botão dela abre o app.
+- PR no `vps-edge` com as três `location` novas, publicado junto com este.
 
 ## Decisões ainda em aberto
 

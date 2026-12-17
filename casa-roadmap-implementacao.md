@@ -57,7 +57,7 @@ pede build nativo, que pode sair junto com o primeiro build iOS.
 | B1 | Config de distribuição (ADR-0017): `com.prumoz.casa`, OTA ligado, perfil `testflight`, `ITSAppUsesNonExemptEncryption`, seção OTA do README | um APK novo instalado recebe um `eas update --channel preview` | — |
 | B2 ✅ | Portão de CI: `npm run verify` com o Postgres do compose, em todo PR e antes do deploy | PR com verify vermelho fica marcado; merge só deploya com verify verde | — |
 | B3 ✅ | Story 13a: cancelar convite e mostrar a validade | critério da 13a, no Épico 2 | B2 |
-| B4 | Story 13b: link + QR + abrir direto no app | critério da 13b, no Épico 2 | Team ID + B1 (só a metade iOS, ver abaixo) |
+| B4 🚧 | Story 13b: link + QR + abrir direto no app | critério da 13b, no Épico 2 | Team ID + B1 (só a metade iOS, ver abaixo) |
 
 **B2 (2026-11-02):**
 - `verify.yml` roda em todo push fora da `main`; o deploy chama o mesmo job e depende dele.
@@ -77,6 +77,12 @@ Android:
 - o App Link, cujo `assetlinks.json` usa o fingerprint da assinatura do EAS, não o Team ID.
 
 O iOS entra depois como acréscimo: `apple-app-site-association` + `associatedDomains`.
+
+**B4 Android (2026-12-17, ADR-0024):**
+- link `https://casa.prumoz.com.br/convite/<código>` e QR na tela de convite gerado;
+- página de fallback sem consulta ao banco, com botão `casa://`;
+- `assetlinks.json` a partir de `ANDROID_CERT_SHA256`; o arquivo da Apple já responde quando `APPLE_TEAM_ID` existir, e o `associatedDomains` já está no `app.json`;
+- PR no `vps-edge` com as três rotas; sem migration; pede APK novo. Falta o iOS: Team ID + build.
 | B5 | Épico 3, nesta ordem:<br>1. rodada de produto: o que são energia da casa, ofensiva, meta semanal e recompensa<br>2. quebra em stories<br>3. realtime: WebSocket + LISTEN/NOTIFY, com heartbeat abaixo dos 60 s de ociosidade do nginx<br>4. telas | DoD do Épico 3 | B2 |
 | B6 | E-mail pelo Resend: verificação + recuperar senha (ADR-0018). Recuperar senha feito em 2026-12-16 (ADR-0020); falta a verificação | antes do beta | B5 |
 | B7a | Lista de compras simples, antes do realtime (ADR-0021): uma lista por lugar, busca de 15 em 15 s | PR revisado e mergeado | C1 |
@@ -312,7 +318,7 @@ alternativa maior de propósito:
 | 11 | UI | FAB de adicionar + tela de tarefa (título, peso, modo, responsável, marcar detestada) | criar / editar / apagar num device físico; marcar detestada fora do Rodízio não oferece bônus |
 | 12 | UI | Fase 1 do onboarding: convidar → concluir 1 tarefa | dois moradores na casa, uma conclusão, pontos somam em "sua parte" e no total — e em nenhum lugar mais |
 | 13a ✅ | API + UI | cancelar convite + validade visível (dividida em 2026-10-28) | cancelar invalida o código na hora: migration nova com o privilégio e a policy só para isso, já que hoje `convites` só tem SELECT e INSERT; a tela mostra até quando o código vale (7 dias); código cancelado dá o mesmo erro de inexistente ou expirado |
-| 13b | 🚧 Apple | convite por **link** `https://casa.prumoz.com.br/convite/<código>` + **QR** | **espera o Team ID e o `com.prumoz.casa`** (ADR-0017):<br>• o link abre o app direto no ramo *tem convite* (universal link / App Link);<br>• os arquivos de `/.well-known/` são servidos pelo `vps-edge`, que hoje devolve 404 fora de `/api/`;<br>• sem o app instalado, o link cai numa página com o código;<br>• o QR é o mesmo link;<br>• pede build nativo |
+| 13b | 🚧 Android feito (ADR-0024), iOS espera a Apple | convite por **link** `https://casa.prumoz.com.br/convite/<código>` + **QR** | **espera o Team ID e o `com.prumoz.casa`** (ADR-0017):<br>• o link abre o app direto no ramo *tem convite* (universal link / App Link);<br>• os arquivos de `/.well-known/` são servidos pelo `vps-edge`, que hoje devolve 404 fora de `/api/`;<br>• sem o app instalado, o link cai numa página com o código;<br>• o QR é o mesmo link;<br>• pede build nativo |
 
 > [!note] Ordem de execução
 > 1→2 antes de tudo (a UI não vem antes da camada de dados). A story 8 é a única que pode rodar em

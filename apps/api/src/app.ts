@@ -10,6 +10,7 @@ import { rotasTarefas } from './routes/tarefas.js'
 import { rotasPedidos } from './routes/pedidos.js'
 import { rotasCompras } from './routes/compras.js'
 import { rotasRecompensas } from './routes/recompensas.js'
+import { rotasLinks, type OpcoesDosLinks } from './routes/links.js'
 import { ErroHttp, PayloadInvalidoError } from './erros.js'
 import type { Erro } from '@casa/contracts'
 import type { Correio } from './email/correio.js'
@@ -19,11 +20,14 @@ type OpcoesDoApp = {
   proxyConfiavel?: string
   /** Ver `rotasAuth`. O teste injeta um correio que guarda o código em memória. */
   correio?: Correio
+  /** Ver `rotasLinks`. O teste injeta os dois lados: configurado e vazio. */
+  links?: OpcoesDosLinks
 }
 
 export async function criaApp({
   proxyConfiavel = config.PROXY_CONFIAVEL,
   correio,
+  links = { androidSha256: config.ANDROID_CERT_SHA256, appleTeamId: config.APPLE_TEAM_ID },
 }: OpcoesDoApp = {}) {
   const app = Fastify({
     // Por endereço, nunca `true`: o `X-Forwarded-For` só é lido quando o socket
@@ -75,6 +79,8 @@ export async function criaApp({
   await app.register(rotasPedidos, { prefix: '/api' })
   await app.register(rotasCompras, { prefix: '/api' })
   await app.register(rotasRecompensas, { prefix: '/api' })
+  // Fora de `/api/`: a página do link do convite e o `.well-known` (story 13b).
+  await app.register(rotasLinks, links)
 
   return app
 }

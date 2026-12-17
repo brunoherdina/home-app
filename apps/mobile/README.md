@@ -79,8 +79,15 @@ que o servidor gravou, e pode ser cancelado ali mesmo (story 13a): `DELETE
 /api/convites/:codigo`, que a policy de 0008 só deixa passar para quem emitiu e
 enquanto ninguém usou. Código cancelado dá a mesma recusa de código inexistente.
 
-Fora do escopo, de propósito: QR code e link (story 13b, ADR-0017) e login com
-Google (sem client id).
+O convite gerado também traz um QR e o link
+`https://casa.prumoz.com.br/convite/<código>` no compartilhar (story 13b,
+ADR-0024). No Android o link abre o app direto quando o servidor publica o
+`assetlinks.json` (`ANDROID_CERT_SHA256` no `infra/.env`); sem isso, abre uma
+página com o código e um botão `casa://`. O app guarda o código e leva a
+"Entrar numa casa" já preenchido, depois do login se precisar. No iOS falta o
+Team ID.
+
+Fora do escopo, de propósito: login com Google (sem client id).
 
 ## Tarefas (Épico 2)
 

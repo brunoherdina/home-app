@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import type { Convite as ConviteDaApi } from '@casa/contracts'
+import { linkDoConvite, type Convite as ConviteDaApi } from '@casa/contracts'
 import { Alert, Share, StyleSheet, Text, View } from 'react-native'
 import { Aviso } from '../design-system/componentes/Aviso'
 import { Botao } from '../design-system/componentes/Botao'
 import { cores, espacos, raios, textos } from '../design-system/tokens'
 import { cancelaConvite, geraConvite } from '../lib/api/convite'
 import { mensagemDoErro } from '../lib/erros'
+import { CodigoQr } from './CodigoQr'
 import { validadeDoConvite } from './validadeDoConvite'
 
 /**
@@ -73,6 +74,11 @@ export function Convite() {
  *
  * Cancelar pede confirmação: o código talvez já esteja numa conversa, e quem o
  * recebeu vai dar com "código inválido" sem saber por quê.
+ *
+ * Story 13b: a mensagem leva também o LINK, que abre o app direto no Android
+ * (App Link) e cai numa página com o código quando o app não abre. O QR é o
+ * mesmo link, para quem está do lado: aponta a câmera e pronto. O código
+ * continua na mensagem porque é o caminho que sempre funciona.
  */
 function ConviteGerado({
   convite,
@@ -85,6 +91,7 @@ function ConviteGerado({
 }) {
   const { codigo, expiraEm } = convite
   const validade = validadeDoConvite(expiraEm)
+  const link = linkDoConvite(codigo)
 
   function confirmaCancelamento() {
     Alert.alert(
@@ -103,12 +110,20 @@ function ConviteGerado({
         {codigo}
       </Text>
       <Text style={estilos.nota}>Vale até {validade}, para uma pessoa.</Text>
+      <View
+        style={estilos.qr}
+        accessible
+        accessibilityLabel="QR do convite. Quem estiver do seu lado aponta a câmera do celular."
+      >
+        <CodigoQr texto={link} />
+      </View>
+      <Text style={estilos.nota}>Quem está do seu lado pode apontar a câmera para o QR.</Text>
       <Botao
         titulo="Compartilhar"
         variante="texto"
         aoTocar={() => {
           void Share.share({
-            message: `Entra na nossa casa no Casa com o código ${codigo}. Vale até ${validade}.`,
+            message: `Entra na nossa casa no Casa: ${link}\nSe o link não abrir o app, use o código ${codigo}. Vale até ${validade}.`,
           })
         }}
       />
@@ -132,5 +147,6 @@ const estilos = StyleSheet.create({
     backgroundColor: cores.mossClaro,
   },
   codigo: { ...textos.titulo, color: cores.moss, letterSpacing: 6 },
+  qr: { marginVertical: espacos.sm },
   nota: { ...textos.legenda, color: cores.cinza },
 })

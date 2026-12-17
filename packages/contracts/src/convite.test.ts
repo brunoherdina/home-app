@@ -3,6 +3,7 @@ import {
   ALFABETO_DO_CODIGO,
   TAMANHO_DO_CODIGO,
   codigoDeConviteSchema,
+  linkDoConvite,
   normalizaCodigo,
 } from './convite'
 
@@ -39,5 +40,16 @@ describe('código de convite', () => {
     expect(new Set(ALFABETO_DO_CODIGO).size).toBe(32)
     expect(normalizaCodigo(ALFABETO_DO_CODIGO)).toBe(ALFABETO_DO_CODIGO)
     expect(TAMANHO_DO_CODIGO).toBe(6)
+  })
+})
+
+describe('link do convite', () => {
+  it('aponta para o domínio do App Link, com o código no fim do caminho', () => {
+    expect(linkDoConvite('A1B2C3')).toBe('https://casa.prumoz.com.br/convite/A1B2C3')
+  })
+
+  it('o código volta inteiro do link pelo mesmo schema', () => {
+    const codigo = linkDoConvite('A1B2C3').split('/').pop()
+    expect(codigoDeConviteSchema.parse(codigo)).toBe('A1B2C3')
   })
 })
