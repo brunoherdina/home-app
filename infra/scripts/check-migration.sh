@@ -50,7 +50,7 @@ aplica_down() {
 estrutura() { # asserções que valem depois de todo up
   # ── 0000 + 0001: toda tabela nasce com RLS, FORCE e dono casa_owner.
   local tabela
-  for tabela in moradores casas sessoes revoked_tokens tarefas convites conclusoes pareamentos pedidos recuperacoes_senha listas_de_compra itens_de_compra recompensas; do
+  for tabela in moradores casas sessoes revoked_tokens tarefas convites conclusoes pareamentos pedidos recuperacoes_senha listas_de_compra itens_de_compra recompensas verificacoes_email; do
     afirma "tabela $tabela existe" "1" \
       "$(como_owner -c "select count(*) from pg_tables where schemaname='public' and tablename='$tabela'")"
     afirma "$tabela com RLS habilitada" "t" \
@@ -348,6 +348,21 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select has_function_privilege('casa_app','remove_crianca(uuid)','EXECUTE') and not has_table_privilege('casa_app','moradores','DELETE')")"
   afirma "as policies do casa_owner para remover só alcançam criança" "2" \
     "$(como_owner -c "select count(*) from pg_policies where policyname like 'remove_crianca_%' and qual ilike '%crianca%'")"
+  # ── 0016 (ADR-0025): confirmar o e-mail. Mesma forma da recuperação: a tabela
+  # é credencial, do casa_auth; o casa_app não a alcança. O auth marca
+  # email_verificado_em (uma coluna) e nada mais.
+  afirma "uma policy em verificacoes_email (casa_auth)" "1" \
+    "$(como_owner -c "select count(*) from pg_policies where tablename='verificacoes_email'")"
+  afirma "casa_app não alcança verificacoes_email" "f" \
+    "$(como_owner -c "select has_any_column_privilege('casa_app','verificacoes_email','SELECT') or has_any_column_privilege('casa_app','verificacoes_email','INSERT') or has_any_column_privilege('casa_app','verificacoes_email','UPDATE')")"
+  afirma "casa_auth NÃO escolhe a validade do código de confirmação" "f" \
+    "$(como_owner -c "select has_column_privilege('casa_auth','verificacoes_email','expira_em','INSERT') or has_column_privilege('casa_auth','verificacoes_email','expira_em','UPDATE')")"
+  afirma "casa_auth NÃO apaga código de confirmação" "f" \
+    "$(como_owner -c "select has_table_privilege('casa_auth','verificacoes_email','DELETE')")"
+  afirma "casa_auth marca email_verificado_em" "t" \
+    "$(como_owner -c "select has_column_privilege('casa_auth','moradores','email_verificado_em','UPDATE')")"
+  afirma "casa_app NÃO marca email_verificado_em" "f" \
+    "$(como_owner -c "select has_column_privilege('casa_app','moradores','email_verificado_em','UPDATE')")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"

@@ -6,6 +6,7 @@ import { rotaSaude } from './routes/saude.js'
 import { rotasAuth } from './routes/auth.js'
 import { rotasCasa } from './routes/casas.js'
 import { rotasSessao } from './routes/sessao.js'
+import { rotasConta } from './routes/conta.js'
 import { rotasTarefas } from './routes/tarefas.js'
 import { rotasPedidos } from './routes/pedidos.js'
 import { rotasCompras } from './routes/compras.js'
@@ -74,6 +75,7 @@ export async function criaApp({
   await app.register(rotaSaude, { prefix: '/api' })
   await app.register(rotasAuth, { prefix: '/api', ...(correio ? { correio } : {}) })
   await app.register(rotasSessao, { prefix: '/api' })
+  await app.register(rotasConta, { prefix: '/api', ...(correio ? { correio } : {}) })
   await app.register(rotasCasa, { prefix: '/api' })
   await app.register(rotasTarefas, { prefix: '/api' })
   await app.register(rotasPedidos, { prefix: '/api' })

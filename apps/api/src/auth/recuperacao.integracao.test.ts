@@ -27,12 +27,13 @@ const admin = new pg.Pool({
   max: 1,
 })
 
-/** Caixa de e-mail em memória. */
+/** Caixa de e-mail em memória. Só a recuperação conta aqui; a confirmação do cadastro fica de fora. */
 const enviados: PedidoDeEnvio[] = []
 const correio: Correio = {
   async enviaCodigoDeRecuperacao(pedido) {
     enviados.push(pedido)
   },
+  async enviaCodigoDeVerificacao() {},
 }
 
 let app: Awaited<ReturnType<typeof criaApp>>

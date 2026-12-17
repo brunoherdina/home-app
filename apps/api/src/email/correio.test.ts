@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { criaCorreioResend, criaCorreioSemTransporte, textoDoCodigo } from './correio.js'
+import {
+  criaCorreioResend,
+  criaCorreioSemTransporte,
+  textoDaVerificacao,
+  textoDoCodigo,
+} from './correio.js'
 
 const pedido = { para: 'a@b.com', codigo: '012345', minutosDeValidade: 15 }
 const log = () => ({ warn: vi.fn(), error: vi.fn() })
@@ -42,5 +47,28 @@ describe('correio', () => {
     const l = log()
     await criaCorreioSemTransporte('development').enviaCodigoDeRecuperacao(pedido, l)
     expect(JSON.stringify(l.warn.mock.calls)).toContain('012345')
+  })
+
+  it('o e-mail de confirmação leva o código, vale 24 horas e não fala em senha', () => {
+    const { assunto, texto } = textoDaVerificacao('987654', 24 * 60)
+    expect(assunto).toContain('987654')
+    expect(texto).toContain('987654')
+    expect(texto).toContain('24 horas')
+    expect(texto).not.toMatch(/senha/i)
+  })
+
+  it('Resend: a confirmação também sai pelo mesmo POST', async () => {
+    const fetch = vi.fn(async () => new Response('{"id":"x"}', { status: 200 }))
+    const correio = criaCorreioResend({ chave: 're_teste', remetente: 'Casa <c@d.com>', fetch })
+    await correio.enviaCodigoDeVerificacao({ ...pedido, minutosDeValidade: 24 * 60 }, log())
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(String(init.body)).subject).toContain('012345')
+  })
+
+  it('sem chave em PRODUÇÃO: a confirmação também não vaza o código no log', async () => {
+    const l = log()
+    await criaCorreioSemTransporte('production').enviaCodigoDeVerificacao(pedido, l)
+    expect(l.error).toHaveBeenCalledOnce()
+    expect(JSON.stringify([l.error.mock.calls, l.warn.mock.calls])).not.toContain('012345')
   })
 })

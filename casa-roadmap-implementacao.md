@@ -83,8 +83,14 @@ O iOS entra depois como acréscimo: `apple-app-site-association` + `associatedDo
 - página de fallback sem consulta ao banco, com botão `casa://`;
 - `assetlinks.json` a partir de `ANDROID_CERT_SHA256`; o arquivo da Apple já responde quando `APPLE_TEAM_ID` existir, e o `associatedDomains` já está no `app.json`;
 - PR no `vps-edge` com as três rotas; sem migration; pede APK novo. Falta o iOS: Team ID + build.
+
+**B6 verificação de e-mail (2026-12-17, ADR-0025):**
+- o cadastro manda um código de 6 números que vale 24 h; tela "Confirme seu e-mail" logo depois, com "Agora não";
+- aviso na aba Casa para adulto com e-mail não confirmado (inclusive contas de antes); criança não vê nada;
+- confirmar não tranca nada; migration 0016 (`verificacoes_email`); pede APK novo;
+- o e-mail só chega com `RESEND_API_KEY` e `EMAIL_REMETENTE` no `infra/.env` da VPS e o domínio verificado no Resend.
 | B5 | Épico 3, nesta ordem:<br>1. rodada de produto: o que são energia da casa, ofensiva, meta semanal e recompensa<br>2. quebra em stories<br>3. realtime: WebSocket + LISTEN/NOTIFY, com heartbeat abaixo dos 60 s de ociosidade do nginx<br>4. telas | DoD do Épico 3 | B2 |
-| B6 | E-mail pelo Resend: verificação + recuperar senha (ADR-0018). Recuperar senha feito em 2026-12-16 (ADR-0020); falta a verificação | antes do beta | B5 |
+| B6 | E-mail pelo Resend: verificação + recuperar senha (ADR-0018). Recuperar senha feito em 2026-12-16 (ADR-0020); verificação feita em 2026-12-17 (ADR-0025), sem trancar ninguém | antes do beta | B5 |
 | B7a | Lista de compras simples, antes do realtime (ADR-0021): uma lista por lugar, busca de 15 em 15 s | PR revisado e mergeado | C1 |
 | B7 | Épico 3b: trocar a busca de 15 s da lista de compras pelo realtime (ADR-0015, ADR-0021) | DoD do 3b | B5 + B7a |
 | C1 | Criança moradora, fatia 1 (ADR-0019): papel, cadastro, pareamento por código do adulto, pedidos e confirmação, rodízio só de adultos, telas | PR revisado e mergeado | B3 |
@@ -212,7 +218,8 @@ O iOS entra depois como acréscimo: `apple-app-site-association` + `associatedDo
   - **Verificação de e-mail → fora do Épico 1.** Planejado: o token de 24 h seria gerado no Épico 1, e
     o transporte seria log no console até existir provedor de e-mail. **Não foi assim:** o token também
     ficou fora; a rota `verify-email` espera o transporte (`apps/api/src/routes/auth.ts`). Token e
-    envio entram juntos no B6, pelo Resend (ADR-0018). Constatado em 2026-10-28.
+    envio entram juntos no B6, pelo Resend (ADR-0018). Constatado em 2026-10-28. Feito em
+    2026-12-17 com código de 6 números em vez de token (ADR-0025).
   - **Ramo "tem convite" da Fase 0 → Épico 2.** Aceitar convite exige URL pública e deep link, que são
     0b + Épico 2. O Épico 1 entrega o **ramo do criador** ponta a ponta e só o *schema* do convite.
 - **DoD:** signup → cria casa → **casa povoada pelo template**; RLS impede ver dados de outra casa
