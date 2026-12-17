@@ -12,6 +12,8 @@
  *   5. `conclusoes.morador_id` saindo num SELECT   → pontos de terceiro na resposta
  *   6. `ranking`/`placar`/`pódio` como nome         → o pódio já tem nome antes de ter tela
  *   7. lista ou item de compra com autoria          → item contado por pessoa (ADR-0021)
+ *   8. saldo em lista ou agrupado por criança       → saldo vira placar entre irmãos (ADR-0022)
+ *   9. rota de saldo além das duas portas           → uma resposta com o saldo de várias crianças
  *
  * Cada guarda carrega os próprios exemplos (`reprova` / `aceita`) e é conferida
  * contra eles ANTES de ler o repositório: guarda que não reprova o exemplo
@@ -225,6 +227,63 @@ const guardas = [
       "pgTable('itens_de_compra', {\n  compradoEm: timestamp('comprado_em'),\n})\nexport const pedidos = pgTable('pedidos', {\n  criancaId: uuid('crianca_id').references(() => moradores.id),\n})\n",
       'CREATE TABLE "itens_de_compra" (\n\t"id" uuid,\n\t"comprado_em" timestamp\n);\nCREATE TABLE "pedidos" ("decidido_por" uuid);',
       'ALTER TABLE "itens_de_compra" ADD CONSTRAINT "x_fk" FOREIGN KEY ("lista_id") REFERENCES "public"."listas_de_compra"("id");',
+    ],
+  },
+  {
+    /**
+     * ADR-0022: o saldo é de UMA criança e é lido sozinho — pela própria
+     * criança ou por um adulto ao lado de UM pedido dela. Uma lista de saldos,
+     * um `group by` por criança ou um laço que busca o saldo de cada uma é o
+     * placar entre irmãos que o Casa não tem, mesmo sem tela. Testes ficam de
+     * fora: é neles que duas crianças aparecem lado a lado de propósito.
+     */
+    nome: 'saldo nunca em lista nem agrupado por criança (ADR-0022)',
+    dirs: [API, CONTRACTS, join(MOBILE, 'src')],
+    extensoes: ['.ts', '.tsx'],
+    isento: (rel) => /\.test\.tsx?$/.test(rel),
+    padrao:
+      /\bz\.array\(\s*saldoSchema|\bsaldos(?:[A-Z_]\w*)?\b|\bgroup\s+by[^;`]{0,120}?crianca_id|\bgroupBy\s*\([^)]*criancaId|\.(?:map|forEach|flatMap)\s*\([^;]{0,200}?\b(?:buscaSaldoDaCrianca|leSaldoDaCrianca|saldoDe)\s*\(|\bPromise\.all\s*\([^;]{0,200}?\b(?:buscaSaldoDaCrianca|leSaldoDaCrianca|saldoDe)\s*\(/,
+    dica: 'o saldo é lido de uma criança por vez: a dela (/eu/saldo) ou a de UMA criança ao lado do pedido dela — nunca em lista, nunca comparado (ADR-0022, regra §2.1)',
+    reprova: [
+      'export const listaDeSaldosSchema = z.array(saldoSchema)',
+      'const saldos = await leSaldos(db)',
+      'sql`select crianca_id, count(*) from pedidos group by crianca_id`',
+      '.groupBy(pedidos.criancaId)',
+      'criancas.map((c) => buscaSaldoDaCrianca(c.id))',
+      'await Promise.all(\n  ids.map(async (id) => leSaldoDaCrianca(db, id)),\n)',
+    ],
+    aceita: [
+      'export const saldoSchema = z.strictObject({ saldo: z.number() })',
+      'queryFn: () => buscaSaldoDaCrianca(criancaId)',
+      'const saldo = await saldoDe(db, criancaId)',
+      'sql`select l.id, count(i.id) from listas_de_compra l group by l.id`',
+      'pedidos.map((p) => <SaldoDaCrianca criancaId={p.criancaId} />)',
+      'throw new SaldoInsuficienteError()',
+    ],
+  },
+  {
+    /**
+     * O saldo tem duas portas, e só duas: `/eu/saldo` (a criança, o dela) e
+     * `/casa/criancas/:id/saldo` (um adulto, de UMA criança). Qualquer outro
+     * caminho com "saldo" é uma terceira porta — e a terceira costuma ser a
+     * que devolve o de todo mundo.
+     */
+    nome: 'api: só duas rotas de saldo, cada uma de uma criança (ADR-0022)',
+    dirs: [join(API, 'routes')],
+    extensoes: ['.ts'],
+    isento: (rel) => /\.test\.ts$/.test(rel),
+    padrao:
+      /\b(?:get|post|put|patch|delete|route|all)\s*\(\s*(['"`])(?!\/eu\/saldo\1|\/casa\/criancas\/:id\/saldo\1)[^'"`]*saldo/i,
+    dica: 'o saldo sai por /eu/saldo ou por /casa/criancas/:id/saldo, uma criança por resposta — rota nova de saldo é o placar com outro nome (ADR-0022)',
+    reprova: [
+      "app.get('/casa/saldos', handler)",
+      "app.get('/casa/criancas/saldo', handler)",
+      'app.get(`/eu/saldo/historico`, handler)',
+    ],
+    aceita: [
+      "app.get('/eu/saldo', handler)",
+      "app.get('/casa/criancas/:id/saldo', handler)",
+      "app.get('/recompensas', handler)",
     ],
   },
 ]

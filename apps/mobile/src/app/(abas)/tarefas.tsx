@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pontosDaTarefa, type Pedido, type Tarefa } from '@casa/contracts'
-import { Redirect, useRouter } from 'expo-router'
+import { Redirect, useIsFocused, useRouter } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native'
 import { PrimeirosPassos } from '../../componentes/PrimeirosPassos'
 import { AtalhoDeCompras } from '../../componentes/compras/AtalhoDeCompras'
+import { CartaoDaCrianca } from '../../componentes/crianca/CartaoDaCrianca'
+import { TelaDeCelebracao, useCelebracao } from '../../componentes/crianca/Celebracao'
 import { CartaoDeSaldo } from '../../componentes/recompensas/CartaoDeSaldo'
 import { SemConexao } from '../../componentes/SemConexao'
 import { CartaoDeTarefa } from '../../componentes/tarefa/CartaoDeTarefa'
@@ -53,7 +55,23 @@ const VAZIO: Record<Filtro, string> = {
 }
 
 /** A criança não cria tarefa, então o vazio dela não fala do "+". */
-const VAZIO_DA_CRIANCA = 'Nenhuma tarefa por aqui ainda. Um adulto da casa cria as tarefas.'
+const VAZIO_DA_CRIANCA = 'Nada para você fazer agora. Um adulto da casa cria as tarefas.'
+
+/**
+ * A lista da criança (C3): só o que ela pode pedir, que é a Aberta e o que
+ * está com ela. O resto o banco recusaria, e um cartão sem botão só faria
+ * ela perguntar por quê. Sem filtro: a lista já é curta.
+ */
+function tarefasDaCrianca(tarefas: readonly Tarefa[], euId: string): Tarefa[] {
+  return tarefas.filter((tarefa) => tarefa.modo === 'aberta' || tarefa.responsavelId === euId)
+}
+
+/**
+ * Com a aba aberta no aparelho da criança, os pedidos e os pontos são lidos de
+ * novo de tempos em tempos: é assim que "Esperando um adulto" vira festa sem
+ * ela precisar puxar a tela.
+ */
+const MS_ENTRE_BUSCAS_DA_CRIANCA = 15_000
 
 /**
  * O pedido que a criança fez HOJE para esta tarefa e ainda espera um adulto.
@@ -122,15 +140,21 @@ function PilulaDoTopo({
 export default function Tarefas() {
   const router = useRouter()
   const cache = useQueryClient()
+  const focada = useIsFocused()
   const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
+  const euDaCasa = casaQuery.data?.moradores.find((morador) => morador.id === casaQuery.data?.euId)
+  const criancaId = euDaCasa?.papel === 'crianca' ? euDaCasa.id : null
+  const intervalo = criancaId && focada ? MS_ENTRE_BUSCAS_DA_CRIANCA : false
   const tarefasQuery = useQuery({ queryKey: chaveDasTarefas, queryFn: buscaTarefas })
-  const pontosQuery = useQuery({ queryKey: chaveDosPontos, queryFn: buscaPontos })
+  const pontosQuery = useQuery({ queryKey: chaveDosPontos, queryFn: buscaPontos, refetchInterval: intervalo })
   // O adulto vê os pendentes de todas as crianças ("Para confirmar"); a
   // criança vê só os dela ("Esperando um adulto"). Quem recorta é o banco.
   const pedidosQuery = useQuery({
     queryKey: [...chaveDosPedidos, 'pendente'],
     queryFn: () => buscaPedidos('pendente'),
+    refetchInterval: intervalo,
   })
+  const celebracao = useCelebracao(criancaId, pontosQuery.data?.suaParte)
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const [recado, setRecado] = useState<string | null>(null)
   // O giro do "puxar para atualizar" é do GESTO, não de qualquer refetch: as
@@ -148,7 +172,7 @@ export default function Tarefas() {
     mutationFn: (tarefa: Tarefa) => concluiTarefa(tarefa.id),
     onSuccess: async (resultado, tarefa) => {
       if (resultado.tipo === 'pedido') {
-        setRecado(`${tarefa.titulo}: pronto! Agora é só esperar um adulto confirmar.`)
+        setRecado('Pronto! Agora um adulto confirma.')
       } else {
         // O número vem da RESPOSTA, não do cálculo local: é o que foi gravado.
         const { pontos } = resultado.conclusao
@@ -170,14 +194,10 @@ export default function Tarefas() {
    */
   function confirmaConclusao(tarefa: Tarefa, souCrianca: boolean) {
     if (souCrianca) {
-      Alert.alert(
-        `Você fez "${tarefa.titulo}"?`,
-        `Um adulto da casa vai confirmar. Depois disso, vale ${pontosPorExtenso(pontosDaTarefa(tarefa))} para você.`,
-        [
-          { text: 'Ainda não', style: 'cancel' },
-          { text: 'Fiz', onPress: () => conclusao.mutate(tarefa) },
-        ],
-      )
+      Alert.alert(`Fez "${tarefa.titulo}"?`, 'Um adulto vai confirmar.', [
+        { text: 'Ainda não', style: 'cancel' },
+        { text: 'Fiz', onPress: () => conclusao.mutate(tarefa) },
+      ])
       return
     }
     Alert.alert(
@@ -216,12 +236,12 @@ export default function Tarefas() {
 
   const { euId } = casaQuery.data
   const pontos = pontosQuery.data
-  const lista = filtra(tarefasQuery.data, filtro, euId)
   const souCrianca = moradores.get(euId)?.papel === 'crianca'
+  const lista = souCrianca ? tarefasDaCrianca(tarefasQuery.data, euId) : filtra(tarefasQuery.data, filtro, euId)
   const pendentes = pedidosQuery.data ?? []
   const tarefasPorId = new Map(tarefasQuery.data.map((tarefa) => [tarefa.id, tarefa]))
 
-  const vazio = souCrianca && filtro === 'todas' ? VAZIO_DA_CRIANCA : VAZIO[filtro]
+  const vazio = souCrianca ? VAZIO_DA_CRIANCA : VAZIO[filtro]
 
   return (
     <View style={estilos.raiz}>
@@ -266,7 +286,9 @@ export default function Tarefas() {
         }
         renderSectionHeader={() => (
           <View style={estilos.filtro}>
-            <Segmentos rotulo="Mostrar" opcoes={FILTROS} valor={filtro} aoEscolher={setFiltro} />
+            {souCrianca ? null : (
+              <Segmentos rotulo="Mostrar" opcoes={FILTROS} valor={filtro} aoEscolher={setFiltro} />
+            )}
             {recado ? (
               <View style={estilos.recado} accessibilityLiveRegion="polite">
                 <Icone nome="checkmark-circle" tamanho={18} cor="lime" />
@@ -280,27 +302,30 @@ export default function Tarefas() {
         }
         renderItem={({ item }) => (
           <View style={estilos.item}>
-            <CartaoDeTarefa
-              tarefa={item}
-              moradores={moradores}
-              euId={euId}
-              aoAbrir={souCrianca ? undefined : () => router.push(`/tarefa/${item.id}`)}
-              aoConcluir={
-                // A criança pede Aberta e o Fixo dela; o resto o banco recusaria.
-                souCrianca && item.modo !== 'aberta' && item.responsavelId !== euId
-                  ? undefined
-                  : () => confirmaConclusao(item, souCrianca)
-              }
-              concluindo={conclusao.isPending && conclusao.variables?.id === item.id}
-              rotuloDoConcluir={souCrianca ? 'Fiz' : 'Concluir'}
-              esperandoAdulto={souCrianca && pedidoDeHoje(pendentes, item.id) !== undefined}
-            />
+            {souCrianca ? (
+              <CartaoDaCrianca
+                tarefa={item}
+                aoFazer={() => confirmaConclusao(item, true)}
+                fazendo={conclusao.isPending && conclusao.variables?.id === item.id}
+                esperandoAdulto={pedidoDeHoje(pendentes, item.id) !== undefined}
+              />
+            ) : (
+              <CartaoDeTarefa
+                tarefa={item}
+                moradores={moradores}
+                euId={euId}
+                aoAbrir={() => router.push(`/tarefa/${item.id}`)}
+                aoConcluir={() => confirmaConclusao(item, false)}
+                concluindo={conclusao.isPending && conclusao.variables?.id === item.id}
+              />
+            )}
           </View>
         )}
       />
       {souCrianca ? null : (
         <BotaoFlutuante rotulo="Nova tarefa" aoTocar={() => router.push('/tarefa/nova')} />
       )}
+      <TelaDeCelebracao celebracao={celebracao.atual} aoFechar={celebracao.proxima} />
     </View>
   )
 }

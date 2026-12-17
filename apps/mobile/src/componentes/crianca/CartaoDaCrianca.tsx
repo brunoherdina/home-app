@@ -1,0 +1,74 @@
+import { pontosDaTarefa, type Tarefa } from '@casa/contracts'
+import { StyleSheet, Text, View } from 'react-native'
+import { Botao } from '../../design-system/componentes/Botao'
+import { Cartao } from '../../design-system/componentes/Cartao'
+import { Icone } from '../../design-system/componentes/Icone'
+import { PilulaDePontos } from '../../design-system/componentes/PilulaDePontos'
+import { cores, espacos, pesos, raios, textos } from '../../design-system/tokens'
+import { iconeDaTarefa } from './icones'
+
+type Props = {
+  tarefa: Tarefa
+  aoFazer: () => void
+  fazendo: boolean
+  /** Ela já avisou hoje e o pedido espera um adulto. */
+  esperandoAdulto: boolean
+}
+
+/**
+ * A tarefa na tela da criança (C3): figura grande, o nome, quanto vale e um
+ * botão "Fiz" do tamanho do polegar. Fica de fora o que é para adulto ler:
+ * modo, peso e de quem é a vez. Ela só vê as tarefas que pode fazer, então o
+ * cartão não precisa explicar por que um botão sumiu.
+ */
+export function CartaoDaCrianca({ tarefa, aoFazer, fazendo, esperandoAdulto }: Props) {
+  return (
+    <Cartao destaque={esperandoAdulto ? undefined : 'moss'} style={estilos.cartao}>
+      <View style={estilos.linha}>
+        <View style={[estilos.figura, esperandoAdulto && estilos.figuraEsperando]}>
+          <Icone nome={iconeDaTarefa(tarefa.titulo)} tamanho={36} cor={esperandoAdulto ? 'cinza' : 'moss'} />
+        </View>
+        <View style={estilos.textos}>
+          <Text style={estilos.titulo} numberOfLines={2}>
+            {tarefa.titulo}
+          </Text>
+          <PilulaDePontos pontos={pontosDaTarefa(tarefa)} />
+        </View>
+      </View>
+      {esperandoAdulto ? (
+        <View style={estilos.esperando} accessible accessibilityLabel="Esperando um adulto confirmar">
+          <Icone nome="hourglass-outline" tamanho={22} cor="cinza" />
+          <Text style={estilos.esperandoTexto}>Esperando um adulto</Text>
+        </View>
+      ) : (
+        <Botao titulo="Fiz" icone="checkmark-circle" aoTocar={aoFazer} ocupado={fazendo} />
+      )}
+    </Cartao>
+  )
+}
+
+const estilos = StyleSheet.create({
+  cartao: { gap: espacos.md },
+  linha: { flexDirection: 'row', alignItems: 'center', gap: espacos.md },
+  figura: {
+    width: 64,
+    height: 64,
+    borderRadius: raios.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: cores.mossClaro,
+  },
+  figuraEsperando: { backgroundColor: cores.linha },
+  textos: { flex: 1, gap: espacos.xs, alignItems: 'flex-start' },
+  titulo: { ...textos.subtitulo, color: cores.tinta },
+  esperando: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: espacos.sm,
+    minHeight: 52,
+    borderRadius: raios.md,
+    backgroundColor: cores.papel,
+  },
+  esperandoTexto: { ...textos.corpo, ...pesos.medio, color: cores.cinza },
+})
