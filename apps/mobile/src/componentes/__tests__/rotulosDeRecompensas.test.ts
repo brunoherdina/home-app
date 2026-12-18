@@ -1,6 +1,6 @@
 import type { Pedido } from '@casa/contracts'
 import { describe, expect, it } from 'vitest'
-import { leCusto, livreParaTrocar, minutosPorExtenso } from '../recompensas/rotulos'
+import { leCusto, leTempo, livreParaTrocar, minutosPorExtenso, nomeDaRecompensa, opcoesDeTempo } from '../recompensas/rotulos'
 
 const base = {
   criancaId: '00000000-0000-4000-8000-000000000001',
@@ -35,5 +35,25 @@ describe('recompensas', () => {
     expect(leCusto('1.5')).toBeNull()
     expect(leCusto('-3')).toBeNull()
     expect(leCusto('')).toBeNull()
+  })
+})
+
+describe('recompensa com tempo ou sem (ADR-0029)', () => {
+  it('o nome leva o tempo só quando tem', () => {
+    expect(nomeDaRecompensa('TV', 60)).toBe('1 h de TV')
+    expect(nomeDaRecompensa('Andar de bicicleta', null)).toBe('Andar de bicicleta')
+  })
+
+  it('"Sem tempo" é o primeiro chip e vira null', () => {
+    const opcoes = opcoesDeTempo(30)
+    expect(opcoes[0]).toEqual({ valor: 'sem', rotulo: 'Sem tempo' })
+    expect(leTempo('sem')).toBeNull()
+    expect(leTempo('90')).toBe(90)
+  })
+
+  it('um tempo fora da lista entra nela, em ordem, para a edição não trocá-lo', () => {
+    const valores = opcoesDeTempo(20).map((opcao) => opcao.valor)
+    expect(valores).toEqual(['sem', '15', '20', '30', '45', '60', '90', '120'])
+    expect(opcoesDeTempo(null).map((opcao) => opcao.valor)).toHaveLength(7)
   })
 })

@@ -8,8 +8,39 @@ export function minutosPorExtenso(minutos: number): string {
   return resto === 0 ? `${horas} h` : `${horas} h ${resto} min`
 }
 
+/**
+ * Como a recompensa aparece em todo lugar: "1 h de TV" quando tem tempo, só
+ * "Andar de bicicleta" quando é só a permissão (ADR-0029).
+ */
+export function nomeDaRecompensa(titulo: string, minutos: number | null): string {
+  return minutos === null ? titulo : `${minutosPorExtenso(minutos)} de ${titulo}`
+}
+
 /** As escolhas de tempo do formulário. 5 a 240 é o que o servidor aceita. */
 export const OPCOES_DE_MINUTOS = [15, 30, 45, 60, 90, 120] as const
+
+/** O chip de "sem tempo": a recompensa é só a permissão. */
+export const SEM_TEMPO = 'sem'
+
+/**
+ * Os chips de tempo do formulário: "Sem tempo" e as opções de sempre. Um tempo
+ * que não está na lista (salvo por outra versão do app) entra no lugar dele,
+ * para a edição não trocar o valor sem a pessoa ver.
+ */
+export function opcoesDeTempo(atual: number | null): { valor: string; rotulo: string }[] {
+  const minutos: number[] = [...OPCOES_DE_MINUTOS]
+  if (atual !== null && !minutos.includes(atual)) minutos.push(atual)
+  minutos.sort((a, b) => a - b)
+  return [
+    { valor: SEM_TEMPO, rotulo: 'Sem tempo' },
+    ...minutos.map((valor) => ({ valor: String(valor), rotulo: minutosPorExtenso(valor) })),
+  ]
+}
+
+/** Lê o chip escolhido: `null` é sem tempo. */
+export function leTempo(valor: string): number | null {
+  return valor === SEM_TEMPO ? null : Number(valor)
+}
 
 export function soTrocas(pedidos: readonly Pedido[]): PedidoDeTroca[] {
   return pedidos.filter((pedido): pedido is PedidoDeTroca => pedido.tipo === 'trocar_recompensa')

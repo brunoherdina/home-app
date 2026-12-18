@@ -10,7 +10,7 @@ import { aprovaPedido, recusaPedido } from '../../lib/api/pedidos'
 import { depoisDeMudarTarefas } from '../../lib/api/tarefas'
 import { mensagemDoErro } from '../../lib/erros'
 import { buscaSaldoDaCrianca, chaveDoSaldo } from '../../lib/api/recompensas'
-import { minutosPorExtenso } from '../recompensas/rotulos'
+import { nomeDaRecompensa } from '../recompensas/rotulos'
 import { pontosPorExtenso } from './rotulos'
 
 type Props = {
@@ -69,7 +69,7 @@ export function ParaConfirmar({ pedidos, tarefas, moradores }: Props) {
         let titulo: string
         let frase: ReactNode
         if (pedido.tipo === 'trocar_recompensa') {
-          titulo = `${minutosPorExtenso(pedido.minutos)} de ${pedido.titulo}`
+          titulo = nomeDaRecompensa(pedido.titulo, pedido.minutos)
           frase = (
             <>
               {quem} quer trocar {pontosPorExtenso(pedido.custo)} por{' '}

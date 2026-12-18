@@ -1272,6 +1272,37 @@ mais marca, e ela volta no dia seguinte.
 O teste antigo "a mesma tarefa concluída duas vezes são duas conclusões" muda de sentido: no mesmo dia
 é uma só; em dias diferentes continuam sendo duas.
 
+## ADR-0029 — Recompensa com tempo opcional, e remover sem apagar
+
+**Data:** 2026-12-18 · **Status:** ✅ Aceito · **Mexe no ADR-0022**
+
+### Contexto
+
+O Bruno pediu para editar e remover recompensas, e para o tempo ser opcional: "1 hora de TV" custa 2
+estrelas e tem tempo; "andar de bicicleta" não tem tempo, é só a permissão, porque vão sair juntos.
+Editar já existia na API desde o ADR-0022, sem tela. Remover não existia: o pedido de troca aponta para
+a recompensa e é o histórico do saldo.
+
+### Decisão
+
+- **`recompensas.minutos` pode ser nulo**: recompensa sem tempo. O pedido de troca copia o nulo, e o app
+  mostra só o nome ("Andar de bicicleta") em vez de "30 min de ...". A policy de pedir troca passou de
+  `IN (...)` para `EXISTS` com `IS NOT DISTINCT FROM`, porque com nulo o `IN` nunca bate.
+- **Remover não apaga a linha.** `DELETE /api/recompensas/:id` marca `removida_em` e desativa. A
+  removida some das duas listas, não se edita nem volta (a policy de UPDATE não a enxerga) e é sempre
+  inativa (CHECK). O casa_app continua sem DELETE em `recompensas`.
+- **Troca já feita fica como está.** A liberada continua no histórico e no saldo. A pendente continua em
+  "Para confirmar", com o preço do pedido, para um adulto liberar ou recusar. Remover não decide pela
+  criança em silêncio.
+- **Editar não muda troca já pedida**: custo e minutos são foto do pedido, como no ADR-0022. Só o
+  título acompanha, porque o pedido lê o atual.
+
+### Consequência
+
+O APK anterior valida `minutos` como número. Enquanto houver recompensa sem tempo na casa, a lista de
+recompensas (e a de pedidos, se houver troca dela) falha nesse APK. Recompensa removida não aparece
+para ninguém, então remover não quebra o APK anterior.
+
 ## Decisões ainda em aberto
 
 ### Técnicas

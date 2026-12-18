@@ -134,6 +134,13 @@
       "when": 1797586040787,
       "tag": "0018_verificacao_email",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797628740378,
+      "tag": "0019_recompensa_sem_tempo_e_remover",
+      "breakpoints": true
     }
   ]
 }
