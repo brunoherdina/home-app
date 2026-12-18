@@ -100,7 +100,7 @@ async function casaComCrianca() {
 }
 
 function tarefa(campos: Partial<CriarTarefa>): CriarTarefa {
-  return { titulo: 'Arrumar a cama', peso: 1, modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null, ...campos }
+  return { titulo: 'Arrumar a cama', peso: 1, modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null, obrigatoria: false, diasDaSemana: null, inicio: null, fim: null, ...campos }
 }
 
 /** Crianças primeiro (não têm e-mail para o filtro), depois casas e adultos. */
@@ -213,7 +213,7 @@ describe('recompensas da casa', () => {
   })
 })
 
-describe('tempo opcional (ADR-0029)', () => {
+describe('tempo opcional (ADR-0030)', () => {
   it('recompensa sem tempo: a criança vê, pede e um adulto libera; o pedido vai sem minutos', async () => {
     const base = await casaComCrianca()
     const cama = await comoApp(base.ana, (db) => criaTarefa(db, tarefa({})))
@@ -255,7 +255,7 @@ describe('tempo opcional (ADR-0029)', () => {
   })
 })
 
-describe('remover recompensa (ADR-0029)', () => {
+describe('remover recompensa (ADR-0030)', () => {
   it('some das duas listas; a criança não pede mais, nem por fora do serviço; a troca liberada fica', async () => {
     const { ana, lia, tv } = await casaComSaldo([5, 5, 5], 4)
     const liberada = await comoApp(lia, (db) => pedeTroca(db, tv.id))

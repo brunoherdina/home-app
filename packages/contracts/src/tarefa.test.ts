@@ -20,6 +20,10 @@ describe('criar tarefa', () => {
       bonusDetestada: false,
       recorrencia: 'recorrente',
       prazo: null,
+      obrigatoria: false,
+      diasDaSemana: null,
+      inicio: null,
+      fim: null,
     })
   })
 
@@ -69,6 +73,62 @@ describe('criar tarefa', () => {
   })
 })
 
+describe('tarefa obrigatória (ADR-0030)', () => {
+  const obrigatoria = {
+    titulo: 'Arrumar a mochila',
+    modo: 'fixo',
+    responsavelId: RESPONSAVEL,
+    obrigatoria: true,
+    diasDaSemana: [1, 2, 3, 4, 5],
+  } as const
+  const passa = (campos: object) => criarTarefaSchema.safeParse({ ...obrigatoria, ...campos }).success
+
+  it('Fixa, que repete, com alguém, e dias da semana: é uma obrigatória', () => {
+    expect(passa({})).toBe(true)
+    expect(passa({ inicio: '2027-02-01', fim: '2027-06-30' })).toBe(true)
+    expect(passa({ inicio: '2027-02-01', fim: '2027-02-01' })).toBe(true)
+  })
+
+  it('só em Fixa recorrente, e com responsável', () => {
+    expect(passa({ modo: 'aberta', responsavelId: null })).toBe(false)
+    expect(passa({ modo: 'rodizio' })).toBe(false)
+    expect(passa({ recorrencia: 'unica' })).toBe(false)
+    expect(passa({ responsavelId: null })).toBe(false)
+  })
+
+  it('pelo menos um dia, de 0 a 6, sem repetir', () => {
+    expect(passa({ diasDaSemana: null })).toBe(false)
+    expect(passa({ diasDaSemana: [] })).toBe(false)
+    expect(passa({ diasDaSemana: [7] })).toBe(false)
+    expect(passa({ diasDaSemana: [1, 1] })).toBe(false)
+  })
+
+  it('o fim não vem antes do começo, e as datas são só dia', () => {
+    expect(passa({ inicio: '2027-02-01', fim: '2027-01-31' })).toBe(false)
+    expect(passa({ inicio: '2027-02-01T10:00:00Z' })).toBe(false)
+  })
+
+  it('dias e período só existem na obrigatória', () => {
+    expect(passa({ obrigatoria: false })).toBe(false)
+    expect(passa({ obrigatoria: false, diasDaSemana: null, inicio: '2027-02-01' })).toBe(false)
+    expect(passa({ obrigatoria: false, diasDaSemana: null })).toBe(true)
+  })
+
+  it('tarefa lida de servidor antigo, sem os campos, é comum e vale hoje', () => {
+    const lida = tarefaSchema.parse({
+      id: RESPONSAVEL,
+      titulo: 'Louça',
+      peso: 2,
+      modo: 'aberta',
+      responsavelId: null,
+      bonusDetestada: false,
+      recorrencia: 'recorrente',
+      prazo: null,
+    })
+    expect(lida).toMatchObject({ obrigatoria: false, diasDaSemana: null, inicio: null, fim: null, valeHoje: true })
+  })
+})
+
 describe('pontos', () => {
   it('uma estrela, um ponto, de 1 a 5 — e só degraus inteiros (ADR-0027)', () => {
     for (const peso of [1, 2, 3, 4, 5]) {
@@ -91,7 +151,23 @@ describe('tarefa lida', () => {
   it('não carrega contador, histórico nem pontos — isso seria breakdown por pessoa (ADR-0010)', () => {
     const chaves = Object.keys(tarefaSchema.shape)
     // `hoje` diz se a tarefa já foi feita hoje, nunca por quem (ADR-0028).
-    expect(chaves).toEqual(['id', 'titulo', 'peso', 'modo', 'responsavelId', 'bonusDetestada', 'recorrencia', 'prazo', 'hoje'])
+    // `obrigatoria` e os dias dizem o combinado da tarefa, não o que alguém fez (ADR-0030).
+    expect(chaves).toEqual([
+      'id',
+      'titulo',
+      'peso',
+      'modo',
+      'responsavelId',
+      'bonusDetestada',
+      'recorrencia',
+      'prazo',
+      'hoje',
+      'obrigatoria',
+      'diasDaSemana',
+      'inicio',
+      'fim',
+      'valeHoje',
+    ])
     expect(chaves.filter((chave) => /pont|conclu|contador|vezes|ultim/i.test(chave))).toEqual([])
   })
 })

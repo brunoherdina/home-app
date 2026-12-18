@@ -1303,6 +1303,51 @@ O APK anterior valida `minutos` como número. Enquanto houver recompensa sem tem
 recompensas (e a de pedidos, se houver troca dela) falha nesse APK. Recompensa removida não aparece
 para ninguém, então remover não quebra o APK anterior.
 
+## ADR-0030 — Tarefa obrigatória da criança, com dias da semana e período
+
+**Data:** 2026-12-18 · **Status:** ✅ Aceito (fatia 1 de 3) · Plano: Claude Doc "Casa: pontos que vencem, limite por dia e tarefas obrigatórias"
+
+### Contexto
+
+O Bruno pediu em 2026-12-18 três regras para a criança: tarefas obrigatórias do dia e opcionais para
+ganhar mais pontos, um limite de pontos que ela gasta por dia e pontos que deixam de valer. Escolheu:
+ajustes por criança, configurados pelo adulto; sem as obrigatórias do dia feitas, as trocas daquele
+dia travam; a obrigatória tem dias da semana e datas de começo e fim; e o saldo zera num dia fixo do
+mês ou da semana. Esta é a fatia 1: só a obrigatória.
+
+### Decisão
+
+- **Obrigatória é uma marca na tarefa Fixa e recorrente de uma criança** (`tarefas.obrigatoria`). Fora
+  disso, a tarefa é opcional: Abertas e Fixas sem a marca são o "mais pontos".
+- **Ela vale nos dias da semana escolhidos** (`dias_da_semana`, 0 = domingo a 6 = sábado, pelo menos
+  um) **e, se houver, entre `inicio` e `fim`** (datas do relógio da casa, as duas opcionais, contando o
+  primeiro e o último dia).
+- **`valeHoje` é lido, não gravado**, no relógio da casa, como `hoje` (ADR-0028). Fora dos dias ou do
+  período a tarefa some da lista da criança; o adulto continua vendo, marcada "hoje não é dia".
+- **A obrigatória continua dando as estrelas dela.** Não há ponto a mais nem a menos por ser obrigatória.
+- **É de criança, e o banco é a lei** (ADR-0002): as policies de INSERT e UPDATE de `tarefas` recusam
+  obrigatória com responsável adulto; o serviço só repete a pergunta para responder
+  `OBRIGATORIA_SO_DE_CRIANCA`. A forma (Fixa recorrente, dias de 0 a 6, dias e período só na
+  obrigatória, fim depois do começo) são os CHECKs `obrigatoria_*` (0020), repetidos no contrato.
+- **O CHECK não exige responsável:** a FK é `set null`, e remover a criança (ADR-0023) não pode falhar
+  por ela ter obrigatória. O contrato exige alguém ao gravar.
+- **Na aba da criança**, a lista se divide em "Obrigatórias de hoje · 1 de 3" e "Para ganhar mais".
+  Só conta como feita a obrigatória confirmada por um adulto.
+
+### Alternativas descartadas
+
+- **Toda Fixa da criança obrigatória, sem marca:** não deixaria ter uma Fixa opcional.
+- **Lista do dia montada pelo adulto a cada manhã:** trabalho todo dia.
+- **Perder pontos sem a obrigatória:** pontos viram castigo, e o saldo nunca fica negativo (ADR-0022).
+
+### Consequências
+
+- O app antigo não conhece os campos novos: editar uma obrigatória com ele a transforma em tarefa
+  comum. O APK novo precisa ser instalado junto.
+- **Fatia 2:** ajustes por criança, limite de pontos por dia e trava das trocas sem as obrigatórias do
+  dia, na conferência da troca (`saldo_cobre_a_troca`).
+- **Fatia 3:** o saldo zera num dia fixo do mês ou da semana, escolhido pelo adulto.
+
 ## Decisões ainda em aberto
 
 ### Técnicas
