@@ -1,18 +1,22 @@
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import type { MoradorPublico } from '@casa/contracts'
-import { Redirect, useRouter } from 'expo-router'
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Redirect, useNavigation, useRouter } from 'expo-router'
+import { useLayoutEffect, useState } from 'react'
+import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { AvisoDeEmail } from '../../componentes/AvisoDeEmail'
-import { Convite } from '../../componentes/Convite'
-import { Criancas } from '../../componentes/Criancas'
+import { CriancaNaCasa } from '../../componentes/Criancas'
 import { MinhasTrocas } from '../../componentes/recompensas/MinhasTrocas'
 import { Recompensas } from '../../componentes/recompensas/Recompensas'
 import { SemConexao } from '../../componentes/SemConexao'
+import { Avatar } from '../../design-system/componentes/Avatar'
 import { Botao } from '../../design-system/componentes/Botao'
-import { cores, espacos, raios, textos, type Cor, sombras } from '../../design-system/tokens'
+import { Cartao } from '../../design-system/componentes/Cartao'
+import { cores, espacos, textos } from '../../design-system/tokens'
 import { sai } from '../../lib/api/auth'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
+import { chaveDasRecompensas, chaveDoSaldo } from '../../lib/api/chaves'
+import { chaveDosPedidos } from '../../lib/api/pedidos'
 
 /**
  * A aba Casa — quem mora aqui, convidar e sair. Para o adulto, também as
@@ -28,11 +32,26 @@ import { ErroDaApi } from '../../lib/api/cliente'
  * morador tem contador nem pontos ao lado, e a lista não é ordenada por nada
  * que se pareça com desempenho (manifesto §2 — sem pódio, sem ranking). A
  * ordem vem do servidor, que a devolve por data de entrada.
+ *
+ * Desenho (revisão de dez/2026): o nome da casa vai no cabeçalho, uma lista só
+ * de quem mora aqui (cada criança no próprio cartão, com o que o adulto faz por
+ * ela), e cada formulário abre a própria tela (`app/casa/`), onde o teclado é
+ * resolvido pela `Tela`. Antes os formulários cresciam no meio da rolagem e o
+ * teclado cobria o campo.
  */
 export default function Casa() {
   const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
   const cache = useQueryClient()
   const router = useRouter()
+  const navegacao = useNavigation()
+  const [puxando, setPuxando] = useState(false)
+
+  // O nome da casa no cabeçalho da aba, e não repetido num título dentro da
+  // página logo abaixo do cabeçalho "Casa".
+  const nomeDaCasa = casaQuery.data?.casa.nome
+  useLayoutEffect(() => {
+    if (nomeDaCasa) navegacao.setOptions({ headerTitle: nomeDaCasa })
+  }, [navegacao, nomeDaCasa])
 
   /**
    * `cache.clear()` não é higiene, é correção: sem ele a casa e os moradores de
@@ -61,6 +80,16 @@ export default function Casa() {
     ])
   }
 
+  function atualiza() {
+    setPuxando(true)
+    void Promise.all([
+      cache.invalidateQueries({ queryKey: chaveDaCasa }),
+      cache.invalidateQueries({ queryKey: chaveDasRecompensas }),
+      cache.invalidateQueries({ queryKey: chaveDoSaldo }),
+      cache.invalidateQueries({ queryKey: chaveDosPedidos }),
+    ]).finally(() => setPuxando(false))
+  }
+
   if (casaQuery.isPending) {
     return (
       <View style={estilos.centro}>
@@ -82,79 +111,138 @@ export default function Casa() {
   // ramo do criador em vez de desenhar uma casa vazia que não existe.
   if (!casaQuery.data) return <Redirect href="/nova-casa" />
 
-  const { casa, euId, moradores } = casaQuery.data
+  const { euId, moradores } = casaQuery.data
   // O papel só decide o que a tela OFERECE. Quem barra a criança de convidar
   // ou cadastrar é o banco (ADR-0019); aqui é para ela não ver botão que daria
   // erro.
   const souAdulto = moradores.find((morador) => morador.id === euId)?.papel !== 'crianca'
+  const adultos = moradores.filter((morador) => morador.papel !== 'crianca')
   const criancas = moradores.filter((morador) => morador.papel === 'crianca')
+  // Para o adulto, cada criança ganha o próprio cartão (com ações); na lista
+  // ficam só os adultos. Para a criança, todo mundo na lista, sem ação.
+  const naLista = souAdulto ? adultos : moradores
+
+  const quemMora = (
+    <View style={estilos.secao}>
+      <Text style={estilos.rotulo}>Quem mora aqui</Text>
+      <Cartao style={estilos.lista}>
+        {naLista.map((morador, indice) => (
+          <LinhaDeMorador
+            key={morador.id}
+            morador={morador}
+            ehVoce={morador.id === euId}
+            primeira={indice === 0}
+          />
+        ))}
+      </Cartao>
+      {souAdulto ? (
+        <>
+          {criancas.map((crianca) => (
+            <CriancaNaCasa key={crianca.id} crianca={crianca} />
+          ))}
+          {criancas.length === 0 ? (
+            <Text style={estilos.nota}>
+              Criança mora na casa, tem tarefas e ganha pontos. O que ela marca como feito espera um
+              adulto confirmar.
+            </Text>
+          ) : null}
+          <View style={estilos.adicionar}>
+            <View style={estilos.metade}>
+              <Botao
+                titulo="Convidar adulto"
+                variante="suave"
+                compacto
+                icone="person-add-outline"
+                aoTocar={() => router.push('/casa/convidar')}
+              />
+            </View>
+            <View style={estilos.metade}>
+              <Botao
+                titulo="Adicionar criança"
+                variante="suave"
+                compacto
+                icone="happy-outline"
+                aoTocar={() => router.push('/casa/nova-crianca')}
+              />
+            </View>
+          </View>
+        </>
+      ) : null}
+    </View>
+  )
 
   return (
-    <ScrollView contentContainerStyle={estilos.conteudo}>
-      <Text style={estilos.titulo}>{casa.nome}</Text>
-
-      <View style={estilos.secao}>
-        <Text style={estilos.rotulo}>Quem mora aqui</Text>
-        <View style={estilos.moradores}>
-          {moradores.map((morador) => (
-            <ChipDeMorador key={morador.id} morador={morador} ehVoce={morador.id === euId} />
-          ))}
-        </View>
-      </View>
-
+    <ScrollView
+      contentContainerStyle={estilos.conteudo}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={
+        <RefreshControl
+          refreshing={puxando}
+          onRefresh={atualiza}
+          colors={[cores.moss]}
+          tintColor={cores.moss}
+        />
+      }
+    >
       {souAdulto ? (
         <>
           {/* Só o adulto tem e-mail; o aviso some quando confirma (ADR-0025). */}
           <AvisoDeEmail />
-
-          <View style={estilos.secao}>
-            <Text style={estilos.rotulo}>Crianças</Text>
-            <Criancas criancas={criancas} />
-          </View>
-
+          {quemMora}
           <View style={estilos.secao}>
             <Text style={estilos.rotulo}>Recompensas</Text>
             <Recompensas />
           </View>
-
-          <View style={estilos.secao}>
-            <Text style={estilos.rotulo}>Convidar</Text>
-            <Convite />
-          </View>
         </>
       ) : (
-        <View style={estilos.secao}>
-          <Text style={estilos.rotulo}>Trocar pontos</Text>
-          <MinhasTrocas />
-        </View>
+        <>
+          {/* Para a criança, a troca vem primeiro: é o que ela abre esta aba
+              para fazer (a aba se chama Trocas no aparelho dela). */}
+          <View style={estilos.secao}>
+            <Text style={estilos.rotulo}>Trocar pontos</Text>
+            <MinhasTrocas />
+          </View>
+          {quemMora}
+        </>
       )}
 
       {/* Variante `texto` e no fim da rolagem de propósito: sair é a ação mais
           rara desta tela e a única que custa digitar a senha de volta. */}
-      <Botao
-        titulo="Sair da conta"
-        variante="texto"
-        aoTocar={() => confirmaSaida(souAdulto)}
-        ocupado={saida.isPending}
-      />
+      <View style={estilos.fim}>
+        <Botao
+          titulo="Sair da conta"
+          variante="texto"
+          icone="log-out-outline"
+          aoTocar={() => confirmaSaida(souAdulto)}
+          ocupado={saida.isPending}
+        />
+      </View>
     </ScrollView>
   )
 }
 
 /**
  * Apelido e cor, e nada além disso — é o `moradorPublicoSchema` desenhado.
- *
- * A cor chega como NOME de token (contracts/morador.ts). Um token
- * desconhecido — cor gravada antes de a paleta encolher, por exemplo — cai no
- * cinza em vez de derrubar a tela: leitura não deve morrer por dado legado.
+ * Sem pontos nem contador ao lado da pessoa (manifesto §2, ADR-0010).
  */
-function ChipDeMorador({ morador, ehVoce }: { morador: MoradorPublico; ehVoce: boolean }) {
-  const cor = cores[morador.cor as Cor] ?? cores.cinza
+function LinhaDeMorador({
+  morador,
+  ehVoce,
+  primeira,
+}: {
+  morador: MoradorPublico
+  ehVoce: boolean
+  primeira: boolean
+}) {
   return (
-    <View style={estilos.morador}>
-      <View style={[estilos.bolinha, { backgroundColor: cor }]} />
-      <Text style={estilos.apelido}>{ehVoce ? `${morador.apelido} (você)` : morador.apelido}</Text>
-      {morador.papel === 'crianca' ? <Text style={estilos.selo}>criança</Text> : null}
+    <View style={[estilos.morador, !primeira && estilos.divisoria]}>
+      <Avatar apelido={morador.apelido} cor={morador.cor} />
+      <View style={estilos.quem}>
+        <Text style={estilos.apelido} numberOfLines={1}>
+          {ehVoce ? `${morador.apelido} (você)` : morador.apelido}
+        </Text>
+        <Text style={estilos.papel}>{morador.papel === 'crianca' ? 'Criança' : 'Adulto'}</Text>
+      </View>
     </View>
   )
 }
@@ -162,28 +250,16 @@ function ChipDeMorador({ morador, ehVoce }: { morador: MoradorPublico; ehVoce: b
 const estilos = StyleSheet.create({
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.papel },
   conteudo: { padding: espacos.lg, gap: espacos.xl, backgroundColor: cores.papel, flexGrow: 1 },
-  titulo: { ...textos.titulo, color: cores.moss },
   secao: { gap: espacos.sm },
   rotulo: { ...textos.rotulo, color: cores.cinza },
-  moradores: { flexDirection: 'row', flexWrap: 'wrap', gap: espacos.sm },
-  morador: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: espacos.sm,
-    paddingVertical: espacos.sm,
-    paddingHorizontal: espacos.md,
-    borderRadius: raios.pilula,
-    backgroundColor: cores.superficie,
-    ...sombras.cartao,
-  },
-  bolinha: { width: 14, height: 14, borderRadius: raios.pilula },
+  nota: { ...textos.legenda, color: cores.cinza },
+  lista: { paddingVertical: 0, gap: 0 },
+  morador: { flexDirection: 'row', alignItems: 'center', gap: espacos.md, paddingVertical: espacos.sm + espacos.xs },
+  divisoria: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: cores.linha },
+  quem: { flex: 1 },
   apelido: { ...textos.corpo, color: cores.tinta },
-  selo: {
-    ...textos.legenda,
-    color: cores.moss,
-    paddingHorizontal: espacos.sm,
-    borderRadius: raios.pilula,
-    backgroundColor: cores.mossClaro,
-    overflow: 'hidden',
-  },
+  papel: { ...textos.legenda, color: cores.cinza },
+  adicionar: { flexDirection: 'row', gap: espacos.sm, paddingTop: espacos.xs },
+  metade: { flex: 1 },
+  fim: { paddingTop: espacos.md },
 })

@@ -141,6 +141,15 @@ export default function RootLayout() {
           {/* Criar e editar tarefa abrem POR CIMA das abas e voltam para elas. */}
           <Stack.Screen name="tarefa/nova" options={{ title: 'Nova tarefa', presentation: 'modal' }} />
           <Stack.Screen name="tarefa/[id]" options={{ title: 'Tarefa', presentation: 'modal' }} />
+          {/* Os formulários da aba Casa abrem por cima dela, cada um na própria
+              tela: no meio da rolagem, o teclado cobria o campo. */}
+          <Stack.Screen name="casa/convidar" options={{ title: 'Convidar', presentation: 'modal' }} />
+          <Stack.Screen name="casa/nova-crianca" options={{ title: 'Nova criança', presentation: 'modal' }} />
+          <Stack.Screen name="casa/aparelho/[id]" options={{ title: 'Ligar aparelho', presentation: 'modal' }} />
+          <Stack.Screen
+            name="casa/nova-recompensa"
+            options={{ title: 'Nova recompensa', presentation: 'modal' }}
+          />
           {/* Lista de compras (ADR-0021): uma por lugar, aberta pelo atalho da aba Tarefas. */}
           {/* O adulto vê a tela da criança no próprio celular, só para ver. */}
           <Stack.Screen name="ver-como/[id]" options={{ title: 'Ver como criança' }} />

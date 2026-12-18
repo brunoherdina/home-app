@@ -1,6 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
 import { Tabs } from 'expo-router/js-tabs'
 import { Icone, type NomeDeIcone } from '../../design-system/componentes/Icone'
 import { cores, fontes, textos } from '../../design-system/tokens'
+import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 
 /** Ícone cheio na aba escolhida, contorno nas outras. */
 function iconeDaAba(cheio: NomeDeIcone, contorno: NomeDeIcone) {
@@ -21,6 +23,12 @@ function iconeDaAba(cheio: NomeDeIcone, contorno: NomeDeIcone) {
  * como as cores até a iconografia do Figma.
  */
 export default function Abas() {
+  // A mesma consulta das duas abas (já em cache): só decide o rótulo. No
+  // aparelho da criança a aba Casa é onde ela troca pontos, e se chama Trocas.
+  const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
+  const eu = casaQuery.data?.moradores.find((morador) => morador.id === casaQuery.data?.euId)
+  const souCrianca = eu?.papel === 'crianca'
+
   return (
     <Tabs
       screenOptions={{
@@ -41,7 +49,11 @@ export default function Abas() {
       />
       <Tabs.Screen
         name="casa"
-        options={{ title: 'Casa', tabBarIcon: iconeDaAba('home', 'home-outline') }}
+        options={{
+          title: 'Casa',
+          tabBarLabel: souCrianca ? 'Trocas' : 'Casa',
+          tabBarIcon: souCrianca ? iconeDaAba('gift', 'gift-outline') : iconeDaAba('home', 'home-outline'),
+        }}
       />
     </Tabs>
   )

@@ -73,15 +73,17 @@ export function MinhasTrocas() {
 
   return (
     <View style={estilos.grupo}>
-      <Cartao style={estilos.saldo}>
-        <Icone nome="star" tamanho={22} cor="amber" />
+      <Cartao destaque="amber" tingido style={estilos.saldo}>
+        <View style={estilos.estrela}>
+          <Icone nome="star" tamanho={28} cor="amber" />
+        </View>
         <View
           style={estilos.saldoTexto}
           accessible
           accessibilityLabel={`Seus pontos para trocar: ${pontosPorExtenso(saldo)}`}
         >
-          <Text style={estilos.rotulo}>Seus pontos para trocar</Text>
           <Text style={estilos.numero}>{saldo}</Text>
+          <Text style={estilos.saldoLegenda}>pontos para trocar</Text>
         </View>
       </Cartao>
 
@@ -99,41 +101,55 @@ export function MinhasTrocas() {
       {recompensasQuery.data.length === 0 ? (
         <Text style={estilos.nota}>Ainda não tem recompensa. Um adulto da casa cria as recompensas.</Text>
       ) : (
-        recompensasQuery.data.map((recompensa) => {
-          const falta = recompensa.custo - livre
-          const ocupado = troca.isPending && troca.variables?.id === recompensa.id
-          return (
-            <Cartao key={recompensa.id} style={estilos.linha}>
-              <View style={estilos.figura}>
-                <Icone nome={iconeDaRecompensa(recompensa.titulo)} tamanho={28} cor="moss" />
-              </View>
-              <View style={estilos.textoDaLinha}>
-                <Text style={estilos.titulo}>
+        // Em grade de duas, como prateleira: a figura da atividade é o que a
+        // criança reconhece primeiro, antes de ler.
+        <View style={estilos.grade}>
+          {recompensasQuery.data.map((recompensa) => {
+            const falta = recompensa.custo - livre
+            const ocupado = troca.isPending && troca.variables?.id === recompensa.id
+            return (
+              <Cartao key={recompensa.id} style={estilos.peca}>
+                <View style={[estilos.figura, falta > 0 && estilos.figuraLonge]}>
+                  <Icone
+                    nome={iconeDaRecompensa(recompensa.titulo)}
+                    tamanho={32}
+                    cor={falta > 0 ? 'cinza' : 'moss'}
+                  />
+                </View>
+                <Text style={estilos.titulo} numberOfLines={2}>
                   {minutosPorExtenso(recompensa.minutos)} de {recompensa.titulo}
                 </Text>
                 <PilulaDePontos pontos={recompensa.custo} sinal={false} />
-                {falta > 0 ? <Text style={estilos.nota}>Faltam {pontosPorExtenso(falta)}</Text> : null}
-              </View>
-              <Botao
-                titulo="Trocar"
-                variante="suave"
-                compacto
-                aoTocar={() => confirmaTroca(recompensa)}
-                ocupado={ocupado}
-                desabilitado={falta > 0 || troca.isPending}
-              />
-            </Cartao>
-          )
-        })
+                <View style={estilos.rodapeDaPeca}>
+                  {falta > 0 ? (
+                    <Text style={estilos.falta}>Faltam {pontosPorExtenso(falta)}</Text>
+                  ) : (
+                    <Botao
+                      titulo="Trocar"
+                      variante="suave"
+                      compacto
+                      aoTocar={() => confirmaTroca(recompensa)}
+                      ocupado={ocupado}
+                      desabilitado={troca.isPending}
+                    />
+                  )}
+                </View>
+              </Cartao>
+            )
+          })}
+        </View>
       )}
 
       {liberadas.length > 0 ? (
         <View style={estilos.liberadas}>
           <Text style={estilos.rotulo}>Liberadas</Text>
           {liberadas.map((pedido) => (
-            <Text key={pedido.id} style={estilos.nota}>
-              {minutosPorExtenso(pedido.minutos)} de {pedido.titulo}
-            </Text>
+            <View key={pedido.id} style={estilos.liberada}>
+              <Icone nome="checkmark-circle" tamanho={20} cor="lime" />
+              <Text style={estilos.corpoDaLinha}>
+                {minutosPorExtenso(pedido.minutos)} de {pedido.titulo}
+              </Text>
+            </View>
           ))}
         </View>
       ) : null}
@@ -143,22 +159,36 @@ export function MinhasTrocas() {
 
 const estilos = StyleSheet.create({
   grupo: { gap: espacos.sm },
-  saldo: { flexDirection: 'row', alignItems: 'center', gap: espacos.md },
-  saldoTexto: { gap: espacos.xs },
-  rotulo: { ...textos.rotulo, color: cores.cinza },
-  numero: { ...textos.titulo, color: cores.tinta },
-  corpoDaLinha: { ...textos.corpo, color: cores.tinta, flex: 1 },
-  linha: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
-  textoDaLinha: { flex: 1, gap: espacos.xs },
-  figura: {
+  saldo: { flexDirection: 'row', alignItems: 'center', gap: espacos.md, paddingVertical: espacos.lg },
+  estrela: {
     width: 52,
     height: 52,
-    borderRadius: raios.md,
+    borderRadius: raios.pilula,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: cores.superficie,
+  },
+  saldoTexto: { flex: 1 },
+  numero: { ...textos.titulo, fontSize: 40, lineHeight: 46, color: cores.tinta },
+  saldoLegenda: { ...textos.corpo, color: cores.tinta },
+  rotulo: { ...textos.rotulo, color: cores.cinza },
+  corpoDaLinha: { ...textos.corpo, color: cores.tinta, flex: 1 },
+  linha: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
+  grade: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: espacos.sm },
+  peca: { width: '48.5%', alignItems: 'center', gap: espacos.sm, paddingVertical: espacos.md },
+  figura: {
+    width: 64,
+    height: 64,
+    borderRadius: raios.lg,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: cores.mossClaro,
   },
-  titulo: { ...textos.corpo, ...pesos.medio, color: cores.tinta },
+  figuraLonge: { backgroundColor: cores.linha },
+  titulo: { ...textos.corpo, ...pesos.medio, color: cores.tinta, textAlign: 'center' },
+  rodapeDaPeca: { alignSelf: 'stretch', minHeight: 44, justifyContent: 'center' },
+  falta: { ...textos.legenda, color: cores.cinza, textAlign: 'center' },
   nota: { ...textos.legenda, color: cores.cinza },
-  liberadas: { gap: espacos.xs, paddingTop: espacos.sm },
+  liberadas: { gap: espacos.sm, paddingTop: espacos.sm },
+  liberada: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
 })
