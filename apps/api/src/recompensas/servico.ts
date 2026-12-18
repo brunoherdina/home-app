@@ -32,6 +32,45 @@ export class SaldoInsuficienteError extends ErroHttp {
   }
 }
 
+export class LimiteDoDiaError extends ErroHttp {
+  constructor() {
+    super(409, 'LIMITE_DO_DIA', 'Hoje já não dá para gastar tantos pontos. Amanhã tem mais.')
+  }
+}
+
+export class ObrigatoriasAntesDaTrocaError extends ErroHttp {
+  constructor() {
+    super(409, 'OBRIGATORIAS_ANTES_DA_TROCA', 'Primeiro as tarefas obrigatórias de hoje, depois a troca.')
+  }
+}
+
+/** O nome da constraint de uma recusa 23514, ou `undefined`. */
+function constraintDaRecusa(erro: unknown): unknown {
+  if (codigoPg(erro) !== SALDO_NAO_COBRE) return undefined
+  return (
+    (erro as { constraint?: unknown } | null)?.constraint ??
+    (erro as { cause?: { constraint?: unknown } } | null)?.cause?.constraint
+  )
+}
+
+/**
+ * As três recusas do trigger da troca (0021, ADR-0031) em resposta HTTP: as
+ * obrigatórias de hoje, o limite do dia e o saldo. Outra coisa volta
+ * `undefined` e sobe como veio.
+ */
+export function erroDaTroca(erro: unknown): ErroHttp | undefined {
+  switch (constraintDaRecusa(erro)) {
+    case 'saldo_cobre_a_troca':
+      return new SaldoInsuficienteError()
+    case 'limite_do_dia':
+      return new LimiteDoDiaError()
+    case 'obrigatorias_antes_da_troca':
+      return new ObrigatoriasAntesDaTrocaError()
+    default:
+      return undefined
+  }
+}
+
 /**
  * A recusa do trigger chega como 23514 com o nome `saldo_cobre_a_troca`. Os
  * CHECKs da tabela também são 23514, então o nome da constraint é o que separa
@@ -176,7 +215,8 @@ export async function pedeTroca(db: CasaDb, recompensaId: string): Promise<Pedid
     if (!linha) throw new RecompensaNaoEncontradaError()
     return trocaParaContrato(linha)
   } catch (erro) {
-    if (ehFaltaDeSaldo(erro)) throw new SaldoInsuficienteError()
+    const daTroca = erroDaTroca(erro)
+    if (daTroca) throw daTroca
     if (codigoPg(erro) === RECUSADO_PELA_POLICY) throw new RecompensaNaoEncontradaError()
     throw erro
   }

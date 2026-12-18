@@ -19,6 +19,11 @@ export const chaveDasRecompensas = ['recompensas'] as const
  * `[...chaveDoSaldo, criancaId]` no do adulto. Nunca uma lista.
  */
 export const chaveDoSaldo = ['saldo'] as const
+/**
+ * Os ajustes de UMA criança (ADR-0031): `[...chaveDosAjustes, 'eu']` no
+ * aparelho dela, `[...chaveDosAjustes, criancaId]` no do adulto.
+ */
+export const chaveDosAjustes = ['ajustes'] as const
 /** O e-mail da própria conta e se já foi confirmado (ADR-0025). */
 export const chaveDoEmail = ['conta', 'email'] as const
 

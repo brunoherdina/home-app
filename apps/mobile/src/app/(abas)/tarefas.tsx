@@ -17,6 +17,7 @@ import {
 import { RecompensasDoDia } from '../../componentes/crianca/RecompensasDoDia'
 import { progressoDasObrigatorias, separaObrigatorias } from '../../componentes/tarefa/obrigatoria'
 import { CartaoDeSaldo } from '../../componentes/recompensas/CartaoDeSaldo'
+import { livreHoje, regraDoDia } from '../../componentes/recompensas/regraDoDia'
 import { livreParaTrocar } from '../../componentes/recompensas/rotulos'
 import { SemConexao } from '../../componentes/SemConexao'
 import { CartaoDeTarefa } from '../../componentes/tarefa/CartaoDeTarefa'
@@ -45,7 +46,14 @@ import { espacos, pesos, raios, textos, type Cor } from '../../design-system/tok
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
 import { buscaPedidos, chaveDosPedidos } from '../../lib/api/pedidos'
-import { buscaMeuSaldo, buscaRecompensas, chaveDasRecompensas, chaveDoSaldo } from '../../lib/api/recompensas'
+import {
+  buscaMeusAjustes,
+  buscaMeuSaldo,
+  buscaRecompensas,
+  chaveDasRecompensas,
+  chaveDosAjustes,
+  chaveDoSaldo,
+} from '../../lib/api/recompensas'
 import {
   buscaPontos,
   buscaTarefas,
@@ -156,6 +164,12 @@ export default function Tarefas() {
   const recompensasQuery = useQuery({
     queryKey: chaveDasRecompensas,
     queryFn: buscaRecompensas,
+    enabled: criancaId !== null,
+  })
+  // O limite do dia (ADR-0031): sem ele, a dica de recompensas segue só o saldo.
+  const ajustesQuery = useQuery({
+    queryKey: [...chaveDosAjustes, 'eu'],
+    queryFn: buscaMeusAjustes,
     enabled: criancaId !== null,
   })
   const celebracao = useCelebracao(criancaId, pontosQuery.data?.suaParte)
@@ -341,7 +355,10 @@ export default function Tarefas() {
           souCrianca && saldo !== undefined && recompensasQuery.data ? (
             <RecompensasDoDia
               recompensas={recompensasDaCrianca(recompensasQuery.data)}
-              livre={livreParaTrocar(saldo, pendentes)}
+              livre={livreHoje(
+                livreParaTrocar(saldo, pendentes),
+                regraDoDia(ajustesQuery.data?.limiteDiario ?? null, lista, pendentes),
+              )}
               paraGanharHoje={pontosParaGanharHoje(lista, pendentes)}
               aoTrocar={() => router.push('/casa')}
             />

@@ -168,6 +168,7 @@ export default function RootLayout() {
             <Stack.Screen name="casa/convidar" options={{ title: 'Convidar', presentation: 'modal' }} />
             <Stack.Screen name="casa/nova-crianca" options={{ title: 'Nova criança', presentation: 'modal' }} />
             <Stack.Screen name="casa/aparelho/[id]" options={{ title: 'Ligar aparelho', presentation: 'modal' }} />
+            <Stack.Screen name="casa/ajustes/[id]" options={{ title: 'Ajustes', presentation: 'modal' }} />
             <Stack.Screen
               name="casa/nova-recompensa"
               options={{ title: 'Nova recompensa', presentation: 'modal' }}

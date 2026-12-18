@@ -15,7 +15,8 @@ import { criaEstilos } from '../design-system/tema'
 
 /**
  * Uma criança da casa, do jeito que o ADULTO a vê na aba Casa (ADR-0019):
- * quem é, ver a tela dela e ligar o aparelho dela. O que é raro e não dá para
+ * quem é, ver a tela dela, os ajustes das trocas (ADR-0031) e ligar o
+ * aparelho dela. O que é raro e não dá para
  * desfazer (desligar os aparelhos, remover pela LGPD, ADR-0023) fica atrás do
  * botão de mais opções, em vez de empilhado no cartão com o mesmo peso do
  * que se usa todo dia.
@@ -106,6 +107,15 @@ export function CriancaNaCasa({ crianca }: { crianca: MoradorPublico }) {
             compacto
             icone="eye-outline"
             aoTocar={() => router.push(`/ver-como/${crianca.id}`)}
+          />
+        </View>
+        <View style={estilos.acao}>
+          <Botao
+            titulo="Ajustes"
+            variante="suave"
+            compacto
+            icone="options-outline"
+            aoTocar={() => router.push(`/casa/ajustes/${crianca.id}`)}
           />
         </View>
         <View style={estilos.acao}>

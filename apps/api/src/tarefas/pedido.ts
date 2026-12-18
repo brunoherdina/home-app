@@ -5,7 +5,7 @@ import { codigoPg } from '../db/erros.js'
 import { exigeAdulto } from '../db/identidade.js'
 import { pedidos, recompensas, tarefas } from '../db/schema.js'
 import { ErroHttp } from '../erros.js'
-import { ehFaltaDeSaldo, SaldoInsuficienteError, travaTrocasDaCrianca } from '../recompensas/servico.js'
+import { erroDaTroca, travaTrocasDaCrianca } from '../recompensas/servico.js'
 import {
   leSituacaoDeHoje,
   recusaUnicaJaFeita,
@@ -226,8 +226,7 @@ export async function aprovaPedido(db: CasaDb, id: string): Promise<Pedido> {
     try {
       return paraContrato(await comTitulo(db, await decide(db, id, 'aprovado')))
     } catch (erro) {
-      if (ehFaltaDeSaldo(erro)) throw new SaldoInsuficienteError()
-      throw erro
+      throw erroDaTroca(erro) ?? erro
     }
   }
 

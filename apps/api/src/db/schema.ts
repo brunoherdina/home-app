@@ -416,6 +416,28 @@ export const tipoDePedido = pgEnum('tipo_de_pedido', ['concluir_tarefa', 'trocar
 export const estadoDePedido = pgEnum('estado_de_pedido', ['pendente', 'aprovado', 'recusado'])
 
 /**
+ * Os ajustes de UMA criança, que um adulto da casa configura (ADR-0031).
+ * Sem linha, nada é limitado: é o padrão de toda criança.
+ *
+ * `limite_diario`: quantos pontos ela pode gastar em trocas num dia, contando
+ * as liberadas e as que esperam um adulto. Nulo é sem limite. Quem confere é o
+ * trigger `saldo_cobre_a_troca` (0021), no pedido e na liberação.
+ *
+ * Cascade nos dois lados: remover a criança (ADR-0023) ou a casa leva os
+ * ajustes junto.
+ */
+export const ajustesDaCrianca = pgTable('ajustes_da_crianca', {
+  criancaId: uuid('crianca_id')
+    .primaryKey()
+    .references(() => moradores.id, { onDelete: 'cascade' }),
+  casaId: uuid('casa_id')
+    .notNull()
+    .references(() => casas.id, { onDelete: 'cascade' }),
+  limiteDiario: smallint('limite_diario'),
+  atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+})
+
+/**
  * O que a criança fez ou quer, e espera um adulto confirmar (ADR-0019): concluir
  * uma tarefa ou trocar pontos por uma recompensa (ADR-0022). O CHECK
  * `pedido_tem_o_alvo_do_tipo` (0014) amarra cada tipo às colunas dele.

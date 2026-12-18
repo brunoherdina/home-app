@@ -1,7 +1,9 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import {
+  ajustesDaCriancaSchema,
   criarRecompensaSchema,
+  editarAjustesDaCriancaSchema,
   editarRecompensaSchema,
   listaDeRecompensasSchema,
   pedidoDeTrocaSchema,
@@ -9,6 +11,7 @@ import {
   saldoSchema,
   uuidSchema,
 } from '@casa/contracts'
+import { gravaAjustesDaCrianca, leAjustesDaCrianca, leMeusAjustes } from '../casa/ajustes.js'
 import { exigeIdentidade } from '../plugins/exigeIdentidade.js'
 import {
   criaRecompensa,
@@ -74,5 +77,27 @@ export const rotasRecompensas: FastifyPluginAsync = async (app) => {
     const { id } = valida(parametrosComId, request.params)
     const saldo = await request.withUser((db) => leSaldoDaCrianca(db, id))
     return reply.send(saldoSchema.parse(saldo))
+  })
+
+  /**
+   * Os ajustes de uma criança (ADR-0031): o limite de pontos por dia. Moram
+   * aqui porque são regra da troca. Como o saldo, uma criança por resposta.
+   */
+  app.get('/eu/ajustes', async (request, reply) => {
+    const ajustes = await request.withUser((db) => leMeusAjustes(db))
+    return reply.send(ajustesDaCriancaSchema.parse(ajustes))
+  })
+
+  app.get('/casa/criancas/:id/ajustes', async (request, reply) => {
+    const { id } = valida(parametrosComId, request.params)
+    const ajustes = await request.withUser((db) => leAjustesDaCrianca(db, id))
+    return reply.send(ajustesDaCriancaSchema.parse(ajustes))
+  })
+
+  app.put('/casa/criancas/:id/ajustes', async (request, reply) => {
+    const { id } = valida(parametrosComId, request.params)
+    const dados = valida(editarAjustesDaCriancaSchema, request.body)
+    const ajustes = await request.withUser((db) => gravaAjustesDaCrianca(db, id, dados))
+    return reply.send(ajustesDaCriancaSchema.parse(ajustes))
   })
 }

@@ -7,18 +7,24 @@ import { Cartao } from '../../design-system/componentes/Cartao'
 import { Icone } from '../../design-system/componentes/Icone'
 import { PilulaDePontos } from '../../design-system/componentes/PilulaDePontos'
 import { espacos, pesos, raios, textos } from '../../design-system/tokens'
+import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { buscaPedidos, chaveDosPedidos } from '../../lib/api/pedidos'
+import { buscaTarefas, chaveDasTarefas } from '../../lib/api/tarefas'
 import {
+  buscaMeusAjustes,
   buscaMeuSaldo,
   buscaRecompensas,
   chaveDasRecompensas,
+  chaveDosAjustes,
   chaveDoSaldo,
   depoisDeMudarRecompensas,
   pedeTroca,
 } from '../../lib/api/recompensas'
 import { mensagemDoErro } from '../../lib/erros'
 import { iconeDaRecompensa } from '../crianca/icones'
+import { tarefasDaCrianca } from '../crianca/listaDaCrianca'
 import { pontosPorExtenso } from '../tarefa/rotulos'
+import { regraDoDia, situacaoDaRecompensa } from './regraDoDia'
 import { livreParaTrocar, nomeDaRecompensa, soTrocas } from './rotulos'
 import { criaEstilos, useCores } from '../../design-system/tema'
 
@@ -41,6 +47,12 @@ export function MinhasTrocas() {
   const saldoQuery = useQuery({ queryKey: [...chaveDoSaldo, 'eu'], queryFn: buscaMeuSaldo })
   const recompensasQuery = useQuery({ queryKey: chaveDasRecompensas, queryFn: buscaRecompensas })
   const pedidosQuery = useQuery({ queryKey: chaveDosPedidos, queryFn: () => buscaPedidos() })
+  // As regras de hoje (ADR-0031): o limite do dia e as obrigatórias. Sem elas
+  // (servidor antigo, erro de rede), a tela segue como antes e o servidor
+  // continua sendo quem recusa.
+  const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
+  const tarefasQuery = useQuery({ queryKey: chaveDasTarefas, queryFn: buscaTarefas })
+  const ajustesQuery = useQuery({ queryKey: [...chaveDosAjustes, 'eu'], queryFn: buscaMeusAjustes })
 
   const troca = useMutation({
     mutationFn: (recompensa: Recompensa) => pedeTroca(recompensa.id),
@@ -58,6 +70,12 @@ export function MinhasTrocas() {
   const livre = livreParaTrocar(saldo, pedidosQuery.data)
   const trocas = soTrocas(pedidosQuery.data)
   const esperando = trocas.filter((pedido) => pedido.estado === 'pendente')
+  const euId = casaQuery.data?.euId
+  const regra = regraDoDia(
+    ajustesQuery.data?.limiteDiario ?? null,
+    euId && tarefasQuery.data ? tarefasDaCrianca(tarefasQuery.data, euId) : [],
+    pedidosQuery.data,
+  )
   const liberadas = trocas
     .filter((pedido) => pedido.estado === 'aprovado')
     .slice(-LIBERADAS_NA_TELA)
@@ -90,6 +108,21 @@ export function MinhasTrocas() {
         </View>
       </Cartao>
 
+      {regra.obrigatoriasQueFaltam.length > 0 ? (
+        <Aviso
+          tom="nota"
+          mensagem={`Primeiro as obrigatórias de hoje: ${regra.obrigatoriasQueFaltam
+            .map((tarefa) => tarefa.titulo)
+            .join(', ')}. Depois dá para trocar.`}
+        />
+      ) : regra.restaHoje !== null ? (
+        <Text style={estilos.nota}>
+          {regra.restaHoje > 0
+            ? `Hoje ainda dá para gastar ${pontosPorExtenso(regra.restaHoje)}.`
+            : 'Hoje já trocaste tudo o que dá. Amanhã tem mais.'}
+        </Text>
+      ) : null}
+
       {troca.isError ? <Aviso mensagem={mensagemDoErro(troca.error)} /> : null}
 
       {esperando.map((pedido) => (
@@ -108,6 +141,7 @@ export function MinhasTrocas() {
         // criança reconhece primeiro, antes de ler.
         <View style={estilos.grade}>
           {recompensasQuery.data.map((recompensa) => {
+            const situacao = situacaoDaRecompensa(recompensa.custo, livre, regra)
             const falta = recompensa.custo - livre
             const ocupado = troca.isPending && troca.variables?.id === recompensa.id
             return (
@@ -124,8 +158,12 @@ export function MinhasTrocas() {
                 </Text>
                 <PilulaDePontos pontos={recompensa.custo} sinal={false} />
                 <View style={estilos.rodapeDaPeca}>
-                  {falta > 0 ? (
-                    <Text style={estilos.falta}>Faltam {pontosPorExtenso(falta)}</Text>
+                  {situacao.tipo === 'faltam' ? (
+                    <Text style={estilos.falta}>Faltam {pontosPorExtenso(situacao.faltam)}</Text>
+                  ) : situacao.tipo === 'depois_das_obrigatorias' ? (
+                    <Text style={estilos.falta}>Depois das obrigatórias</Text>
+                  ) : situacao.tipo === 'so_amanha' ? (
+                    <Text style={estilos.falta}>Só amanhã</Text>
                   ) : (
                     <Botao
                       titulo="Trocar"

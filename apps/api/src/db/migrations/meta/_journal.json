@@ -148,6 +148,13 @@
       "when": 1797631013902,
       "tag": "0020_tarefas_obrigatorias",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797635522556,
+      "tag": "0021_ajustes_da_crianca",
+      "breakpoints": true
     }
   ]
 }
