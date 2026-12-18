@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pontosDaTarefa, type Tarefa } from '@casa/contracts'
 import { Redirect, useIsFocused, useRouter } from 'expo-router'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native'
 import { PrimeirosPassos } from '../../componentes/PrimeirosPassos'
 import { AtalhoDeCompras } from '../../componentes/compras/AtalhoDeCompras'
@@ -20,6 +20,7 @@ import { SemConexao } from '../../componentes/SemConexao'
 import { CartaoDeTarefa } from '../../componentes/tarefa/CartaoDeTarefa'
 import { ParaConfirmar } from '../../componentes/tarefa/ParaConfirmar'
 import {
+  feitasPorUltimo,
   filtraTarefas,
   filtroValido,
   opcoesDeFiltro,
@@ -54,7 +55,7 @@ const VAZIO_DA_CRIANCA = 'Nada para você fazer agora. Um adulto da casa cria as
  * novo de tempos em tempos: é assim que "Esperando um adulto" vira festa sem
  * ela precisar puxar a tela.
  */
-const MS_ENTRE_BUSCAS_DA_CRIANCA = 15_000
+const MS_ENTRE_BUSCAS = 15_000
 
 /** Quanto tempo o "+3 pontos" fica na tela depois de concluir. */
 const MS_DO_RECADO = 4000
@@ -112,8 +113,12 @@ export default function Tarefas() {
   const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
   const euDaCasa = casaQuery.data?.moradores.find((morador) => morador.id === casaQuery.data?.euId)
   const criancaId = euDaCasa?.papel === 'crianca' ? euDaCasa.id : null
-  const intervalo = criancaId && focada ? MS_ENTRE_BUSCAS_DA_CRIANCA : false
-  const tarefasQuery = useQuery({ queryKey: chaveDasTarefas, queryFn: buscaTarefas })
+  // Enquanto a aba está aberta, adulto e criança buscam de novo a cada 15s: o
+  // adulto vê o "Para confirmar" chegar sem puxar a tela, e todos veem a
+  // tarefa que outra pessoa acabou de fazer (ADR-0028). Fora da aba, ou com o
+  // app em segundo plano (focusManager no _layout), para.
+  const intervalo = focada ? MS_ENTRE_BUSCAS : false
+  const tarefasQuery = useQuery({ queryKey: chaveDasTarefas, queryFn: buscaTarefas, refetchInterval: intervalo })
   const pontosQuery = useQuery({ queryKey: chaveDosPontos, queryFn: buscaPontos, refetchInterval: intervalo })
   // O adulto vê os pendentes de todas as crianças ("Para confirmar"); a
   // criança vê só os dela ("Esperando um adulto"). Quem recorta é o banco.
@@ -143,6 +148,19 @@ export default function Tarefas() {
   // invalidações de concluir também refazem as consultas, e o giro no topo a
   // cada conclusão pareceria a tela recarregando.
   const [puxando, setPuxando] = useState(false)
+
+  // Voltar para a aba busca na hora o que mudou enquanto ela estava atrás (a
+  // aba continua montada, então o React Query não faria isso sozinho).
+  const jaFocou = useRef(false)
+  useEffect(() => {
+    if (!focada) return
+    if (!jaFocou.current) {
+      jaFocou.current = true // a primeira vez é a montagem, que já busca
+      return
+    }
+    void cache.invalidateQueries({ queryKey: chaveDosPedidos })
+    void cache.invalidateQueries({ queryKey: chaveDasTarefas })
+  }, [focada, cache])
 
   useEffect(() => {
     if (!recado) return
@@ -222,9 +240,9 @@ export default function Tarefas() {
   const { moradores: listaDeMoradores } = casaQuery.data
   // Uma pessoa que saiu da casa não deixa o filtro preso numa lista vazia.
   const filtroAtual = filtroValido(filtro, listaDeMoradores)
-  const lista = souCrianca
-    ? tarefasDaCrianca(tarefasQuery.data, euId)
-    : filtraTarefas(tarefasQuery.data, filtroAtual)
+  const lista = feitasPorUltimo(
+    souCrianca ? tarefasDaCrianca(tarefasQuery.data, euId) : filtraTarefas(tarefasQuery.data, filtroAtual),
+  )
   const opcoes = opcoesDeFiltro(listaDeMoradores, euId).map((opcao) => ({
     valor: opcao.valor,
     rotulo: opcao.rotulo,

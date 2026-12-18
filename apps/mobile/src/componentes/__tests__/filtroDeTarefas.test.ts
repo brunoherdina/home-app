@@ -1,6 +1,7 @@
 import type { MoradorPublico, Tarefa } from '@casa/contracts'
 import { describe, expect, it } from 'vitest'
 import {
+  feitasPorUltimo,
   filtraTarefas,
   filtroDaPessoa,
   filtroValido,
@@ -19,7 +20,7 @@ const moradores: MoradorPublico[] = [
 ]
 
 function tarefa(id: string, modo: Tarefa['modo'], responsavelId: string | null): Tarefa {
-  return { id, titulo: id, peso: 2, modo, responsavelId, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }
+  return { id, titulo: id, peso: 2, modo, responsavelId, bonusDetestada: false, recorrencia: 'recorrente', prazo: null, hoje: 'livre' }
 }
 
 const tarefas: Tarefa[] = [
@@ -28,6 +29,18 @@ const tarefas: Tarefa[] = [
   tarefa('cama', 'fixo', CRIANCA),
   tarefa('regar', 'aberta', null),
 ]
+
+describe('feitas hoje por último (ADR-0028)', () => {
+  it('desce as feitas para o fim e mantém a ordem do resto', () => {
+    const lista: Tarefa[] = [
+      { ...tarefa('cama', 'aberta', null), hoje: 'feita' },
+      tarefa('louca', 'aberta', null),
+      { ...tarefa('lixo', 'aberta', null), hoje: 'esperando' },
+      { ...tarefa('roupa', 'aberta', null), hoje: 'feita' },
+    ]
+    expect(feitasPorUltimo(lista).map((t) => t.id)).toEqual(['louca', 'lixo', 'cama', 'roupa'])
+  })
+})
 
 describe('filtro da aba Tarefas', () => {
   it('Todas devolve a lista inteira', () => {

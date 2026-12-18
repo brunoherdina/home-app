@@ -1,11 +1,12 @@
 import { asc, eq, sql, sum, type SQL } from 'drizzle-orm'
-import { pontosDaTarefa, type Conclusao, type PontosDaCasa } from '@casa/contracts'
+import { pontosDaTarefa, type Conclusao, type PontosDaCasa, type SituacaoDeHoje } from '@casa/contracts'
 import type { CasaDb } from '../plugins/withUser.js'
 import { moradorDaTransacao } from '../db/identidade.js'
 import { conclusoes, moradores, tarefas } from '../db/schema.js'
 import { ErroHttp } from '../erros.js'
 import { proximoDaVez } from './rodizio.js'
 import { TarefaNaoEncontradaError } from './servico.js'
+import { situacaoDeHoje } from '../casa/servico.js'
 
 /**
  * `POST /api/tarefas/:id/conclusoes` — alguém da casa fez a tarefa.
@@ -48,6 +49,40 @@ export async function recusaUnicaJaFeita(db: CasaDb, tarefaId: string): Promise<
   if (rows[0]?.feita) throw new TarefaUnicaJaFeitaError()
 }
 
+export class TarefaJaFeitaHojeError extends ErroHttp {
+  constructor() {
+    super(409, 'TAREFA_JA_FEITA_HOJE', 'Alguém já fez essa tarefa hoje. Ela volta amanhã.')
+  }
+}
+
+export class TarefaEsperandoConfirmarError extends ErroHttp {
+  constructor() {
+    super(
+      409,
+      'TAREFA_ESPERANDO_CONFIRMAR',
+      'Já avisaram que fizeram essa tarefa. Falta um adulto confirmar em "Para confirmar".',
+    )
+  }
+}
+
+/**
+ * Serializa tudo o que conclui ou pede conclusão da MESMA tarefa (ADR-0028).
+ * O adulto já trava a linha com `FOR UPDATE`, mas a criança não tem UPDATE em
+ * `tarefas` e não consegue; o advisory lock é a trava que os dois pegam. Some
+ * no fim da transação.
+ */
+export async function travaATarefaDoDia(db: CasaDb, tarefaId: string): Promise<void> {
+  await db.execute(sql`select pg_advisory_xact_lock(hashtextextended('tarefa:' || ${tarefaId}::text, 0))`)
+}
+
+/** Como a tarefa está hoje, lida sob a RLS de quem pergunta. */
+export async function leSituacaoDeHoje(db: CasaDb, tarefaId: string): Promise<SituacaoDeHoje> {
+  const { rows } = await db.execute<{ hoje: SituacaoDeHoje }>(
+    sql`select ${situacaoDeHoje(tarefaId)} as hoje`,
+  )
+  return rows[0]?.hoje ?? 'livre'
+}
+
 export async function concluiTarefa(db: CasaDb, tarefaId: string): Promise<Conclusao> {
   return registraConclusao(db, tarefaId, { moradorId: moradorDaTransacao(), pedidoId: null })
 }
@@ -83,7 +118,15 @@ export async function registraConclusao(
     .for('update')
 
   if (!tarefa) throw new TarefaNaoEncontradaError()
+  await travaATarefaDoDia(db, tarefaId)
   if (tarefa.recorrencia === 'unica') await recusaUnicaJaFeita(db, tarefaId)
+
+  // Uma vez por dia (ADR-0028). O adulto concluindo direto também não passa
+  // por cima de um pedido de criança esperando: ele confirma o pedido, e os
+  // pontos vão para quem fez. A aprovação de um pedido só cai se já foi feita.
+  const hoje = await leSituacaoDeHoje(db, tarefaId)
+  if (hoje === 'feita') throw new TarefaJaFeitaHojeError()
+  if (hoje === 'esperando' && autor.pedidoId === null) throw new TarefaEsperandoConfirmarError()
 
   const [conclusao] = await db
     .insert(conclusoes)

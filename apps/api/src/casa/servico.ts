@@ -1,9 +1,9 @@
-import { asc, eq, sql } from 'drizzle-orm'
-import type { Casa, CasaPovoada, CriarCasa } from '@casa/contracts'
+import { asc, eq, sql, type SQL } from 'drizzle-orm'
+import type { Casa, CasaPovoada, CriarCasa, SituacaoDeHoje } from '@casa/contracts'
 import type { CasaDb } from '../plugins/withUser.js'
 import { codigoPg } from '../db/erros.js'
 import { moradorDaTransacao } from '../db/identidade.js'
-import { casas, conclusoes, moradores, tarefas } from '../db/schema.js'
+import { casas, conclusoes, moradores, pedidos, tarefas } from '../db/schema.js'
 import { ErroHttp } from '../erros.js'
 import { TEMPLATES } from './templates.js'
 
@@ -13,6 +13,36 @@ import { TEMPLATES } from './templates.js'
  * de `GET /api/casa` e a de `POST /api/tarefas` não divergirem por um campo.
  * Sem `casaId` (a resposta já é da sua casa) e sem `criadoEm` (nada exibe).
  */
+/** O dia de hoje no relógio da casa — o mesmo de `pedidos.dia` (0011). */
+export const HOJE_NA_CASA = sql`(now() at time zone 'America/Sao_Paulo')::date`
+
+/**
+ * Como a tarefa está hoje (ADR-0028): `feita` se alguém a concluiu hoje,
+ * `esperando` se há pedido de criança pendente para ela, `livre` no resto.
+ * Lido sob a RLS de quem pergunta: o adulto vê os pedidos da casa toda; a
+ * criança só os dela, e por isso o pedido de OUTRA criança não aparece para
+ * ela como `esperando` (a aprovação recusa a segunda, ver `pedido.ts`).
+ *
+ * O pedido pendente conta em qualquer dia: enquanto um adulto não responde,
+ * ele continua em "Para confirmar" e a tarefa continua esperando.
+ */
+export function situacaoDeHoje(tarefaId: SQL | string) {
+  return sql<SituacaoDeHoje>`case
+    when exists (
+      select 1 from ${conclusoes}
+       where ${conclusoes.tarefaId} = ${tarefaId}
+         and (${conclusoes.concluidaEm} at time zone 'America/Sao_Paulo')::date = ${HOJE_NA_CASA}
+    ) then 'feita'
+    when exists (
+      select 1 from ${pedidos}
+       where ${pedidos.tarefaId} = ${tarefaId}
+         and ${pedidos.tipo} = 'concluir_tarefa'
+         and ${pedidos.estado} = 'pendente'
+    ) then 'esperando'
+    else 'livre'
+  end`
+}
+
 export const colunasDaTarefa = {
   id: tarefas.id,
   titulo: tarefas.titulo,
@@ -26,6 +56,7 @@ export const colunasDaTarefa = {
   prazo: sql<string | null>`to_char(${tarefas.prazo} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`.as(
     'prazo',
   ),
+  hoje: situacaoDeHoje(sql`${tarefas.id}`).as('hoje'),
 } as const
 
 /**

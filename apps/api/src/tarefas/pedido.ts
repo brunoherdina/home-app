@@ -6,7 +6,13 @@ import { exigeAdulto } from '../db/identidade.js'
 import { pedidos, recompensas, tarefas } from '../db/schema.js'
 import { ErroHttp } from '../erros.js'
 import { ehFaltaDeSaldo, SaldoInsuficienteError, travaTrocasDaCrianca } from '../recompensas/servico.js'
-import { recusaUnicaJaFeita, registraConclusao } from './conclusao.js'
+import {
+  leSituacaoDeHoje,
+  recusaUnicaJaFeita,
+  registraConclusao,
+  TarefaJaFeitaHojeError,
+  travaATarefaDoDia,
+} from './conclusao.js'
 import { TarefaNaoEncontradaError } from './servico.js'
 
 /**
@@ -81,6 +87,10 @@ export class PedidoNaoEncontradoError extends ErroHttp {
   }
 }
 
+function jaPediu(): ErroHttp {
+  return new ErroHttp(409, 'JA_PEDIU_HOJE', 'Você já avisou que fez essa tarefa. Agora é com um adulto.')
+}
+
 /**
  * O ramo da criança em `POST /api/tarefas/:id/conclusoes`: nada é concluído,
  * nasce um pedido pendente. Sem pontos aqui — pedido pendente não aparece em
@@ -94,8 +104,14 @@ export async function pedeConclusao(db: CasaDb, tarefaId: string): Promise<Pedid
     .from(tarefas)
     .where(eq(tarefas.id, tarefaId))
   if (!tarefa) throw new TarefaNaoEncontradaError()
+  await travaATarefaDoDia(db, tarefaId)
   // Única que alguém já fez não vira pedido: o adulto não teria o que aprovar.
   if (tarefa.recorrencia === 'unica') await recusaUnicaJaFeita(db, tarefaId)
+  // Nem recorrente que alguém já fez hoje (ADR-0028). Pedido dela mesma ainda
+  // pendente, de outro dia, também não: o de hoje o índice único já pega.
+  const hoje = await leSituacaoDeHoje(db, tarefaId)
+  if (hoje === 'feita') throw new TarefaJaFeitaHojeError()
+  if (hoje === 'esperando') throw jaPediu()
 
   try {
     // SQL cru com lista de colunas explícita, como `criaConvite` e o register:
@@ -136,13 +152,7 @@ export async function pedeConclusao(db: CasaDb, tarefaId: string): Promise<Pedid
     })
   } catch (erro) {
     const codigo = codigoPg(erro)
-    if (codigo === JA_EXISTE) {
-      throw new ErroHttp(
-        409,
-        'JA_PEDIU_HOJE',
-        'Você já avisou que fez essa tarefa hoje. Agora é com um adulto.',
-      )
-    }
+    if (codigo === JA_EXISTE) throw jaPediu()
     if (codigo === RECUSADO_PELA_POLICY) {
       // A tarefa existe e é da casa, então o que a policy recusou é a tarefa
       // não ser dela: Fixo de outra pessoa ou a vez de outra pessoa no rodízio.

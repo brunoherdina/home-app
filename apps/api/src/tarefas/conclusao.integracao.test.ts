@@ -7,7 +7,7 @@ import type { CasaDb } from '../plugins/withUser.js'
 import { criaCasa } from '../casa/servico.js'
 import { pontosDaCasaSchema } from '@casa/contracts'
 import { concluiTarefa, lePontosDaCasa } from './conclusao.js'
-import { criaTarefa } from './servico.js'
+import { criaTarefa, listaTarefas } from './servico.js'
 
 /**
  * Concluir tarefa contra o Postgres de verdade (story 6).
@@ -140,6 +140,16 @@ async function conclusoesDe(tarefaId: string, moradorId?: string): Promise<numbe
   return Number(rows[0]!.n)
 }
 
+/**
+ * Empurra as conclusões da tarefa um dia para trás: é "amanhã" para a regra
+ * de uma vez por dia (ADR-0028), sem o teste depender do relógio.
+ */
+async function viraODia(tarefaId: string) {
+  await admin.query(`update conclusoes set concluida_em = concluida_em - interval '1 day' where tarefa_id = $1`, [
+    tarefaId,
+  ])
+}
+
 /** Casas primeiro (tarefas e conclusões vão por cascade), depois os moradores. */
 async function limpa() {
   const { rows } = await admin.query<{ casa_id: string }>(
@@ -169,11 +179,13 @@ describe('concluir — rodízio', () => {
     await comoApp(bia, (db) => concluiTarefa(db, louca.id))
     expect(await responsavelDe(louca.id)).toBe(bia)
 
-    // Caio cobre a vez da Bia: a vez vai para o Caio.
+    // Caio cobre a vez da Bia, no dia seguinte: a vez vai para o Caio.
+    await viraODia(louca.id)
     await comoApp(caio, (db) => concluiTarefa(db, louca.id))
     expect(await responsavelDe(louca.id)).toBe(caio)
 
     // Do último volta ao primeiro.
+    await viraODia(louca.id)
     await comoApp(caio, (db) => concluiTarefa(db, louca.id))
     expect(await responsavelDe(louca.id)).toBe(ana)
 
@@ -193,26 +205,27 @@ describe('concluir — rodízio', () => {
     expect(await responsavelDe(lixo.id)).toBe(ana)
   })
 
-  it('duas conclusões ao mesmo tempo andam a fila DUAS casas — o FOR UPDATE serializa', async () => {
-    const { ana, bia, caio } = await casaComTres()
+  it('duas conclusões ao mesmo tempo: a segunda espera a primeira e ouve que já foi feita hoje', async () => {
+    const { ana, bia } = await casaComTres()
     const roupa = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Roupa', modo: 'rodizio', responsavelId: ana })))
 
     // A intercalação é forçada, não sorteada: a Ana conclui e SEGURA a
     // transação; a Bia conclui em paralelo e só então a Ana commita. Sem o
-    // lock, a Bia leria "vez da Ana" antes do commit e a fila pararia na Bia.
+    // lock, a Bia não veria a conclusão da Ana e as duas contariam (ADR-0028).
     const primeira = await transacaoAberta(ana)
+    let segunda: Promise<unknown> | undefined
     try {
       await concluiTarefa(primeira.db, roupa.id)
-      const segunda = comoApp(bia, (db) => concluiTarefa(db, roupa.id))
+      segunda = comoApp(bia, (db) => concluiTarefa(db, roupa.id)).catch((erro: unknown) => erro)
       await esperaAlguemEsperandoLock()
       await primeira.commit()
-      await segunda
     } finally {
       primeira.solta()
     }
 
-    expect(await responsavelDe(roupa.id)).toBe(caio)
-    expect(await conclusoesDe(roupa.id)).toBe(2)
+    expect(await segunda).toMatchObject({ status: 409, codigo: 'TAREFA_JA_FEITA_HOJE' })
+    expect(await responsavelDe(roupa.id)).toBe(bia)
+    expect(await conclusoesDe(roupa.id)).toBe(1)
   })
 })
 
@@ -271,14 +284,60 @@ describe('concluir — pontos', () => {
     expect(await conclusoesDe(cama.id, ana)).toBe(1)
   })
 
-  it('é evento, não estado: a mesma tarefa concluída duas vezes são duas conclusões', async () => {
+  it('é evento, não estado: a mesma recorrente em dois dias são duas conclusões', async () => {
     const { ana } = await casaComTres()
     const louca = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Louça' })))
 
     await comoApp(ana, (db) => concluiTarefa(db, louca.id))
+    await viraODia(louca.id)
     await comoApp(ana, (db) => concluiTarefa(db, louca.id))
 
     expect(await conclusoesDe(louca.id)).toBe(2)
+  })
+
+})
+
+describe('concluir — uma vez por dia (ADR-0028)', () => {
+  it('feita hoje, ninguém conclui de novo; amanhã volta livre', async () => {
+    const { ana, bia } = await casaComTres()
+    const louca = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Louça' })))
+    expect(louca.hoje).toBe('livre')
+
+    await comoApp(ana, (db) => concluiTarefa(db, louca.id))
+
+    await expect(comoApp(bia, (db) => concluiTarefa(db, louca.id))).rejects.toMatchObject({
+      status: 409,
+      codigo: 'TAREFA_JA_FEITA_HOJE',
+    })
+    await expect(comoApp(ana, (db) => concluiTarefa(db, louca.id))).rejects.toMatchObject({
+      codigo: 'TAREFA_JA_FEITA_HOJE',
+    })
+    expect(await conclusoesDe(louca.id)).toBe(1)
+    const naLista = (await comoApp(bia, (db) => listaTarefas(db))).find((t) => t.id === louca.id)
+    expect(naLista?.hoje).toBe('feita')
+
+    await viraODia(louca.id)
+    const amanha = (await comoApp(bia, (db) => listaTarefas(db))).find((t) => t.id === louca.id)
+    expect(amanha?.hoje).toBe('livre')
+    await comoApp(bia, (db) => concluiTarefa(db, louca.id))
+    expect(await conclusoesDe(louca.id)).toBe(2)
+  })
+
+  it('o dia é o de São Paulo: feita às 23h de ontem (01h UTC de hoje) não conta para hoje', async () => {
+    const { ana } = await casaComTres()
+    const louca = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Louça' })))
+    await comoApp(ana, (db) => concluiTarefa(db, louca.id))
+    // 23h de ontem em São Paulo, escrito em UTC.
+    await admin.query(
+      `update conclusoes
+          set concluida_em = ((now() at time zone 'America/Sao_Paulo')::date - 1 + time '23:00')
+                             at time zone 'America/Sao_Paulo'
+        where tarefa_id = $1`,
+      [louca.id],
+    )
+
+    const naLista = (await comoApp(ana, (db) => listaTarefas(db))).find((t) => t.id === louca.id)
+    expect(naLista?.hoje).toBe('livre')
   })
 })
 
@@ -312,7 +371,8 @@ describe('pontos da casa', () => {
 
     await comoApp(ana, (db) => concluiTarefa(db, banheiro.id)) // 5: pesado + bônus
     await comoApp(bia, (db) => concluiTarefa(db, cama.id)) //     1
-    await comoApp(bia, (db) => concluiTarefa(db, cama.id)) //     1
+    await viraODia(cama.id)
+    await comoApp(bia, (db) => concluiTarefa(db, cama.id)) //     1, no dia seguinte
     await comoApp(outra.ana, (db) => concluiTarefa(db, deLa.id)) // 3, em outra casa
 
     expect(await comoApp(ana, (db) => lePontosDaCasa(db))).toEqual({ suaParte: 5, total: 7 })
