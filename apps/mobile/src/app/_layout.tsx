@@ -4,6 +4,7 @@ import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans
 import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold'
 import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold'
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AberturaAnimada } from '../componentes/AberturaAnimada'
 import { Stack, router } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { useFonts } from 'expo-font'
@@ -162,6 +163,7 @@ export default function RootLayout() {
             options={{ title: 'Editar lista', presentation: 'modal' }}
           />
         </Stack>
+        <AberturaAnimada />
       </QueryClientProvider>
     </KeyboardProvider>
   )

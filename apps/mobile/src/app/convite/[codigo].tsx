@@ -1,10 +1,10 @@
 import { codigoDeConviteSchema } from '@casa/contracts'
 import { router, useLocalSearchParams } from 'expo-router'
-import * as SplashScreen from 'expo-splash-screen'
 import { useEffect } from 'react'
 import { Botao } from '../../design-system/componentes/Botao'
 import { Tela } from '../../design-system/componentes/Tela'
 import { conviteRecebido } from '../../lib/conviteRecebido'
+import { abertura } from '../../lib/abertura'
 
 /**
  * Onde o link do convite cai dentro do app (story 13b): o App Link
@@ -29,7 +29,7 @@ export default function ConviteRecebido() {
       conviteRecebido.guarda(valido)
       router.replace('/')
     } else {
-      void SplashScreen.hideAsync()
+      void abertura.esconde()
     }
   }, [valido])
 
