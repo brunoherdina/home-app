@@ -5,7 +5,7 @@ import { Cartao } from '../../design-system/componentes/Cartao'
 import { Icone } from '../../design-system/componentes/Icone'
 import { PilulaDePontos } from '../../design-system/componentes/PilulaDePontos'
 import { espacos, pesos, raios, textos } from '../../design-system/tokens'
-import { minutosPorExtenso } from '../recompensas/rotulos'
+import { nomeDaRecompensa } from '../recompensas/rotulos'
 import { pontosPorExtenso } from '../tarefa/rotulos'
 import { iconeDaRecompensa } from './icones'
 import { alcanceDaRecompensa, type AlcanceDaRecompensa } from './listaDaCrianca'
@@ -45,7 +45,7 @@ export function RecompensasDoDia({ recompensas, livre, paraGanharHoje, aoTrocar 
       </Text>
       {recompensas.map((recompensa) => {
         const alcance = alcanceDaRecompensa(recompensa.custo, livre, paraGanharHoje)
-        const descricao = `${minutosPorExtenso(recompensa.minutos)} de ${recompensa.titulo}`
+        const descricao = nomeDaRecompensa(recompensa.titulo, recompensa.minutos)
         return (
           <Cartao
             key={recompensa.id}

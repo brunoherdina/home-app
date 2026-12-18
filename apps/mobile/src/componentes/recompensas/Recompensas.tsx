@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Recompensa } from '@casa/contracts'
 import { useRouter } from 'expo-router'
-import { ActivityIndicator, Switch, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, Switch, Text, View } from 'react-native'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { Botao } from '../../design-system/componentes/Botao'
 import { Cartao } from '../../design-system/componentes/Cartao'
@@ -16,16 +16,18 @@ import {
 } from '../../lib/api/recompensas'
 import { mensagemDoErro } from '../../lib/erros'
 import { iconeDaRecompensa } from '../crianca/icones'
-import { minutosPorExtenso } from './rotulos'
+import { nomeDaRecompensa } from './rotulos'
 import { criaEstilos, useCores } from '../../design-system/tema'
 
 /**
  * O que o ADULTO combina com as crianças, na aba Casa (ADR-0022): cada
- * recompensa é um tempo numa atividade com um preço em pontos. A criança pede
- * a troca, e o pedido aparece em "Para confirmar" na aba Tarefas.
+ * recompensa é uma atividade com um preço em pontos e, se for o caso, um tempo
+ * (ADR-0029). A criança pede a troca, e o pedido aparece em "Para confirmar" na
+ * aba Tarefas.
  *
- * Não há apagar: recompensa já trocada fica no histórico da criança. O
- * interruptor tira da lista dela e põe de volta.
+ * O interruptor tira da lista da criança e põe de volta. Tocar na linha abre a
+ * edição (`app/casa/recompensa/[id].tsx`), onde também se remove — a
+ * recompensa sai das listas, e troca já feita fica no histórico.
  *
  * Criar abre tela própria (`app/casa/nova-recompensa.tsx`), pelo teclado.
  * Enquanto carrega, um cartão do tamanho de uma linha guarda o lugar, em vez
@@ -69,6 +71,7 @@ export function Recompensas() {
 function LinhaDaRecompensa({ recompensa }: { recompensa: Recompensa }) {
   const estilos = useEstilos()
   const cache = useQueryClient()
+  const router = useRouter()
   const mudanca = useMutation({
     mutationFn: (ativa: boolean) => editaRecompensa(recompensa.id, { ativa }),
     onSettled: () => depoisDeMudarRecompensas(cache),
@@ -76,21 +79,29 @@ function LinhaDaRecompensa({ recompensa }: { recompensa: Recompensa }) {
   // Mostra já o valor pedido: o interruptor que volta antes de a resposta
   // chegar parece quebrado.
   const ativa = mudanca.isPending && mudanca.variables !== undefined ? mudanca.variables : recompensa.ativa
-  const nome = `${minutosPorExtenso(recompensa.minutos)} de ${recompensa.titulo}`
+  const nome = nomeDaRecompensa(recompensa.titulo, recompensa.minutos)
 
   return (
     <Cartao style={estilos.linha}>
-      <View style={[estilos.figura, !ativa && estilos.apagada]}>
-        <Icone nome={iconeDaRecompensa(recompensa.titulo)} tamanho={24} cor={ativa ? 'moss' : 'cinza'} />
-      </View>
-      <View style={estilos.textoDaLinha}>
-        <Text style={[estilos.titulo, !ativa && estilos.tituloApagado]}>{nome}</Text>
-        <View style={estilos.detalhes}>
-          <PilulaDePontos pontos={recompensa.custo} sinal={false} />
-          {ativa ? null : <Text style={estilos.nota}>Fora da lista das crianças</Text>}
+      <Pressable
+        style={estilos.areaDeToque}
+        accessibilityRole="button"
+        accessibilityLabel={`${nome}, ${recompensa.custo} pontos`}
+        accessibilityHint="Abre para editar ou remover"
+        onPress={() => router.push(`/casa/recompensa/${recompensa.id}`)}
+      >
+        <View style={[estilos.figura, !ativa && estilos.apagada]}>
+          <Icone nome={iconeDaRecompensa(recompensa.titulo)} tamanho={24} cor={ativa ? 'moss' : 'cinza'} />
         </View>
-        {mudanca.isError ? <Aviso mensagem={mensagemDoErro(mudanca.error)} /> : null}
-      </View>
+        <View style={estilos.textoDaLinha}>
+          <Text style={[estilos.titulo, !ativa && estilos.tituloApagado]}>{nome}</Text>
+          <View style={estilos.detalhes}>
+            <PilulaDePontos pontos={recompensa.custo} sinal={false} />
+            {ativa ? null : <Text style={estilos.nota}>Fora da lista das crianças</Text>}
+          </View>
+          {mudanca.isError ? <Aviso mensagem={mensagemDoErro(mudanca.error)} /> : null}
+        </View>
+      </Pressable>
       <Switch
         accessibilityLabel={`${nome} na lista das crianças`}
         value={ativa}
@@ -108,6 +119,7 @@ const useEstilos = criaEstilos((cores) => ({
   grupo: { gap: espacos.sm },
   guardaLugar: { minHeight: 76, alignItems: 'center', justifyContent: 'center' },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espacos.md },
+  areaDeToque: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: espacos.md },
   figura: {
     width: 44,
     height: 44,

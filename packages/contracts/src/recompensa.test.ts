@@ -25,6 +25,17 @@ describe('recompensa', () => {
     expect(editarRecompensaSchema.safeParse({}).success).toBe(false)
     expect(editarRecompensaSchema.parse({ ativa: false })).toEqual({ ativa: false })
   })
+
+  it('tempo é opcional: sem ele (ou nulo) é só a permissão', () => {
+    expect(criarRecompensaSchema.parse({ titulo: 'Andar de bicicleta', custo: 3 })).toEqual({
+      titulo: 'Andar de bicicleta',
+      minutos: null,
+      custo: 3,
+    })
+    expect(criarRecompensaSchema.parse({ titulo: 'Bicicleta', minutos: null, custo: 3 }).minutos).toBeNull()
+    expect(editarRecompensaSchema.parse({ minutos: null })).toEqual({ minutos: null })
+    expect(editarRecompensaSchema.safeParse({ minutos: 4 }).success).toBe(false)
+  })
 })
 
 describe('saldo', () => {
@@ -54,5 +65,17 @@ describe('pedido', () => {
     })
     expect(troca.tipo === 'trocar_recompensa' && troca.custo).toBe(10)
     expect(pedidoSchema.safeParse({ ...base, tipo: 'trocar_recompensa', recompensaId: id }).success).toBe(false)
+  })
+
+  it('troca de recompensa sem tempo leva minutos nulos', () => {
+    const troca = pedidoSchema.parse({
+      ...base,
+      tipo: 'trocar_recompensa',
+      recompensaId: id,
+      titulo: 'Bicicleta',
+      custo: 3,
+      minutos: null,
+    })
+    expect(troca.tipo === 'trocar_recompensa' && troca.minutos).toBeNull()
   })
 })

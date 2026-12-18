@@ -17,6 +17,7 @@ import {
   leSaldoDaCrianca,
   listaRecompensas,
   pedeTroca,
+  removeRecompensa,
 } from '../recompensas/servico.js'
 import { valida } from './valida.js'
 
@@ -48,6 +49,13 @@ export const rotasRecompensas: FastifyPluginAsync = async (app) => {
     const dados = valida(editarRecompensaSchema, request.body)
     const recompensa = await request.withUser((db) => editaRecompensa(db, id, dados))
     return reply.send(recompensaSchema.parse(recompensa))
+  })
+
+  /** Remover: some das listas; trocas já pedidas ficam como estão (ver o serviço). */
+  app.delete('/recompensas/:id', async (request, reply) => {
+    const { id } = valida(parametrosComId, request.params)
+    await request.withUser((db) => removeRecompensa(db, id))
+    return reply.status(204).send()
   })
 
   /** A criança pede a troca; nasce um pedido pendente para um adulto liberar. */

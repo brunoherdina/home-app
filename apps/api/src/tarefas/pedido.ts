@@ -68,7 +68,8 @@ function paraContrato(linha: LinhaDoPedido): Pedido {
   if (linha.tipo === 'concluir_tarefa' && linha.tarefaId) {
     return { ...base, tipo: 'concluir_tarefa', tarefaId: linha.tarefaId }
   }
-  if (linha.tipo === 'trocar_recompensa' && linha.recompensaId && linha.custo && linha.minutos) {
+  // Troca sem minutos é recompensa sem tempo (0019): só a permissão.
+  if (linha.tipo === 'trocar_recompensa' && linha.recompensaId && linha.custo) {
     return {
       ...base,
       tipo: 'trocar_recompensa',
