@@ -14,8 +14,16 @@ export const pesoDeTarefaSchema = z.enum(['leve', 'medio', 'pesado'])
  */
 export const modoDeTarefaSchema = z.enum(['rodizio', 'fixo', 'aberta'])
 
+/**
+ * Recorrente volta sempre (a louça de hoje não termina a louça); única
+ * acontece uma vez e sai da lista depois de feita (ADR-0026). Espelha o enum
+ * `recorrencia_de_tarefa` do banco.
+ */
+export const recorrenciaDeTarefaSchema = z.enum(['recorrente', 'unica'])
+
 export type PesoDeTarefa = z.infer<typeof pesoDeTarefaSchema>
 export type ModoDeTarefa = z.infer<typeof modoDeTarefaSchema>
+export type RecorrenciaDeTarefa = z.infer<typeof recorrenciaDeTarefaSchema>
 
 /**
  * Quanto cada peso vale. A UI diz "leve = 1 ponto" a partir DAQUI, e o
@@ -86,6 +94,9 @@ export const tarefaSchema = z.object({
   modo: modoDeTarefaSchema,
   responsavelId: uuidSchema.nullable(),
   bonusDetestada: z.boolean(),
+  recorrencia: recorrenciaDeTarefaSchema,
+  /** ISO 8601 com fuso. Só em tarefa única; passar dele não muda nada no servidor. */
+  prazo: z.iso.datetime().nullable(),
 })
 
 export type Tarefa = z.infer<typeof tarefaSchema>
@@ -123,6 +134,9 @@ export const criarTarefaSchema = z
     modo: modoDeTarefaSchema.default('aberta'),
     responsavelId: uuidSchema.nullable().default(null),
     bonusDetestada: z.boolean().default(false),
+    recorrencia: recorrenciaDeTarefaSchema.default('recorrente'),
+    /** Data e hora com fuso (o app manda `toISOString()`). */
+    prazo: z.iso.datetime({ offset: true }).nullable().default(null),
   })
   .refine((tarefa) => tarefa.modo !== 'aberta' || tarefa.responsavelId === null, {
     message: 'Tarefa aberta não tem responsável — qualquer um pega.',
@@ -131,6 +145,10 @@ export const criarTarefaSchema = z
   .refine((tarefa) => !tarefa.bonusDetestada || tarefa.modo === 'rodizio', {
     message: 'O bônus da tarefa detestada só existe em rodízio.',
     path: ['bonusDetestada'],
+  })
+  .refine((tarefa) => tarefa.prazo === null || tarefa.recorrencia === 'unica', {
+    message: 'Prazo só existe em tarefa que acontece uma vez.',
+    path: ['prazo'],
   })
 
 /** Ver `criarTarefaSchema`: editar é mandar o formulário inteiro de novo. */

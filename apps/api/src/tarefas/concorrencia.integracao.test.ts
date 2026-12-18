@@ -116,7 +116,7 @@ async function casaComCrianca() {
 }
 
 function tarefa(campos: Partial<CriarTarefa>): CriarTarefa {
-  return { titulo: 'Arrumar a cama', peso: 'leve', modo: 'aberta', responsavelId: null, bonusDetestada: false, ...campos }
+  return { titulo: 'Arrumar a cama', peso: 'leve', modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null, ...campos }
 }
 
 /** Crianças primeiro (não têm e-mail para o filtro), depois casas e adultos. */

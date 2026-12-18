@@ -124,6 +124,7 @@ O iOS entra depois como acréscimo: `apple-app-site-association` + `associatedDo
 
 **Melhorias antes do teste em dois Androids (2026-12-18), pedido do Bruno, quatro PRs em pilha:**
 - D1, filtro por pessoa: Todas, Livres, Minhas e um chip para cada morador, adulto ou criança, que rola de lado; recorte da mesma lista em cache, sem rota nova; sem migration.
+- D2, tarefa única e prazo ([ADR-0026](casa-decisoes-produto.md#adr-0026--tarefa-única-e-prazo-feita-é-lido-das-conclusões-e-passar-do-prazo-não-faz-nada)): "Repete" ou "Uma vez só" no formulário; única sai da lista depois de feita; prazo com dia e hora só na única, e passar dele só muda o cartão; migration 0016 e um pacote nativo novo (seletor de data), então precisa de APK novo.
 
 **Antes de abrir o app para fora do círculo de teste:**
 - cópia do backup fora da VPS (ADR-0014);

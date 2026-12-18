@@ -109,10 +109,10 @@ describe('listar tarefas', () => {
     const minha = await casaComDois()
     const outra = await casaComDois()
     const nova = await comoApp(minha.par, (db) =>
-      criaTarefa(db, { titulo: 'Regar plantas', peso: 'leve', modo: 'fixo', responsavelId: minha.par, bonusDetestada: false }),
+      criaTarefa(db, { titulo: 'Regar plantas', peso: 'leve', modo: 'fixo', responsavelId: minha.par, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }),
     )
     const deFora = await comoApp(outra.dono, (db) =>
-      criaTarefa(db, { titulo: 'Tarefa de outra casa', peso: 'leve', modo: 'aberta', responsavelId: null, bonusDetestada: false }),
+      criaTarefa(db, { titulo: 'Tarefa de outra casa', peso: 'leve', modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }),
     )
 
     const lista = await comoApp(minha.dono, (db) => listaTarefas(db))
@@ -126,7 +126,7 @@ describe('listar tarefas', () => {
     const { dono } = await casaComDois()
     const [tarefa] = await comoApp(dono, (db) => listaTarefas(db))
     expect(Object.keys(tarefa!).sort()).toEqual(
-      ['bonusDetestada', 'id', 'modo', 'peso', 'responsavelId', 'titulo'],
+      ['bonusDetestada', 'id', 'modo', 'peso', 'prazo', 'recorrencia', 'responsavelId', 'titulo'],
     )
   })
 
@@ -147,7 +147,7 @@ describe('criar tarefa', () => {
     const { dono } = await casaComDois()
 
     const tarefa = await comoApp(dono, (db) =>
-      criaTarefa(db, { titulo: 'Louça', peso: 'medio', modo: 'aberta', responsavelId: null, bonusDetestada: false }),
+      criaTarefa(db, { titulo: 'Louça', peso: 'medio', modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }),
     )
 
     expect(tarefa).toMatchObject({
@@ -166,7 +166,7 @@ describe('criar tarefa', () => {
     const { dono, par } = await casaComDois()
 
     const tarefa = await comoApp(dono, (db) =>
-      criaTarefa(db, { titulo: 'Banheiro', peso: 'pesado', modo: 'rodizio', responsavelId: par, bonusDetestada: true }),
+      criaTarefa(db, { titulo: 'Banheiro', peso: 'pesado', modo: 'rodizio', responsavelId: par, bonusDetestada: true, recorrencia: 'recorrente', prazo: null }),
     )
 
     expect(tarefa).toMatchObject({ modo: 'rodizio', responsavelId: par, bonusDetestada: true })
@@ -178,7 +178,7 @@ describe('criar tarefa', () => {
 
     await expect(
       comoApp(minha.dono, (db) =>
-        criaTarefa(db, { titulo: 'Louça', peso: 'medio', modo: 'fixo', responsavelId: outra.par, bonusDetestada: false }),
+        criaTarefa(db, { titulo: 'Louça', peso: 'medio', modo: 'fixo', responsavelId: outra.par, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }),
       ),
     ).rejects.toMatchObject({ status: 422, codigo: 'RESPONSAVEL_INVALIDO' })
 
@@ -205,7 +205,7 @@ describe('criar tarefa', () => {
 
     await expect(
       comoApp(dono, (db) =>
-        criaTarefa(db, { titulo: 'Louça', peso: 'leve', modo: 'fixo', responsavelId: UUID_DE_NINGUEM, bonusDetestada: false }),
+        criaTarefa(db, { titulo: 'Louça', peso: 'leve', modo: 'fixo', responsavelId: UUID_DE_NINGUEM, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }),
       ),
     ).rejects.toMatchObject({ status: 422, codigo: 'RESPONSAVEL_INVALIDO' })
   })
@@ -215,7 +215,7 @@ describe('criar tarefa', () => {
 
     await expect(
       comoApp(solto, (db) =>
-        criaTarefa(db, { titulo: 'Louça', peso: 'medio', modo: 'aberta', responsavelId: null, bonusDetestada: false }),
+        criaTarefa(db, { titulo: 'Louça', peso: 'medio', modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }),
       ),
     ).rejects.toMatchObject({ status: 409, codigo: 'SEM_CASA' })
   })
@@ -225,7 +225,7 @@ describe('editar tarefa', () => {
   it('é o formulário inteiro: aberta vira rodízio com dono e bônus, e volta', async () => {
     const { dono, par } = await casaComDois()
     const criada = await comoApp(dono, (db) =>
-      criaTarefa(db, { titulo: 'Louça', peso: 'medio', modo: 'aberta', responsavelId: null, bonusDetestada: false }),
+      criaTarefa(db, { titulo: 'Louça', peso: 'medio', modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }),
     )
 
     const editada = await comoApp(par, (db) =>
@@ -235,6 +235,8 @@ describe('editar tarefa', () => {
         modo: 'rodizio',
         responsavelId: par,
         bonusDetestada: true,
+        recorrencia: 'recorrente',
+        prazo: null,
       }),
     )
     expect(editada).toEqual({
@@ -244,6 +246,8 @@ describe('editar tarefa', () => {
       modo: 'rodizio',
       responsavelId: par,
       bonusDetestada: true,
+      recorrencia: 'recorrente',
+      prazo: null,
     })
 
     const devolta = await comoApp(dono, (db) =>
@@ -253,6 +257,8 @@ describe('editar tarefa', () => {
         modo: 'aberta',
         responsavelId: null,
         bonusDetestada: false,
+        recorrencia: 'recorrente',
+        prazo: null,
       }),
     )
     expect(devolta).toMatchObject({ modo: 'aberta', responsavelId: null, bonusDetestada: false })
@@ -262,12 +268,12 @@ describe('editar tarefa', () => {
     const minha = await casaComDois()
     const outra = await casaComDois()
     const alheia = await comoApp(outra.dono, (db) =>
-      criaTarefa(db, { titulo: 'Lixo', peso: 'leve', modo: 'aberta', responsavelId: null, bonusDetestada: false }),
+      criaTarefa(db, { titulo: 'Lixo', peso: 'leve', modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }),
     )
 
     await expect(
       comoApp(minha.dono, (db) =>
-        editaTarefa(db, alheia.id, { titulo: 'Invadida', peso: 'pesado', modo: 'aberta', responsavelId: null, bonusDetestada: false }),
+        editaTarefa(db, alheia.id, { titulo: 'Invadida', peso: 'pesado', modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }),
       ),
     ).rejects.toMatchObject({ status: 404, codigo: 'TAREFA_NAO_ENCONTRADA' })
 
@@ -282,12 +288,12 @@ describe('editar tarefa', () => {
     const minha = await casaComDois()
     const outra = await casaComDois()
     const tarefa = await comoApp(minha.dono, (db) =>
-      criaTarefa(db, { titulo: 'Louça', peso: 'medio', modo: 'aberta', responsavelId: null, bonusDetestada: false }),
+      criaTarefa(db, { titulo: 'Louça', peso: 'medio', modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }),
     )
 
     await expect(
       comoApp(minha.dono, (db) =>
-        editaTarefa(db, tarefa.id, { titulo: 'Louça', peso: 'medio', modo: 'fixo', responsavelId: outra.par, bonusDetestada: false }),
+        editaTarefa(db, tarefa.id, { titulo: 'Louça', peso: 'medio', modo: 'fixo', responsavelId: outra.par, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }),
       ),
     ).rejects.toMatchObject({ status: 422, codigo: 'RESPONSAVEL_INVALIDO' })
 
@@ -303,7 +309,7 @@ describe('editar tarefa', () => {
 
     await expect(
       comoApp(dono, (db) =>
-        editaTarefa(db, UUID_DE_NINGUEM, { titulo: 'Nada', peso: 'leve', modo: 'aberta', responsavelId: null, bonusDetestada: false }),
+        editaTarefa(db, UUID_DE_NINGUEM, { titulo: 'Nada', peso: 'leve', modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }),
       ),
     ).rejects.toMatchObject({ status: 404, codigo: 'TAREFA_NAO_ENCONTRADA' })
   })
@@ -313,7 +319,7 @@ describe('apagar tarefa', () => {
   it('qualquer um da casa apaga; some da casa povoada; apagar de novo é 404', async () => {
     const { dono, par } = await casaComDois()
     const tarefa = await comoApp(dono, (db) =>
-      criaTarefa(db, { titulo: 'Louça', peso: 'medio', modo: 'aberta', responsavelId: null, bonusDetestada: false }),
+      criaTarefa(db, { titulo: 'Louça', peso: 'medio', modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }),
     )
 
     await comoApp(par, (db) => apagaTarefa(db, tarefa.id))
@@ -331,7 +337,7 @@ describe('apagar tarefa', () => {
     const minha = await casaComDois()
     const outra = await casaComDois()
     const alheia = await comoApp(outra.dono, (db) =>
-      criaTarefa(db, { titulo: 'Lixo', peso: 'leve', modo: 'aberta', responsavelId: null, bonusDetestada: false }),
+      criaTarefa(db, { titulo: 'Lixo', peso: 'leve', modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }),
     )
 
     await expect(comoApp(minha.dono, (db) => apagaTarefa(db, alheia.id))).rejects.toMatchObject({
