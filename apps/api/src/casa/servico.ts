@@ -57,7 +57,24 @@ export const colunasDaTarefa = {
     'prazo',
   ),
   hoje: situacaoDeHoje(sql`${tarefas.id}`).as('hoje'),
+  obrigatoria: tarefas.obrigatoria,
+  diasDaSemana: tarefas.diasDaSemana,
+  inicio: tarefas.inicio,
+  fim: tarefas.fim,
+  valeHoje: valeHoje().as('vale_hoje'),
 } as const
+
+/**
+ * Se a tarefa é de hoje (ADR-0030). Toda tarefa é, menos a obrigatória fora
+ * dos dias da semana ou do período dela — no relógio da casa, como `hoje`.
+ */
+function valeHoje() {
+  return sql<boolean>`(not ${tarefas.obrigatoria} or (
+    extract(dow from ${HOJE_NA_CASA})::smallint = any(${tarefas.diasDaSemana})
+    and (${tarefas.inicio} is null or ${tarefas.inicio} <= ${HOJE_NA_CASA})
+    and (${tarefas.fim} is null or ${tarefas.fim} >= ${HOJE_NA_CASA})
+  ))`
+}
 
 /**
  * As tarefas que ainda aparecem: toda recorrente, e a única que ninguém

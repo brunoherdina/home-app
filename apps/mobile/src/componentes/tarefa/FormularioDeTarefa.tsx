@@ -19,6 +19,7 @@ import { Estrelas } from '../../design-system/componentes/Estrelas'
 import { Tela } from '../../design-system/componentes/Tela'
 import { cores, espacos, textos, type Cor } from '../../design-system/tokens'
 import { CampoDeTexto } from '../CampoDeTexto'
+import { CampoDaObrigatoria, type ValorDaObrigatoria } from './CampoDaObrigatoria'
 import { CampoDePrazo } from './CampoDePrazo'
 import { EXPLICACAO_DO_MODO, NOMES_DE_MODO, estrelasPorExtenso, pontosPorExtenso } from './rotulos'
 
@@ -32,6 +33,11 @@ export type FormularioDaTarefa = {
   recorrencia: RecorrenciaDeTarefa
   /** ISO; só em tarefa única. */
   prazo: string | null
+  /** Obrigatória da criança, com dias e período (ADR-0030). */
+  obrigatoria: boolean
+  diasDaSemana: number[] | null
+  inicio: string | null
+  fim: string | null
 }
 
 /** Os defaults do contrato (e do template): aberta, 2 estrelas, sem dono, sem bônus. */
@@ -43,6 +49,10 @@ export const TAREFA_EM_BRANCO: FormularioDaTarefa = {
   bonusDetestada: false,
   recorrencia: 'recorrente',
   prazo: null,
+  obrigatoria: false,
+  diasDaSemana: null,
+  inicio: null,
+  fim: null,
 }
 
 const RECORRENCIAS: readonly Opcao<RecorrenciaDeTarefa>[] = [
@@ -115,7 +125,7 @@ export function FormularioDeTarefa({
   erro,
   rodapeExtra,
 }: Props) {
-  const { control, handleSubmit, setValue, getValues, watch, formState } = useForm<
+  const { handleSubmit, setValue, getValues, watch, formState, control } = useForm<
     FormularioDaTarefa,
     unknown,
     CriarTarefa
@@ -127,6 +137,13 @@ export function FormularioDeTarefa({
 
   const modo = watch('modo')
   const recorrencia = watch('recorrencia')
+  const responsavelId = watch('responsavelId')
+  const obrigatoria: ValorDaObrigatoria = {
+    obrigatoria: watch('obrigatoria'),
+    diasDaSemana: watch('diasDaSemana'),
+    inicio: watch('inicio'),
+    fim: watch('fim'),
+  }
   const enviar = handleSubmit(aoEnviar)
 
   // Criança fica com tarefa Fixa e pega Aberta, mas não entra na fila do
@@ -134,6 +151,35 @@ export function FormularioDeTarefa({
   const criancas = new Set(
     moradores.filter((morador) => morador.papel === 'crianca').map((morador) => morador.id),
   )
+  // Obrigatória é a tarefa Fixa que repete e fica com uma criança (ADR-0030).
+  const crianca =
+    modo === 'fixo' && recorrencia === 'recorrente' && responsavelId !== null && criancas.has(responsavelId)
+      ? moradores.find((morador) => morador.id === responsavelId)
+      : undefined
+
+  /** Desliga a obrigatória quando a tarefa deixa de poder ser uma. */
+  function soltaObrigatoria(validar: { shouldValidate: boolean }) {
+    setValue('obrigatoria', false, validar)
+    setValue('diasDaSemana', null, validar)
+    setValue('inicio', null, validar)
+    setValue('fim', null, validar)
+  }
+
+  function mudaObrigatoria(novo: ValorDaObrigatoria) {
+    const validar = { shouldValidate: formState.isSubmitted }
+    setValue('obrigatoria', novo.obrigatoria, validar)
+    setValue('diasDaSemana', novo.diasDaSemana, validar)
+    setValue('inicio', novo.inicio, validar)
+    setValue('fim', novo.fim, validar)
+  }
+
+  /** Trocar de responsável para um adulto solta a obrigatória: ela é de criança. */
+  function trocaResponsavel(novo: string) {
+    const validar = { shouldValidate: formState.isSubmitted }
+    setValue('responsavelId', novo, validar)
+    if (!criancas.has(novo)) soltaObrigatoria(validar)
+  }
+
   const opcoesDeResponsavel: readonly Opcao<string>[] = moradores
     .filter((morador) => modo !== 'rodizio' || !criancas.has(morador.id))
     .map((morador) => ({
@@ -161,6 +207,7 @@ export function FormularioDeTarefa({
       }
     }
     if (novo !== 'rodizio') setValue('bonusDetestada', false, validar)
+    if (novo !== 'fixo') soltaObrigatoria(validar)
   }
 
   /** Voltar a repetir solta o prazo: prazo só existe em tarefa única. */
@@ -168,6 +215,7 @@ export function FormularioDeTarefa({
     const validar = { shouldValidate: formState.isSubmitted }
     setValue('recorrencia', nova, validar)
     if (nova === 'recorrente') setValue('prazo', null, validar)
+    else soltaObrigatoria(validar)
   }
 
   return (
@@ -259,10 +307,23 @@ export function FormularioDeTarefa({
               rotulo={modo === 'rodizio' ? 'De quem é a vez agora' : 'Com quem fica'}
               opcoes={opcoesDeResponsavel}
               valor={field.value ?? undefined}
-              aoEscolher={field.onChange}
+              aoEscolher={trocaResponsavel}
               erro={fieldState.error?.message}
             />
           )}
+        />
+      ) : null}
+
+      {crianca ? (
+        <CampoDaObrigatoria
+          valor={obrigatoria}
+          aoMudar={mudaObrigatoria}
+          apelido={crianca.apelido}
+          erro={
+            formState.errors.obrigatoria?.message ??
+            formState.errors.diasDaSemana?.message ??
+            formState.errors.fim?.message
+          }
         />
       ) : null}
 

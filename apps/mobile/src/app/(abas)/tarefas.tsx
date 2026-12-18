@@ -14,6 +14,7 @@ import {
   tarefasDaCrianca,
 } from '../../componentes/crianca/listaDaCrianca'
 import { RecompensasDoDia } from '../../componentes/crianca/RecompensasDoDia'
+import { progressoDasObrigatorias, separaObrigatorias } from '../../componentes/tarefa/obrigatoria'
 import { CartaoDeSaldo } from '../../componentes/recompensas/CartaoDeSaldo'
 import { livreParaTrocar } from '../../componentes/recompensas/rotulos'
 import { SemConexao } from '../../componentes/SemConexao'
@@ -252,12 +253,13 @@ export default function Tarefas() {
   const tarefasPorId = new Map(tarefasQuery.data.map((tarefa) => [tarefa.id, tarefa]))
 
   const vazio = souCrianca ? VAZIO_DA_CRIANCA : vazioDoFiltro(filtroAtual, listaDeMoradores, euId)
+  const secoes = souCrianca ? secoesDaCrianca(lista) : [{ key: 'tarefas', titulo: undefined, data: lista }]
   const saldo = saldoQuery.data?.saldo
 
   return (
     <View style={estilos.raiz}>
       <SectionList
-        sections={[{ key: 'tarefas', data: lista }]}
+        sections={secoes}
         keyExtractor={(tarefa) => tarefa.id}
         contentContainerStyle={estilos.conteudo}
         stickySectionHeadersEnabled
@@ -297,12 +299,17 @@ export default function Tarefas() {
             {conclusao.isError ? <Aviso mensagem={mensagemDoErro(conclusao.error)} /> : null}
           </View>
         }
-        renderSectionHeader={() => (
+        renderSectionHeader={({ section }) => (
           <View style={estilos.filtro}>
             {souCrianca ? null : (
               <ChipsDeFiltro rotulo="Mostrar" opcoes={opcoes} valor={filtroAtual} aoEscolher={setFiltro} />
             )}
-            {recado ? (
+            {section.titulo ? (
+              <Text accessibilityRole="header" style={estilos.tituloDaSecao}>
+                {section.titulo}
+              </Text>
+            ) : null}
+            {recado && section.key === secoes[0]?.key ? (
               <View style={estilos.recado} accessibilityLiveRegion="polite">
                 <Icone nome="checkmark-circle" tamanho={18} cor="lime" />
                 <Text style={estilos.recadoTexto}>{recado}</Text>
@@ -311,7 +318,7 @@ export default function Tarefas() {
           </View>
         )}
         renderSectionFooter={({ section }) =>
-          section.data.length === 0 ? <Aviso tom="nota" mensagem={vazio} /> : null
+          section.data.length === 0 && section.key !== 'opcionais' ? <Aviso tom="nota" mensagem={vazio} /> : null
         }
         ListFooterComponent={
           souCrianca && saldo !== undefined && recompensasQuery.data ? (
@@ -353,6 +360,21 @@ export default function Tarefas() {
   )
 }
 
+/**
+ * A lista da criança em duas partes quando ela tem obrigatória hoje (ADR-0030):
+ * primeiro o combinado do dia, com quantas já estão feitas, depois o "mais
+ * pontos". Sem obrigatória hoje, é a lista de sempre, sem título.
+ */
+function secoesDaCrianca(lista: Tarefa[]) {
+  const { obrigatorias, opcionais } = separaObrigatorias(lista)
+  if (obrigatorias.length === 0) return [{ key: 'tarefas', titulo: undefined, data: lista }]
+  const { feitas, total } = progressoDasObrigatorias(obrigatorias)
+  return [
+    { key: 'obrigatorias', titulo: `Obrigatórias de hoje · ${feitas} de ${total}`, data: obrigatorias },
+    { key: 'opcionais', titulo: opcionais.length > 0 ? 'Para ganhar mais' : undefined, data: opcionais },
+  ]
+}
+
 const estilos = StyleSheet.create({
   raiz: { flex: 1, backgroundColor: cores.papel },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.papel },
@@ -391,4 +413,5 @@ const estilos = StyleSheet.create({
   },
   recadoTexto: { ...textos.legenda, ...pesos.medio, color: cores.moss, flexShrink: 1 },
   item: { marginBottom: espacos.sm },
+  tituloDaSecao: { ...textos.corpo, ...pesos.forte, color: cores.tinta },
 })

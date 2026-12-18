@@ -375,6 +375,14 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select with_check ilike '%removida_em IS NULL%' from pg_policies where policyname='crianca_pede_por_si'")"
   afirma "casa_app marca removida_em e continua sem DELETE" "t" \
     "$(como_owner -c "select has_column_privilege('casa_app','recompensas','removida_em','UPDATE') and not has_table_privilege('casa_app','recompensas','DELETE')")"
+  # ── 0020 (ADR-0030): obrigatória da criança, com dias e período. A forma é
+  # CHECK; ser de criança é policy, nas duas de escrita.
+  afirma "obrigatória tem os três CHECKs" "3" \
+    "$(como_owner -c "select count(*) from pg_constraint where conname like 'obrigatoria\_%'")"
+  afirma "obrigatória só de criança ao criar (policy)" "t" \
+    "$(como_owner -c "select with_check ilike '%obrigatoria%crianca%' from pg_policies where policyname='morador_cria_tarefa_na_propria_casa'")"
+  afirma "obrigatória só de criança ao editar (policy)" "t" \
+    "$(como_owner -c "select with_check ilike '%obrigatoria%crianca%' from pg_policies where policyname='morador_edita_as_tarefas_da_casa'")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"
