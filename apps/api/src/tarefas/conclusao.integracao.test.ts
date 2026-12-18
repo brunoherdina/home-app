@@ -112,7 +112,7 @@ async function casaComTres() {
 }
 
 function tarefa(campos: Partial<CriarTarefa>): CriarTarefa {
-  return { titulo: 'Banheiro', peso: 'medio', modo: 'aberta', responsavelId: null, bonusDetestada: false, ...campos }
+  return { titulo: 'Banheiro', peso: 'medio', modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null, ...campos }
 }
 
 async function responsavelDe(tarefaId: string): Promise<string | null> {

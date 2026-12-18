@@ -1119,6 +1119,40 @@ escolheu em 2026-12-17 fazer o convite por link e QR sem esperar a Apple.
   for publicado de novo; até lá ele abre a página, e o botão dela abre o app.
 - PR no `vps-edge` com as três `location` novas, publicado junto com este.
 
+## ADR-0026 — Tarefa única e prazo: "feita" é lido das conclusões, e passar do prazo não faz nada
+
+**Data:** 2026-12-18 · **Status:** ✅ Aceito · **Mexe na decisão de escopo 1 do Épico 2** (concluir é evento, tarefa não guarda estado)
+
+> Número 0026 porque o 0025 está no PR #23 (verificação de e-mail), ainda aberto.
+
+### Contexto
+
+Até aqui toda tarefa voltava depois de feita: "a louça de hoje não termina a louça". O Bruno pediu em
+2026-12-18 tarefas que acontecem uma vez ("buscar o celular no conserto") e prazo com data e hora
+("até amanhã às 16h"). Se o prazo passar, por enquanto nada acontece.
+
+### Decisão
+
+- **Cada tarefa é recorrente ou única** (`recorrencia`, padrão `recorrente`). Recorrente é o que
+  sempre foi.
+- **Única sai da lista depois da primeira conclusão, e isso é lido, não gravado.** A lista mostra a
+  única enquanto não existe linha em `conclusoes` para ela. A tarefa continua sem coluna de "feita":
+  concluir segue sendo evento, e a pergunta é só "existe alguma conclusão desta tarefa?", sem olhar
+  quem fez (ADR-0010).
+- **Única não se conclui duas vezes.** Com a tarefa travada (`FOR UPDATE`), a segunda conclusão e o
+  pedido da criança numa única já feita recebem 409 `TAREFA_UNICA_JA_FEITA`.
+- **Prazo é data e hora com fuso, e só existe em tarefa única** (CHECK `prazo_so_em_tarefa_unica`,
+  repetido no contrato). Prazo de tarefa que volta depende de frequência, que é o Épico 4.
+- **Passar do prazo não muda nada no servidor.** O cartão mostra "Até amanhã às 16h" e, depois,
+  "Passou do prazo" em coral. O que fazer com atraso fica para quando a casa usar e disser.
+
+### Alternativas descartadas
+
+- **Coluna `concluida_em` na tarefa:** seria uma segunda verdade ao lado de `conclusoes`, e o primeiro
+  estado terminal na tabela que o Épico 2 decidiu manter sem estado.
+- **Apagar a tarefa única ao concluir:** as conclusões saem por cascade, e os pontos de quem fez
+  sumiriam.
+
 ## Decisões ainda em aberto
 
 ### Técnicas

@@ -19,7 +19,18 @@ describe('criar tarefa', () => {
       modo: 'aberta',
       responsavelId: null,
       bonusDetestada: false,
+      recorrencia: 'recorrente',
+      prazo: null,
     })
+  })
+
+  it('prazo só em tarefa única, e com data, hora e fuso (ADR-0026)', () => {
+    const prazo = '2026-12-19T19:00:00.000Z'
+    expect(criarTarefaSchema.safeParse({ titulo: 'Celular', recorrencia: 'unica', prazo }).success).toBe(true)
+    expect(criarTarefaSchema.safeParse({ titulo: 'Celular', recorrencia: 'unica', prazo: '2026-12-19T16:00:00-03:00' }).success).toBe(true)
+    expect(criarTarefaSchema.safeParse({ titulo: 'Celular', recorrencia: 'unica' }).success).toBe(true)
+    expect(criarTarefaSchema.safeParse({ titulo: 'Louça', prazo }).success).toBe(false)
+    expect(criarTarefaSchema.safeParse({ titulo: 'Celular', recorrencia: 'unica', prazo: '2026-12-19' }).success).toBe(false)
   })
 
   it('apara o título e reprova vazio e comprido', () => {
@@ -77,7 +88,7 @@ describe('pontos', () => {
 describe('tarefa lida', () => {
   it('não carrega contador, histórico nem pontos — isso seria breakdown por pessoa (ADR-0010)', () => {
     const chaves = Object.keys(tarefaSchema.shape)
-    expect(chaves).toEqual(['id', 'titulo', 'peso', 'modo', 'responsavelId', 'bonusDetestada'])
+    expect(chaves).toEqual(['id', 'titulo', 'peso', 'modo', 'responsavelId', 'bonusDetestada', 'recorrencia', 'prazo'])
     expect(chaves.filter((chave) => /pont|conclu|contador|vezes|ultim/i.test(chave))).toEqual([])
   })
 })

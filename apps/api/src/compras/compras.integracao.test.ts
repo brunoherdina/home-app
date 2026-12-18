@@ -139,8 +139,8 @@ describe('listas por lugar', () => {
   it('lista liga a uma tarefa da casa; a de outra casa é recusada pela policy', async () => {
     const { ana } = await casaComCrianca()
     const outra = await casaComCrianca('Outra casa')
-    const daAna = await comoApp(ana, (db) => criaTarefa(db, { titulo: 'Compras da semana', peso: 'pesado', modo: 'aberta', responsavelId: null, bonusDetestada: false }))
-    const deFora = await comoApp(outra.ana, (db) => criaTarefa(db, { titulo: 'Mercado deles', peso: 'leve', modo: 'aberta', responsavelId: null, bonusDetestada: false }))
+    const daAna = await comoApp(ana, (db) => criaTarefa(db, { titulo: 'Compras da semana', peso: 'pesado', modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }))
+    const deFora = await comoApp(outra.ana, (db) => criaTarefa(db, { titulo: 'Mercado deles', peso: 'leve', modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }))
 
     const lista = await comoApp(ana, (db) => criaLista(db, { nome: 'Mercado', tarefaId: daAna.id }))
     expect(lista.tarefaId).toBe(daAna.id)
@@ -154,7 +154,7 @@ describe('listas por lugar', () => {
 
   it('apagar a tarefa desfaz a ligação e mantém a lista', async () => {
     const { ana } = await casaComCrianca()
-    const tarefa = await comoApp(ana, (db) => criaTarefa(db, { titulo: 'Compras da semana', peso: 'pesado', modo: 'aberta', responsavelId: null, bonusDetestada: false }))
+    const tarefa = await comoApp(ana, (db) => criaTarefa(db, { titulo: 'Compras da semana', peso: 'pesado', modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }))
     const lista = await comoApp(ana, (db) => criaLista(db, { nome: 'Mercado', tarefaId: tarefa.id }))
     await comoApp(ana, (db) => apagaTarefa(db, tarefa.id))
     const detalhe = await comoApp(ana, (db) => leDetalhe(db, lista.id))

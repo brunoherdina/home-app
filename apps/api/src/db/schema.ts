@@ -183,6 +183,12 @@ export const pesoDeTarefa = pgEnum('peso_de_tarefa', ['leve', 'medio', 'pesado']
 export const modoDeTarefa = pgEnum('modo_de_tarefa', ['rodizio', 'fixo', 'aberta'])
 
 /**
+ * Se a tarefa volta (louça) ou acontece uma vez (buscar o celular no
+ * conserto). Espelha `recorrenciaDeTarefaSchema` (contrato).
+ */
+export const recorrenciaDeTarefa = pgEnum('recorrencia_de_tarefa', ['recorrente', 'unica'])
+
+/**
  * Tarefas da casa — semeadas pelo template ao criar a casa (Épico 1, story 6)
  * e, a partir do Épico 2, criadas e divididas pelas pessoas.
  *
@@ -230,6 +236,21 @@ export const tarefas = pgTable(
      * por pontos (Aberta). No Épico 4 passa a ser derivada das preferências.
      */
     bonusDetestada: boolean('bonus_detestada').notNull().default(false),
+    /**
+     * Recorrente é o que sempre foi: concluir não termina a tarefa. Única sai
+     * da lista depois da primeira conclusão — e isso é LIDO de `conclusoes`
+     * (existe uma linha para esta tarefa?), não gravado aqui: a tarefa
+     * continua sem coluna de "feita", e concluir continua sendo evento
+     * (ADR-0026).
+     */
+    recorrencia: recorrenciaDeTarefa('recorrencia').notNull().default('recorrente'),
+    /**
+     * Até quando (data e hora) uma tarefa única tem de ser feita. Só existe
+     * em tarefa única — o CHECK `prazo_so_em_tarefa_unica` (0016, à mão);
+     * prazo de recorrente depende de frequência, que é Épico 4. Passar do
+     * prazo não muda nada no banco: o app só mostra que passou.
+     */
+    prazo: timestamp('prazo', { withTimezone: true }),
     criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
   },
   // Toda leitura de tarefa é escopada por casa (`casa_atual()`), então este

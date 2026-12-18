@@ -5,6 +5,7 @@ import { Cartao } from '../../design-system/componentes/Cartao'
 import { Icone } from '../../design-system/componentes/Icone'
 import { PilulaDePontos } from '../../design-system/componentes/PilulaDePontos'
 import { cores, espacos, pesos, raios, textos } from '../../design-system/tokens'
+import { situacaoDoPrazo } from '../tarefa/prazo'
 import { iconeDaTarefa } from './icones'
 
 type Props = {
@@ -33,6 +34,7 @@ export function CartaoDaCrianca({ tarefa, aoFazer, fazendo, esperandoAdulto }: P
             {tarefa.titulo}
           </Text>
           <PilulaDePontos pontos={pontosDaTarefa(tarefa)} />
+          {tarefa.prazo ? <Prazo prazo={tarefa.prazo} /> : null}
         </View>
       </View>
       {esperandoAdulto ? (
@@ -47,7 +49,20 @@ export function CartaoDaCrianca({ tarefa, aoFazer, fazendo, esperandoAdulto }: P
   )
 }
 
+function Prazo({ prazo }: { prazo: string }) {
+  const situacao = situacaoDoPrazo(prazo, new Date())
+  return (
+    <View style={estilos.prazo}>
+      <Icone nome="time-outline" tamanho={16} cor={situacao.passou ? 'coral' : 'cinza'} />
+      <Text style={[estilos.prazoTexto, situacao.passou && estilos.prazoPassou]}>{situacao.texto}</Text>
+    </View>
+  )
+}
+
 const estilos = StyleSheet.create({
+  prazo: { flexDirection: 'row', alignItems: 'center', gap: espacos.xs },
+  prazoTexto: { ...textos.legenda, color: cores.tinta, flexShrink: 1 },
+  prazoPassou: { ...pesos.medio, color: cores.coral },
   cartao: { gap: espacos.md },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espacos.md },
   figura: {

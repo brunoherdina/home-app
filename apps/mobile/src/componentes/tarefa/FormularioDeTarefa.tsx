@@ -7,6 +7,7 @@ import {
   type ModoDeTarefa,
   type MoradorPublico,
   type PesoDeTarefa,
+  type RecorrenciaDeTarefa,
 } from '@casa/contracts'
 import type { ReactNode } from 'react'
 import { Controller, useForm, type Resolver } from 'react-hook-form'
@@ -18,15 +19,19 @@ import { Chips, type Opcao } from '../../design-system/componentes/Chips'
 import { Tela } from '../../design-system/componentes/Tela'
 import { cores, espacos, textos, type Cor } from '../../design-system/tokens'
 import { CampoDeTexto } from '../CampoDeTexto'
+import { CampoDePrazo } from './CampoDePrazo'
 import { EXPLICACAO_DO_MODO, NOMES_DE_MODO, NOMES_DE_PESO, pontosPorExtenso } from './rotulos'
 
-/** Os cinco campos, todos presentes — editar é mandar o formulário inteiro. */
+/** Todos os campos, sempre presentes — editar é mandar o formulário inteiro. */
 export type FormularioDaTarefa = {
   titulo: string
   peso: PesoDeTarefa
   modo: ModoDeTarefa
   responsavelId: string | null
   bonusDetestada: boolean
+  recorrencia: RecorrenciaDeTarefa
+  /** ISO; só em tarefa única. */
+  prazo: string | null
 }
 
 /** Os defaults do contrato (e do template): aberta, médio, sem dono, sem bônus. */
@@ -36,6 +41,18 @@ export const TAREFA_EM_BRANCO: FormularioDaTarefa = {
   modo: 'aberta',
   responsavelId: null,
   bonusDetestada: false,
+  recorrencia: 'recorrente',
+  prazo: null,
+}
+
+const RECORRENCIAS: readonly Opcao<RecorrenciaDeTarefa>[] = [
+  { valor: 'recorrente', rotulo: 'Repete' },
+  { valor: 'unica', rotulo: 'Uma vez só' },
+]
+
+const EXPLICACAO_DA_RECORRENCIA: Record<RecorrenciaDeTarefa, string> = {
+  recorrente: 'Volta para a lista depois de feita, como a louça.',
+  unica: 'Sai da lista quando alguém fizer, como buscar o celular no conserto.',
 }
 
 const PESOS: readonly PesoDeTarefa[] = ['leve', 'medio', 'pesado']
@@ -112,6 +129,7 @@ export function FormularioDeTarefa({
   })
 
   const modo = watch('modo')
+  const recorrencia = watch('recorrencia')
   const enviar = handleSubmit(aoEnviar)
 
   // Criança fica com tarefa Fixa e pega Aberta, mas não entra na fila do
@@ -148,6 +166,13 @@ export function FormularioDeTarefa({
     if (novo !== 'rodizio') setValue('bonusDetestada', false, validar)
   }
 
+  /** Voltar a repetir solta o prazo: prazo só existe em tarefa única. */
+  function trocaRecorrencia(nova: RecorrenciaDeTarefa) {
+    const validar = { shouldValidate: formState.isSubmitted }
+    setValue('recorrencia', nova, validar)
+    if (nova === 'recorrente') setValue('prazo', null, validar)
+  }
+
   return (
     <Tela
       titulo={titulo}
@@ -168,6 +193,33 @@ export function FormularioDeTarefa({
         maxLength={64}
         placeholder="Lavar a louça"
       />
+
+      <Controller
+        control={control}
+        name="recorrencia"
+        render={({ field, fieldState }) => (
+          <View style={estilos.grupo}>
+            <Chips
+              rotulo="Quantas vezes"
+              opcoes={RECORRENCIAS}
+              valor={field.value}
+              aoEscolher={trocaRecorrencia}
+              erro={fieldState.error?.message}
+            />
+            <Text style={estilos.explicacao}>{EXPLICACAO_DA_RECORRENCIA[field.value]}</Text>
+          </View>
+        )}
+      />
+
+      {recorrencia === 'unica' ? (
+        <Controller
+          control={control}
+          name="prazo"
+          render={({ field, fieldState }) => (
+            <CampoDePrazo valor={field.value} aoMudar={field.onChange} erro={fieldState.error?.message} />
+          )}
+        />
+      ) : null}
 
       <Controller
         control={control}

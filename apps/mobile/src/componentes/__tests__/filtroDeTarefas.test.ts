@@ -19,7 +19,7 @@ const moradores: MoradorPublico[] = [
 ]
 
 function tarefa(id: string, modo: Tarefa['modo'], responsavelId: string | null): Tarefa {
-  return { id, titulo: id, peso: 'medio', modo, responsavelId, bonusDetestada: false }
+  return { id, titulo: id, peso: 'medio', modo, responsavelId, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }
 }
 
 const tarefas: Tarefa[] = [

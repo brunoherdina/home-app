@@ -6,7 +6,7 @@ import { exigeAdulto } from '../db/identidade.js'
 import { pedidos, recompensas, tarefas } from '../db/schema.js'
 import { ErroHttp } from '../erros.js'
 import { ehFaltaDeSaldo, SaldoInsuficienteError, travaTrocasDaCrianca } from '../recompensas/servico.js'
-import { registraConclusao } from './conclusao.js'
+import { recusaUnicaJaFeita, registraConclusao } from './conclusao.js'
 import { TarefaNaoEncontradaError } from './servico.js'
 
 /**
@@ -89,8 +89,13 @@ export class PedidoNaoEncontradoError extends ErroHttp {
 export async function pedeConclusao(db: CasaDb, tarefaId: string): Promise<Pedido> {
   // Tarefa de outra casa é invisível (policy de SELECT) e vira o mesmo 404 de
   // tarefa inexistente, como no `concluiTarefa` do adulto.
-  const [tarefa] = await db.select({ id: tarefas.id }).from(tarefas).where(eq(tarefas.id, tarefaId))
+  const [tarefa] = await db
+    .select({ id: tarefas.id, recorrencia: tarefas.recorrencia })
+    .from(tarefas)
+    .where(eq(tarefas.id, tarefaId))
   if (!tarefa) throw new TarefaNaoEncontradaError()
+  // Única que alguém já fez não vira pedido: o adulto não teria o que aprovar.
+  if (tarefa.recorrencia === 'unica') await recusaUnicaJaFeita(db, tarefaId)
 
   try {
     // SQL cru com lista de colunas explícita, como `criaConvite` e o register:
