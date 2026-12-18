@@ -96,6 +96,8 @@ export default function EditarTarefa() {
         modo: tarefa.modo,
         responsavelId: tarefa.responsavelId,
         bonusDetestada: tarefa.bonusDetestada,
+        recorrencia: tarefa.recorrencia,
+        prazo: tarefa.prazo,
       }}
       moradores={casaQuery.data.moradores}
       euId={casaQuery.data.euId}

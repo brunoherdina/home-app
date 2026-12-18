@@ -1,4 +1,4 @@
-import type { ModoDeTarefa, PesoDeTarefa } from '@casa/contracts'
+import type { ModoDeTarefa } from '@casa/contracts'
 
 /** Como cada modo aparece na tela. O valor do enum é do contrato; o texto é daqui. */
 export const NOMES_DE_MODO: Readonly<Record<ModoDeTarefa, string>> = {
@@ -14,10 +14,9 @@ export const EXPLICACAO_DO_MODO: Readonly<Record<ModoDeTarefa, string>> = {
   fixo: 'Sempre com a mesma pessoa.',
 }
 
-export const NOMES_DE_PESO: Readonly<Record<PesoDeTarefa, string>> = {
-  leve: 'Leve',
-  medio: 'Médio',
-  pesado: 'Pesado',
+/** O esforço da tarefa, de 1 a 5 estrelas — cada estrela vale 1 ponto (ADR-0027). */
+export function estrelasPorExtenso(estrelas: number): string {
+  return estrelas === 1 ? '1 estrela' : `${estrelas} estrelas`
 }
 
 export function pontosPorExtenso(pontos: number): string {

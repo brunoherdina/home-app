@@ -112,7 +112,7 @@ async function casaComTres() {
 }
 
 function tarefa(campos: Partial<CriarTarefa>): CriarTarefa {
-  return { titulo: 'Banheiro', peso: 'medio', modo: 'aberta', responsavelId: null, bonusDetestada: false, ...campos }
+  return { titulo: 'Banheiro', peso: 2, modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null, ...campos }
 }
 
 async function responsavelDe(tarefaId: string): Promise<string | null> {
@@ -234,19 +234,35 @@ describe('concluir — pontos', () => {
   it('são calculados no servidor: peso, mais o bônus da detestada só em rodízio', async () => {
     const { ana } = await casaComTres()
     const banheiro = await comoApp(ana, (db) =>
-      criaTarefa(db, tarefa({ peso: 'pesado', modo: 'rodizio', responsavelId: ana, bonusDetestada: true })),
+      criaTarefa(db, tarefa({ peso: 3, modo: 'rodizio', responsavelId: ana, bonusDetestada: true })),
     )
-    const quintal = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Quintal', peso: 'pesado', modo: 'fixo', responsavelId: ana })))
-    const cama = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Cama', peso: 'leve' })))
+    const quintal = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Quintal', peso: 3, modo: 'fixo', responsavelId: ana })))
+    const cama = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Cama', peso: 1 })))
 
     expect((await comoApp(ana, (db) => concluiTarefa(db, banheiro.id))).pontos).toBe(3 + 2)
     expect((await comoApp(ana, (db) => concluiTarefa(db, quintal.id))).pontos).toBe(3)
     expect((await comoApp(ana, (db) => concluiTarefa(db, cama.id))).pontos).toBe(1)
   })
 
+  it('vai de 1 a 5 estrelas, uma estrela um ponto; fora disso o CHECK recusa (ADR-0027)', async () => {
+    const { ana } = await casaComTres()
+    const mudanca = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Mudança', peso: 5 })))
+    const regar = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Regar', peso: 4 })))
+
+    expect((await comoApp(ana, (db) => concluiTarefa(db, mudanca.id))).pontos).toBe(5)
+    expect((await comoApp(ana, (db) => concluiTarefa(db, regar.id))).pontos).toBe(4)
+
+    await expect(admin.query(`update tarefas set peso = 6 where id = $1`, [regar.id])).rejects.toMatchObject({
+      code: '23514',
+    })
+    await expect(admin.query(`update tarefas set peso = 0 where id = $1`, [regar.id])).rejects.toMatchObject({
+      code: '23514',
+    })
+  })
+
   it('a conclusão volta sem autor: quem a recebe é quem a fez', async () => {
     const { ana } = await casaComTres()
-    const cama = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Cama', peso: 'leve' })))
+    const cama = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Cama', peso: 1 })))
 
     const conclusao = await comoApp(ana, (db) => concluiTarefa(db, cama.id))
 
@@ -289,10 +305,10 @@ describe('pontos da casa', () => {
     const { ana, bia, caio } = await casaComTres()
     const outra = await casaComTres()
     const banheiro = await comoApp(ana, (db) =>
-      criaTarefa(db, tarefa({ peso: 'pesado', modo: 'rodizio', responsavelId: ana, bonusDetestada: true })),
+      criaTarefa(db, tarefa({ peso: 3, modo: 'rodizio', responsavelId: ana, bonusDetestada: true })),
     )
-    const cama = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Cama', peso: 'leve' })))
-    const deLa = await comoApp(outra.ana, (db) => criaTarefa(db, tarefa({ titulo: 'Louça de lá', peso: 'pesado' })))
+    const cama = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Cama', peso: 1 })))
+    const deLa = await comoApp(outra.ana, (db) => criaTarefa(db, tarefa({ titulo: 'Louça de lá', peso: 3 })))
 
     await comoApp(ana, (db) => concluiTarefa(db, banheiro.id)) // 5: pesado + bônus
     await comoApp(bia, (db) => concluiTarefa(db, cama.id)) //     1

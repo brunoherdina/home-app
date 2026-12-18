@@ -1,8 +1,9 @@
-import { asc, eq, sum, type SQL } from 'drizzle-orm'
+import { asc, eq, sql, sum, type SQL } from 'drizzle-orm'
 import { pontosDaTarefa, type Conclusao, type PontosDaCasa } from '@casa/contracts'
 import type { CasaDb } from '../plugins/withUser.js'
 import { moradorDaTransacao } from '../db/identidade.js'
 import { conclusoes, moradores, tarefas } from '../db/schema.js'
+import { ErroHttp } from '../erros.js'
 import { proximoDaVez } from './rodizio.js'
 import { TarefaNaoEncontradaError } from './servico.js'
 
@@ -28,6 +29,25 @@ import { TarefaNaoEncontradaError } from './servico.js'
  * Tarefa de outra casa não aparece no SELECT (policy), e por isso é 404 — a
  * mesma resposta de tarefa inexistente.
  */
+export class TarefaUnicaJaFeitaError extends ErroHttp {
+  constructor() {
+    super(409, 'TAREFA_UNICA_JA_FEITA', 'Essa tarefa era de uma vez só, e alguém já fez.')
+  }
+}
+
+/**
+ * Tarefa única só se conclui uma vez (ADR-0026). Basta existir uma linha em
+ * `conclusoes` da tarefa — quem fez não entra na pergunta. Chamada com a
+ * tarefa já travada (`FOR UPDATE`), duas conclusões juntas da mesma única
+ * esperam uma pela outra e a segunda cai aqui.
+ */
+export async function recusaUnicaJaFeita(db: CasaDb, tarefaId: string): Promise<void> {
+  const { rows } = await db.execute<{ feita: boolean }>(
+    sql`select exists (select 1 from ${conclusoes} where ${conclusoes.tarefaId} = ${tarefaId}) as feita`,
+  )
+  if (rows[0]?.feita) throw new TarefaUnicaJaFeitaError()
+}
+
 export async function concluiTarefa(db: CasaDb, tarefaId: string): Promise<Conclusao> {
   return registraConclusao(db, tarefaId, { moradorId: moradorDaTransacao(), pedidoId: null })
 }
@@ -56,12 +76,14 @@ export async function registraConclusao(
       modo: tarefas.modo,
       responsavelId: tarefas.responsavelId,
       bonusDetestada: tarefas.bonusDetestada,
+      recorrencia: tarefas.recorrencia,
     })
     .from(tarefas)
     .where(eq(tarefas.id, tarefaId))
     .for('update')
 
   if (!tarefa) throw new TarefaNaoEncontradaError()
+  if (tarefa.recorrencia === 'unica') await recusaUnicaJaFeita(db, tarefaId)
 
   const [conclusao] = await db
     .insert(conclusoes)

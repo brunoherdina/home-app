@@ -1,7 +1,7 @@
 import { asc, eq } from 'drizzle-orm'
 import type { CriarTarefa, EditarTarefa, Tarefa } from '@casa/contracts'
 import type { CasaDb } from '../plugins/withUser.js'
-import { colunasDaTarefa, leCasaDaIdentidade } from '../casa/servico.js'
+import { colunasDaTarefa, leCasaDaIdentidade, tarefaAindaAparece } from '../casa/servico.js'
 import { codigoPg } from '../db/erros.js'
 import { exigeAdulto } from '../db/identidade.js'
 import { moradores, tarefas } from '../db/schema.js'
@@ -82,8 +82,14 @@ function traduz(erro: unknown): unknown {
   return erro
 }
 
+/** O payload no formato da coluna: o prazo chega como texto ISO e o Drizzle grava `Date`. */
+function paraColunas(dados: CriarTarefa) {
+  return { ...dados, prazo: dados.prazo === null ? null : new Date(dados.prazo) }
+}
+
 /**
- * `GET /api/tarefas` — as tarefas da casa, na ordem em que nasceram.
+ * `GET /api/tarefas` — as tarefas da casa, na ordem em que nasceram. A tarefa
+ * única já concluída não volta (ADR-0026).
  *
  * Sem `where`: quem escopa é a policy de SELECT (ADR-0002), como em
  * `leCasaPovoada`. A projeção é `colunasDaTarefa` e nada além — nenhuma
@@ -91,7 +97,7 @@ function traduz(erro: unknown): unknown {
  * histórico por pessoa (ADR-0010). Sem casa, a policy devolve lista vazia.
  */
 export async function listaTarefas(db: CasaDb): Promise<Tarefa[]> {
-  return db.select(colunasDaTarefa).from(tarefas).orderBy(asc(tarefas.criadoEm))
+  return db.select(colunasDaTarefa).from(tarefas).where(tarefaAindaAparece).orderBy(asc(tarefas.criadoEm))
 }
 
 /**
@@ -115,7 +121,7 @@ export async function criaTarefa(db: CasaDb, dados: CriarTarefa): Promise<Tarefa
   try {
     const [tarefa] = await db
       .insert(tarefas)
-      .values({ casaId: casa.id, ...dados })
+      .values({ casaId: casa.id, ...paraColunas(dados) })
       .returning(colunasDaTarefa)
     if (!tarefa) throw new Error('INSERT em tarefas não devolveu a linha')
     return tarefa
@@ -126,7 +132,7 @@ export async function criaTarefa(db: CasaDb, dados: CriarTarefa): Promise<Tarefa
 
 /**
  * `PATCH /api/tarefas/:id` — recebe o formulário INTEIRO (ver
- * `editarTarefaSchema`) e substitui os cinco campos de uma vez.
+ * `editarTarefaSchema`) e substitui todos os campos de uma vez.
  *
  * Sem `where casa_id = ...`: a policy de UPDATE (`USING casa_id =
  * casa_atual()`) é quem escopa, e zero linha atualizada é "não existe" para
@@ -137,7 +143,11 @@ export async function editaTarefa(db: CasaDb, id: string, dados: EditarTarefa): 
   await recusaCriancaNoRodizio(db, dados)
   let tarefa: Tarefa | undefined
   try {
-    ;[tarefa] = await db.update(tarefas).set(dados).where(eq(tarefas.id, id)).returning(colunasDaTarefa)
+    ;[tarefa] = await db
+      .update(tarefas)
+      .set(paraColunas(dados))
+      .where(eq(tarefas.id, id))
+      .returning(colunasDaTarefa)
   } catch (erro) {
     throw traduz(erro)
   }

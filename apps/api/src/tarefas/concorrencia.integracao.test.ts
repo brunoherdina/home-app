@@ -116,7 +116,7 @@ async function casaComCrianca() {
 }
 
 function tarefa(campos: Partial<CriarTarefa>): CriarTarefa {
-  return { titulo: 'Arrumar a cama', peso: 'leve', modo: 'aberta', responsavelId: null, bonusDetestada: false, ...campos }
+  return { titulo: 'Arrumar a cama', peso: 1, modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null, ...campos }
 }
 
 /** Crianças primeiro (não têm e-mail para o filtro), depois casas e adultos. */
@@ -189,7 +189,7 @@ describe('a criança aperta "Fiz" duas vezes', () => {
 describe('dois adultos respondendo o mesmo pedido', () => {
   it('aprovam juntos: uma conclusão, pontos contados uma vez, o outro ouve que já foi respondido', async () => {
     const { ana, beto, lia } = await casaComCrianca()
-    const lixo = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Levar o lixo', peso: 'pesado' })))
+    const lixo = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Levar o lixo', peso: 3 })))
     const pedido = await comoApp(lia, (db) => pedeConclusao(db, lixo.id))
 
     const { passaram, recusas } = await juntos(

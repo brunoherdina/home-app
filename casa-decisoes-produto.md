@@ -1147,7 +1147,7 @@ ainda não foi conferida.
 - **Rotas:** `GET /api/conta/email` (e-mail e se está confirmado), `POST /api/conta/email/codigo`
   (reenviar) e `POST /api/conta/email/confirmacao` (conferir). Exigem identidade, mas falam com o
   banco pelo `casa_auth`, escopadas pelo `moradorId` do token.
-- **Tabela `verificacoes_email`** (migration 0016), do `casa_auth`, com a forma de
+- **Tabela `verificacoes_email`** (migration 0018), do `casa_auth`, com a forma de
   `recuperacoes_senha`. O `casa_auth` ganha `UPDATE` só em `moradores.email_verificado_em`.
 
 ### Alternativas descartadas
@@ -1160,12 +1160,82 @@ ainda não foi conferida.
 
 ### Consequências
 
-- Migration 0016, sem mudar dado existente. Pede APK novo (tela de confirmar e aviso na aba Casa).
+- Migration 0018, sem mudar dado existente. Pede APK novo (tela de confirmar e aviso na aba Casa).
 - O e-mail só sai de verdade com `RESEND_API_KEY` e `EMAIL_REMETENTE` no `infra/.env` da VPS e o
   domínio verificado no Resend (ver ADR-0020). Sem eles, o cadastro funciona e o código não chega; o
   log da VPS registra que o e-mail não saiu.
 - Quando o app precisar de e-mail confirmado para alguma coisa (convidar gente de fora, por exemplo),
   a coluna já está lá; a decisão de exigir fica para esse momento.
+
+## ADR-0026 — Tarefa única e prazo: "feita" é lido das conclusões, e passar do prazo não faz nada
+
+**Data:** 2026-12-18 · **Status:** ✅ Aceito · **Mexe na decisão de escopo 1 do Épico 2** (concluir é evento, tarefa não guarda estado)
+
+> Número 0026 porque o 0025 está no PR #23 (verificação de e-mail), ainda aberto.
+
+### Contexto
+
+Até aqui toda tarefa voltava depois de feita: "a louça de hoje não termina a louça". O Bruno pediu em
+2026-12-18 tarefas que acontecem uma vez ("buscar o celular no conserto") e prazo com data e hora
+("até amanhã às 16h"). Se o prazo passar, por enquanto nada acontece.
+
+### Decisão
+
+- **Cada tarefa é recorrente ou única** (`recorrencia`, padrão `recorrente`). Recorrente é o que
+  sempre foi.
+- **Única sai da lista depois da primeira conclusão, e isso é lido, não gravado.** A lista mostra a
+  única enquanto não existe linha em `conclusoes` para ela. A tarefa continua sem coluna de "feita":
+  concluir segue sendo evento, e a pergunta é só "existe alguma conclusão desta tarefa?", sem olhar
+  quem fez (ADR-0010).
+- **Única não se conclui duas vezes.** Com a tarefa travada (`FOR UPDATE`), a segunda conclusão e o
+  pedido da criança numa única já feita recebem 409 `TAREFA_UNICA_JA_FEITA`.
+- **Prazo é data e hora com fuso, e só existe em tarefa única** (CHECK `prazo_so_em_tarefa_unica`,
+  repetido no contrato). Prazo de tarefa que volta depende de frequência, que é o Épico 4.
+- **Passar do prazo não muda nada no servidor.** O cartão mostra "Até amanhã às 16h" e, depois,
+  "Passou do prazo" em coral. O que fazer com atraso fica para quando a casa usar e disser.
+
+### Alternativas descartadas
+
+- **Coluna `concluida_em` na tarefa:** seria uma segunda verdade ao lado de `conclusoes`, e o primeiro
+  estado terminal na tabela que o Épico 2 decidiu manter sem estado.
+- **Apagar a tarefa única ao concluir:** as conclusões saem por cascade, e os pontos de quem fez
+  sumiriam.
+
+## ADR-0027 — Esforço de 1 a 5 estrelas, e cada estrela vale 1 ponto
+
+**Data:** 2026-12-18 · **Status:** ✅ Aceito · **Substitui a decisão de escopo 2 do Épico 2** (peso em 3 níveis)
+
+### Contexto
+
+O esforço da tarefa era um enum de 3 (`leve` / `medio` / `pesado` → 1 / 2 / 3 pontos). O Bruno pediu
+em 2026-12-18 uma escala de 1 a 5 estrelas, que acha mais justa: com três degraus, tarefas bem
+diferentes caíam no mesmo número.
+
+### Decisão
+
+- **O peso é um número de 1 a 5, e cada estrela é 1 ponto.** A coluna `tarefas.peso` vira `smallint`
+  com CHECK `peso_de_1_a_5`, repetido no contrato (`pesoDeTarefaSchema`). O padrão de tarefa nova é 2.
+- **Continuam sendo degraus, não um número livre.** O formulário mostra cinco estrelas para tocar; não
+  há campo para digitar. O motivo da decisão antiga segue valendo: número livre vira negociação de
+  placar.
+- **Tarefas que já existem mantêm o valor que tinham:** leve vira 1, médio 2 e pesado 3. Ninguém perde
+  nem ganha pontos na troca.
+- **Conclusões não mudam.** Cada conclusão guarda os pontos do momento em que foi feita, então o
+  histórico e os saldos ficam iguais.
+- **O bônus da tarefa detestada segue +2, só no rodízio** (ADR-0010). Uma tarefa de 5 estrelas
+  detestada vale 7 para quem está da vez.
+
+### Consequência
+
+O app antigo esperava o peso como texto. Depois que o servidor com esta mudança for publicado, o APK
+antigo não cria nem edita tarefa direito, então o APK novo precisa ser instalado junto.
+
+### Alternativas descartadas
+
+- **Manter os três nomes e só mudar os pontos (1, 3, 5):** continuaria com três degraus, que é o que
+  o Bruno achou pouco.
+- **Estrelas só na tela, com o servidor ainda em 3 níveis:** a tela mostraria uma escala que o banco
+  não guarda.
 
 ## Decisões ainda em aberto
 

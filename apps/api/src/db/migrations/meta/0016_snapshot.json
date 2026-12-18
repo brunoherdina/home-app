@@ -1,5 +1,5 @@
 {
-  "id": "05cba266-6bb2-41e8-8c07-c53da3d2a3ab",
+  "id": "4ca85aba-1a00-440a-b14f-269b9262e04a",
   "prevId": "49a1e233-f04a-4413-9a0f-de064ae1afcc",
   "version": "7",
   "dialect": "postgresql",
@@ -1408,6 +1408,20 @@
           "notNull": true,
           "default": false
         },
+        "recorrencia": {
+          "name": "recorrencia",
+          "type": "recorrencia_de_tarefa",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'recorrente'"
+        },
+        "prazo": {
+          "name": "prazo",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "criado_em": {
           "name": "criado_em",
           "type": "timestamp with time zone",
@@ -1466,95 +1480,6 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
-    },
-    "public.verificacoes_email": {
-      "name": "verificacoes_email",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "morador_id": {
-          "name": "morador_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "codigo_hash": {
-          "name": "codigo_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "expira_em": {
-          "name": "expira_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now() + interval '24 hours'"
-        },
-        "usado_em": {
-          "name": "usado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tentativas": {
-          "name": "tentativas",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "criado_em": {
-          "name": "criado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "verificacoes_email_morador_id_idx": {
-          "name": "verificacoes_email_morador_id_idx",
-          "columns": [
-            {
-              "expression": "morador_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "verificacoes_email_morador_id_moradores_id_fk": {
-          "name": "verificacoes_email_morador_id_moradores_id_fk",
-          "tableFrom": "verificacoes_email",
-          "tableTo": "moradores",
-          "columnsFrom": [
-            "morador_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -1591,6 +1516,14 @@
         "leve",
         "medio",
         "pesado"
+      ]
+    },
+    "public.recorrencia_de_tarefa": {
+      "name": "recorrencia_de_tarefa",
+      "schema": "public",
+      "values": [
+        "recorrente",
+        "unica"
       ]
     },
     "public.tipo_de_casa": {

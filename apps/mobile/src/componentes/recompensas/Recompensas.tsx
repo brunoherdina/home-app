@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { criarRecompensaSchema, PONTOS_POR_PESO, type Recompensa } from '@casa/contracts'
+import { criarRecompensaSchema, PESO_MAXIMO, PESO_MINIMO, type Recompensa } from '@casa/contracts'
 import { useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { Aviso } from '../../design-system/componentes/Aviso'
@@ -17,7 +17,6 @@ import {
   editaRecompensa,
 } from '../../lib/api/recompensas'
 import { mensagemDoErro } from '../../lib/erros'
-import { pontosPorExtenso } from '../tarefa/rotulos'
 import { leCusto, minutosPorExtenso, OPCOES_DE_MINUTOS } from './rotulos'
 
 const OPCOES = OPCOES_DE_MINUTOS.map((minutos) => ({ valor: String(minutos), rotulo: minutosPorExtenso(minutos) }))
@@ -139,7 +138,7 @@ function NovaRecompensa({ aoTerminar }: { aoTerminar: () => void }) {
         maxLength={3}
         placeholder="10"
         erro={erros.custo}
-        dica={`Uma tarefa leve vale ${pontosPorExtenso(PONTOS_POR_PESO.leve)}; uma pesada, ${PONTOS_POR_PESO.pesado}.`}
+        dica={`Cada estrela de tarefa vale 1 ponto: uma tarefa vale de ${PESO_MINIMO} a ${PESO_MAXIMO}.`}
       />
       <Botao titulo="Adicionar" aoTocar={enviar} ocupado={cadastro.isPending} />
       <Botao titulo="Cancelar" variante="texto" aoTocar={aoTerminar} desabilitado={cadastro.isPending} />

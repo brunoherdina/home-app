@@ -3,7 +3,7 @@ import type { Casa, CasaPovoada, CriarCasa } from '@casa/contracts'
 import type { CasaDb } from '../plugins/withUser.js'
 import { codigoPg } from '../db/erros.js'
 import { moradorDaTransacao } from '../db/identidade.js'
-import { casas, moradores, tarefas } from '../db/schema.js'
+import { casas, conclusoes, moradores, tarefas } from '../db/schema.js'
 import { ErroHttp } from '../erros.js'
 import { TEMPLATES } from './templates.js'
 
@@ -20,7 +20,22 @@ export const colunasDaTarefa = {
   modo: tarefas.modo,
   responsavelId: tarefas.responsavelId,
   bonusDetestada: tarefas.bonusDetestada,
+  recorrencia: tarefas.recorrencia,
+  // ISO em UTC, como o `toISOString()` das outras datas do contrato. Formatado
+  // no SQL porque esta projeção serve SELECT e RETURNING iguais.
+  prazo: sql<string | null>`to_char(${tarefas.prazo} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`.as(
+    'prazo',
+  ),
 } as const
+
+/**
+ * As tarefas que ainda aparecem: toda recorrente, e a única que ninguém
+ * concluiu (ADR-0026). "Feita" é lido de `conclusoes` — basta existir uma
+ * linha da tarefa, sem olhar quem —, não é coluna da tarefa.
+ */
+export const tarefaAindaAparece = sql`(${tarefas.recorrencia} = 'recorrente' or not exists (
+  select 1 from ${conclusoes} where ${conclusoes.tarefaId} = ${tarefas.id}
+))`
 
 /** SQLSTATEs que `cria_casa()` levanta (ver 0003_casa_e_tarefas.sql). */
 const JA_TEM_CASA = 'C0001'
@@ -115,7 +130,7 @@ export async function leCasaPovoada(db: CasaDb): Promise<CasaPovoada | null> {
       .select({ id: moradores.id, apelido: moradores.apelido, cor: moradores.cor, papel: moradores.papel })
       .from(moradores)
       .orderBy(asc(moradores.criadoEm)),
-    db.select(colunasDaTarefa).from(tarefas).orderBy(asc(tarefas.criadoEm)),
+    db.select(colunasDaTarefa).from(tarefas).where(tarefaAindaAparece).orderBy(asc(tarefas.criadoEm)),
   ])
 
   // Ter casa já implica ter identidade (a policy de `casas` usa a mesma

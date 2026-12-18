@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import pg from 'pg'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { sql } from 'drizzle-orm'
-import type { CriarTarefa } from '@casa/contracts'
+import { criarTarefaSchema, type CriarTarefa } from '@casa/contracts'
 import * as schema from '../db/schema.js'
 import { conclusoes, pedidos, tarefas } from '../db/schema.js'
 import type { CasaDb } from '../plugins/withUser.js'
@@ -14,7 +14,7 @@ import { criaTokens } from '../auth/tokens.js'
 import { criaServicoDeAuth } from '../auth/servico.js'
 import { concluiTarefa, lePontosDaCasa } from './conclusao.js'
 import { aprovaPedido, listaPedidos, pedeConclusao, recusaPedido } from './pedido.js'
-import { criaTarefa, editaTarefa } from './servico.js'
+import { criaTarefa, editaTarefa, listaTarefas } from './servico.js'
 
 /**
  * Criança moradora contra o Postgres de verdade (ADR-0019, fatia 1).
@@ -118,7 +118,7 @@ async function casaComCrianca() {
 }
 
 function tarefa(campos: Partial<CriarTarefa>): CriarTarefa {
-  return { titulo: 'Arrumar a cama', peso: 'leve', modo: 'aberta', responsavelId: null, bonusDetestada: false, ...campos }
+  return { titulo: 'Arrumar a cama', peso: 1, modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null, ...campos }
 }
 
 /** Crianças primeiro (não têm e-mail para o filtro), depois casas e adultos. */
@@ -208,7 +208,7 @@ describe('o que é só de adulto', () => {
 describe('pedido de conclusão', () => {
   it('a criança pede, nada pontua até um adulto aprovar; aprovado vira UMA conclusão com os pontos dela', async () => {
     const { ana, lia } = await casaComCrianca()
-    const cama = await comoApp(ana, (db) => criaTarefa(db, tarefa({ peso: 'medio' })))
+    const cama = await comoApp(ana, (db) => criaTarefa(db, tarefa({ peso: 2 })))
 
     const pedido = await comoApp(lia, (db) => pedeConclusao(db, cama.id))
     expect(pedido).toMatchObject({ estado: 'pendente', tarefaId: cama.id, criancaId: lia, decididoEm: null })
@@ -418,5 +418,64 @@ describe('pareamento do aparelho', () => {
     expect(await erroDe(comoApp(ana, (db) => revogaSessoesDaCrianca(db, beto)))).toMatchObject({
       codigo: 'CRIANCA_NAO_ENCONTRADA',
     })
+  })
+})
+
+describe('tarefa única e prazo (ADR-0026)', () => {
+  const PRAZO = '2026-12-19T19:00:00.000Z'
+
+  it('volta com o prazo; depois de feita sai da lista e não se conclui de novo', async () => {
+    const { ana, beto, lia } = await casaComCrianca()
+    const celular = await comoApp(ana, (db) =>
+      criaTarefa(db, tarefa({ titulo: 'Buscar o celular no conserto', recorrencia: 'unica', prazo: PRAZO })),
+    )
+    expect(celular).toMatchObject({ recorrencia: 'unica', prazo: PRAZO })
+
+    const lista = await comoApp(beto, (db) => listaTarefas(db))
+    expect(lista.find((t) => t.id === celular.id)).toMatchObject({ prazo: PRAZO })
+
+    await comoApp(beto, (db) => concluiTarefa(db, celular.id))
+
+    expect((await comoApp(ana, (db) => listaTarefas(db))).map((t) => t.id)).not.toContain(celular.id)
+    expect((await comoApp(lia, (db) => leCasaPovoada(db)))?.tarefas.map((t) => t.id)).not.toContain(celular.id)
+    expect(await erroDe(comoApp(ana, (db) => concluiTarefa(db, celular.id)))).toMatchObject({
+      codigo: 'TAREFA_UNICA_JA_FEITA',
+    })
+    expect(await erroDe(comoApp(lia, (db) => pedeConclusao(db, celular.id)))).toMatchObject({
+      codigo: 'TAREFA_UNICA_JA_FEITA',
+    })
+  })
+
+  it('a criança pede a única; aprovada, sai da lista com os pontos dela', async () => {
+    const { ana, lia } = await casaComCrianca()
+    const presente = await comoApp(ana, (db) =>
+      criaTarefa(db, tarefa({ titulo: 'Embrulhar o presente', peso: 3, recorrencia: 'unica' })),
+    )
+
+    const pedido = await comoApp(lia, (db) => pedeConclusao(db, presente.id))
+    expect((await comoApp(lia, (db) => listaTarefas(db))).map((t) => t.id)).toContain(presente.id)
+
+    await comoApp(ana, (db) => aprovaPedido(db, pedido.id))
+    expect((await comoApp(lia, (db) => listaTarefas(db))).map((t) => t.id)).not.toContain(presente.id)
+    expect(await comoApp(lia, (db) => lePontosDaCasa(db))).toMatchObject({ suaParte: 3 })
+  })
+
+  it('a recorrente continua voltando depois de feita', async () => {
+    const { ana } = await casaComCrianca()
+    const louca = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Louça' })))
+    await comoApp(ana, (db) => concluiTarefa(db, louca.id))
+    await comoApp(ana, (db) => concluiTarefa(db, louca.id))
+    expect((await comoApp(ana, (db) => listaTarefas(db))).map((t) => t.id)).toContain(louca.id)
+  })
+
+  it('prazo só em tarefa única: o contrato recusa, e o CHECK também', async () => {
+    expect(criarTarefaSchema.safeParse({ titulo: 'Louça', prazo: PRAZO }).success).toBe(false)
+    expect(criarTarefaSchema.safeParse({ titulo: 'Celular', recorrencia: 'unica', prazo: PRAZO }).success).toBe(true)
+    expect(criarTarefaSchema.safeParse({ titulo: 'Celular', recorrencia: 'unica', prazo: 'amanhã' }).success).toBe(false)
+
+    const { ana } = await casaComCrianca()
+    const louca = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Louça' })))
+    const erro = await erroDe(admin.query(`update tarefas set prazo = now() where id = $1`, [louca.id]))
+    expect(codigoPg(erro)).toBe('23514')
   })
 })

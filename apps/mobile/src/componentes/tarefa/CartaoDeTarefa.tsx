@@ -5,7 +5,8 @@ import { Cartao } from '../../design-system/componentes/Cartao'
 import { Icone } from '../../design-system/componentes/Icone'
 import { PilulaDePontos } from '../../design-system/componentes/PilulaDePontos'
 import { type Cor, cores, espacos, pesos, raios, textos } from '../../design-system/tokens'
-import { NOMES_DE_MODO, NOMES_DE_PESO } from './rotulos'
+import { NOMES_DE_MODO, estrelasPorExtenso } from './rotulos'
+import { situacaoDoPrazo } from './prazo'
 
 type Props = {
   tarefa: Tarefa
@@ -62,11 +63,13 @@ export function CartaoDeTarefa({
           <View style={estilos.textos}>
             <Text style={estilos.titulo}>{tarefa.titulo}</Text>
             <Text style={estilos.detalhe}>
-              {NOMES_DE_MODO[tarefa.modo]} · {NOMES_DE_PESO[tarefa.peso]}
+              {NOMES_DE_MODO[tarefa.modo]} · {estrelasPorExtenso(tarefa.peso)}
+              {tarefa.recorrencia === 'unica' ? ' · Uma vez só' : ''}
             </Text>
           </View>
           <PilulaDePontos pontos={pontosDaTarefa(tarefa)} />
         </View>
+        {tarefa.prazo ? <LinhaDoPrazo prazo={tarefa.prazo} /> : null}
         {comBonus ? (
           <View style={estilos.linha}>
             <Icone nome="flame" tamanho={14} cor="coral" />
@@ -135,7 +138,20 @@ function DeQuemE({ tarefa, moradores, euId }: Pick<Props, 'tarefa' | 'moradores'
   )
 }
 
+/** "Até amanhã às 16h", ou em coral quando passou. Passar não muda nada além disso (ADR-0026). */
+function LinhaDoPrazo({ prazo }: { prazo: string }) {
+  const situacao = situacaoDoPrazo(prazo, new Date())
+  return (
+    <View style={estilos.linha}>
+      <Icone nome="time-outline" tamanho={14} cor={situacao.passou ? 'coral' : 'cinza'} />
+      <Text style={[estilos.prazo, situacao.passou && estilos.prazoPassou]}>{situacao.texto}</Text>
+    </View>
+  )
+}
+
 const estilos = StyleSheet.create({
+  prazo: { ...textos.legenda, color: cores.tinta, flexShrink: 1 },
+  prazoPassou: { ...pesos.medio, color: cores.coral },
   cartao: { padding: 0, gap: 0 },
   corpo: { padding: espacos.md, paddingBottom: espacos.sm, gap: espacos.sm },
   pressionado: { opacity: 0.7 },

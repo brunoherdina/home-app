@@ -169,18 +169,16 @@ export const revokedTokens = pgTable(
 )
 
 /**
- * Peso de esforço — três degraus, e não um número livre (decisão de escopo 2
- * do Épico 2). Quem digita "7" numa tarefa e "3" na outra está negociando
- * placar com quem mora junto, que é o atrito que o produto existe para
- * remover. Vira pontos no servidor (1 / 2 / 3), nunca no cliente.
- */
-export const pesoDeTarefa = pgEnum('peso_de_tarefa', ['leve', 'medio', 'pesado'])
-
-/**
  * Os três modos do manifesto §4: Rodízio gira entre moradores, Fixo tem dono,
  * Aberta qualquer um pega (é o filtro "Livres").
  */
 export const modoDeTarefa = pgEnum('modo_de_tarefa', ['rodizio', 'fixo', 'aberta'])
+
+/**
+ * Se a tarefa volta (louça) ou acontece uma vez (buscar o celular no
+ * conserto). Espelha `recorrenciaDeTarefaSchema` (contrato).
+ */
+export const recorrenciaDeTarefa = pgEnum('recorrencia_de_tarefa', ['recorrente', 'unica'])
 
 /**
  * Tarefas da casa — semeadas pelo template ao criar a casa (Épico 1, story 6)
@@ -205,7 +203,14 @@ export const tarefas = pgTable(
       .notNull()
       .references(() => casas.id, { onDelete: 'cascade' }),
     titulo: text('titulo').notNull(),
-    peso: pesoDeTarefa('peso').notNull().default('medio'),
+    /**
+     * Peso de esforço em estrelas, de 1 a 5 (ADR-0027) — degraus, não número
+     * livre (decisão de escopo 2 do Épico 2): quem digita "7" numa tarefa e
+     * "3" na outra está negociando placar com quem mora junto. O CHECK
+     * `peso_de_1_a_5` (0017, à mão) guarda os degraus. Vira pontos no
+     * servidor (uma estrela, um ponto), nunca no cliente.
+     */
+    peso: smallint('peso').notNull().default(2),
     modo: modoDeTarefa('modo').notNull().default('aberta'),
     /**
      * Quem está da vez (Rodízio) ou o dono (Fixo). NULL em Aberta — o CHECK
@@ -230,6 +235,21 @@ export const tarefas = pgTable(
      * por pontos (Aberta). No Épico 4 passa a ser derivada das preferências.
      */
     bonusDetestada: boolean('bonus_detestada').notNull().default(false),
+    /**
+     * Recorrente é o que sempre foi: concluir não termina a tarefa. Única sai
+     * da lista depois da primeira conclusão — e isso é LIDO de `conclusoes`
+     * (existe uma linha para esta tarefa?), não gravado aqui: a tarefa
+     * continua sem coluna de "feita", e concluir continua sendo evento
+     * (ADR-0026).
+     */
+    recorrencia: recorrenciaDeTarefa('recorrencia').notNull().default('recorrente'),
+    /**
+     * Até quando (data e hora) uma tarefa única tem de ser feita. Só existe
+     * em tarefa única — o CHECK `prazo_so_em_tarefa_unica` (0016, à mão);
+     * prazo de recorrente depende de frequência, que é Épico 4. Passar do
+     * prazo não muda nada no banco: o app só mostra que passou.
+     */
+    prazo: timestamp('prazo', { withTimezone: true }),
     criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
   },
   // Toda leitura de tarefa é escopada por casa (`casa_atual()`), então este

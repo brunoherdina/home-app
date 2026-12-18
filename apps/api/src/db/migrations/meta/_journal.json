@@ -117,8 +117,22 @@
     {
       "idx": 16,
       "version": "7",
-      "when": 1797474439328,
-      "tag": "0016_verificacao_email",
+      "when": 1797585580643,
+      "tag": "0016_tarefa_unica_e_prazo",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797585980787,
+      "tag": "0017_pontos_de_1_a_5",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797586040787,
+      "tag": "0018_verificacao_email",
       "breakpoints": true
     }
   ]

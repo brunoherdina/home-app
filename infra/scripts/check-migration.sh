@@ -348,7 +348,7 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select has_function_privilege('casa_app','remove_crianca(uuid)','EXECUTE') and not has_table_privilege('casa_app','moradores','DELETE')")"
   afirma "as policies do casa_owner para remover só alcançam criança" "2" \
     "$(como_owner -c "select count(*) from pg_policies where policyname like 'remove_crianca_%' and qual ilike '%crianca%'")"
-  # ── 0016 (ADR-0025): confirmar o e-mail. Mesma forma da recuperação: a tabela
+  # ── 0018 (ADR-0025): confirmar o e-mail. Mesma forma da recuperação: a tabela
   # é credencial, do casa_auth; o casa_app não a alcança. O auth marca
   # email_verificado_em (uma coluna) e nada mais.
   afirma "uma policy em verificacoes_email (casa_auth)" "1" \
