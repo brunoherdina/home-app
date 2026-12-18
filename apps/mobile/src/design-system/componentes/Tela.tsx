@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { Text, View } from 'react-native'
+import { View } from 'react-native'
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller'
+import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { entradaEmCascata } from '../movimento'
 import { espacos, textos } from '../tokens'
 import { criaEstilos } from '../tema'
 
@@ -39,6 +41,9 @@ const FOLGA_ACIMA_DO_RODAPE = espacos.xl
  * desenho de borda a borda, a barra de navegação do sistema cobre o fundo da
  * tela — daí o recuo `insets.bottom` no rodapé. Com o teclado aberto esse recuo
  * fica atrás do teclado (`offset.opened`), senão o botão flutuaria longe dele.
+ *
+ * Ao abrir, título, legenda e campos entram em cascata curta, um degrau depois
+ * do outro, enquanto a tela termina de subir.
  */
 export function Tela({ titulo, legenda, children, rodape }: Props) {
   const estilos = useEstilos()
@@ -56,9 +61,17 @@ export function Tela({ titulo, legenda, children, rodape }: Props) {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <Text style={estilos.titulo}>{titulo}</Text>
-        {legenda ? <Text style={estilos.legenda}>{legenda}</Text> : null}
-        <View style={estilos.corpo}>{children}</View>
+        <Animated.Text entering={entradaEmCascata(0)} style={estilos.titulo}>
+          {titulo}
+        </Animated.Text>
+        {legenda ? (
+          <Animated.Text entering={entradaEmCascata(1)} style={estilos.legenda}>
+            {legenda}
+          </Animated.Text>
+        ) : null}
+        <Animated.View entering={entradaEmCascata(2)} style={estilos.corpo}>
+          {children}
+        </Animated.View>
       </KeyboardAwareScrollView>
       {rodape ? (
         <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom }}>

@@ -1,6 +1,7 @@
-import { Pressable } from 'react-native'
+import { entradaDoFlutuante } from '../movimento'
 import { espacos, raios, sombras } from '../tokens'
 import { Icone } from './Icone'
+import { Pressionavel } from './Pressionavel'
 import { criaEstilos } from '../tema'
 
 type Props = {
@@ -12,18 +13,23 @@ type Props = {
 /**
  * O FAB do manifesto §5 — a ação de criar, sempre ao alcance do polegar, no
  * canto de baixo. 56 pt: o tamanho padrão do Material, acima dos 44 mínimos.
+ *
+ * Chega crescendo, logo depois da tela, e encolhe mais que um botão comum sob
+ * o dedo: é pequeno e redondo, e 3% nele nem se veria.
  */
 export function BotaoFlutuante({ rotulo, aoTocar }: Props) {
   const estilos = useEstilos()
   return (
-    <Pressable
+    <Pressionavel
       accessibilityRole="button"
       accessibilityLabel={rotulo}
       onPress={aoTocar}
-      style={({ pressed }) => [estilos.botao, pressed && estilos.pressionado]}
+      encolhe={0.9}
+      entering={entradaDoFlutuante()}
+      style={estilos.botao}
     >
       <Icone nome="add" tamanho={30} cor="sobrePrincipal" />
-    </Pressable>
+    </Pressionavel>
   )
 }
 
@@ -40,5 +46,4 @@ const useEstilos = criaEstilos((cores) => ({
     justifyContent: 'center',
     ...sombras.flutuante,
   },
-  pressionado: { opacity: 0.85 },
 }))

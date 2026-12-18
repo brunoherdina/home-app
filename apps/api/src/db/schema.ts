@@ -250,6 +250,22 @@ export const tarefas = pgTable(
      * prazo não muda nada no banco: o app só mostra que passou.
      */
     prazo: timestamp('prazo', { withTimezone: true }),
+    /**
+     * Obrigatória da criança (ADR-0030): a tarefa Fixa e recorrente que ela
+     * TEM de fazer nos dias escolhidos. Fora disso a tarefa é opcional, o
+     * "mais pontos". Os CHECKs `obrigatoria_*` (0020, à mão) amarram a forma;
+     * que o responsável seja criança é o serviço que confere (CHECK não lê
+     * outra tabela).
+     */
+    obrigatoria: boolean('obrigatoria').notNull().default(false),
+    /**
+     * Dias da semana em que a obrigatória vale, 0 = domingo a 6 = sábado (o
+     * `extract(dow ...)` do Postgres). Só existe em obrigatória, e nunca vazio.
+     */
+    diasDaSemana: smallint('dias_da_semana').array(),
+    /** Primeiro e último dia em que a obrigatória vale, no relógio da casa. Os dois são opcionais. */
+    inicio: date('inicio', { mode: 'string' }),
+    fim: date('fim', { mode: 'string' }),
     criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
   },
   // Toda leitura de tarefa é escopada por casa (`casa_atual()`), então este

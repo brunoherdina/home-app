@@ -24,6 +24,16 @@ export const modoDeTarefaSchema = z.enum(['rodizio', 'fixo', 'aberta'])
  */
 export const recorrenciaDeTarefaSchema = z.enum(['recorrente', 'unica'])
 
+/**
+ * Dia da semana em que uma obrigatória vale (ADR-0030): 0 é domingo e 6 é
+ * sábado, o número do `getDay()` do JavaScript e do `extract(dow ...)` do
+ * Postgres. Espelha o CHECK `obrigatoria_tem_dias`.
+ */
+export const diaDaSemanaSchema = z.number().int().min(0).max(6)
+
+/** Data sem hora (`2026-12-18`), no relógio da casa. */
+export const dataDaCasaSchema = z.iso.date()
+
 export type PesoDeTarefa = z.infer<typeof pesoDeTarefaSchema>
 export type ModoDeTarefa = z.infer<typeof modoDeTarefaSchema>
 export type RecorrenciaDeTarefa = z.infer<typeof recorrenciaDeTarefaSchema>
@@ -101,6 +111,21 @@ export const tarefaSchema = z.object({
   prazo: z.iso.datetime().nullable(),
   /** `livre` por padrão: servidor antigo, sem o campo, não trava nada no app. */
   hoje: situacaoDeHojeSchema.default('livre'),
+  /**
+   * Obrigatória da criança (ADR-0030), com os dias da semana e o período em
+   * que vale. Os defaults são os de uma tarefa comum: servidor antigo, sem os
+   * campos, não muda nada no app.
+   */
+  obrigatoria: z.boolean().default(false),
+  diasDaSemana: z.array(z.number().int()).nullable().default(null),
+  inicio: z.string().nullable().default(null),
+  fim: z.string().nullable().default(null),
+  /**
+   * Se a tarefa é de hoje. Só a obrigatória pode não ser: fora dos dias e do
+   * período dela, ela some da lista da criança. Calculado no servidor, no
+   * relógio da casa, como `hoje`.
+   */
+  valeHoje: z.boolean().default(true),
 })
 
 export type Tarefa = z.infer<typeof tarefaSchema>
@@ -141,6 +166,11 @@ export const criarTarefaSchema = z
     recorrencia: recorrenciaDeTarefaSchema.default('recorrente'),
     /** Data e hora com fuso (o app manda `toISOString()`). */
     prazo: z.iso.datetime({ offset: true }).nullable().default(null),
+    obrigatoria: z.boolean().default(false),
+    /** Só na obrigatória: pelo menos um dia, sem repetir. */
+    diasDaSemana: z.array(diaDaSemanaSchema).min(1).max(7).nullable().default(null),
+    inicio: dataDaCasaSchema.nullable().default(null),
+    fim: dataDaCasaSchema.nullable().default(null),
   })
   .refine((tarefa) => tarefa.modo !== 'aberta' || tarefa.responsavelId === null, {
     message: 'Tarefa aberta não tem responsável — qualquer um pega.',
@@ -153,6 +183,37 @@ export const criarTarefaSchema = z
   .refine((tarefa) => tarefa.prazo === null || tarefa.recorrencia === 'unica', {
     message: 'Prazo só existe em tarefa que acontece uma vez.',
     path: ['prazo'],
+  })
+  // As regras da obrigatória (ADR-0030) são os CHECKs `obrigatoria_*` de 0020
+  // na língua do formulário. Que o responsável seja CRIANÇA é a policy quem
+  // decide; aqui só se exige que haja alguém.
+  .refine(
+    (tarefa) =>
+      !tarefa.obrigatoria ||
+      (tarefa.modo === 'fixo' && tarefa.recorrencia === 'recorrente' && tarefa.responsavelId !== null),
+    {
+      message: 'Obrigatória é uma tarefa Fixa, que repete, com uma criança.',
+      path: ['obrigatoria'],
+    },
+  )
+  .refine((tarefa) => !tarefa.obrigatoria || (tarefa.diasDaSemana?.length ?? 0) > 0, {
+    message: 'Escolha pelo menos um dia da semana.',
+    path: ['diasDaSemana'],
+  })
+  .refine(
+    (tarefa) =>
+      tarefa.diasDaSemana === null || new Set(tarefa.diasDaSemana).size === tarefa.diasDaSemana.length,
+    { message: 'Cada dia aparece uma vez só.', path: ['diasDaSemana'] },
+  )
+  .refine(
+    (tarefa) =>
+      tarefa.obrigatoria ||
+      (tarefa.diasDaSemana === null && tarefa.inicio === null && tarefa.fim === null),
+    { message: 'Dias e período só existem na tarefa obrigatória.', path: ['diasDaSemana'] },
+  )
+  .refine((tarefa) => tarefa.inicio === null || tarefa.fim === null || tarefa.fim >= tarefa.inicio, {
+    message: 'O fim vem depois do começo.',
+    path: ['fim'],
   })
 
 /** Ver `criarTarefaSchema`: editar é mandar o formulário inteiro de novo. */

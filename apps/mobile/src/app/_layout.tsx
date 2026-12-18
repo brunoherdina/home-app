@@ -4,6 +4,7 @@ import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans
 import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold'
 import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold'
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AberturaAnimada } from '../componentes/AberturaAnimada'
 import { Stack, router } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { useFonts } from 'expo-font'
@@ -11,9 +12,11 @@ import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useState } from 'react'
 import { AppState, Platform } from 'react-native'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
+import { useReducedMotion } from 'react-native-reanimated'
 import { ProvedorDeTema } from '../design-system/tema'
 import type { IdDoTema } from '../design-system/temas'
 import { cores, fontes } from '../design-system/tokens'
+import { transicaoDaTela } from '../design-system/transicoes'
 import { ErroDaApi } from '../lib/api/cliente'
 import { sessao } from '../lib/sessao'
 import { guardaTema, leTemaGuardado } from '../lib/temaGuardado'
@@ -85,6 +88,7 @@ export default function RootLayout() {
    * frente; o boot em `index.tsx` é quem o esconde.
    */
   const [fontesProntas, erroDasFontes] = useFonts(FONTES)
+  const semMovimento = useReducedMotion()
 
   /**
    * A cor do app que a pessoa escolheu (aba Casa). Lida de forma síncrona no
@@ -122,13 +126,16 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <StatusBar style="dark" />
           <Stack
-            screenOptions={{
+            screenOptions={({ route }) => ({
               headerStyle: { backgroundColor: cores.papel },
               headerTintColor: cores.tinta,
               headerTitleStyle: { fontFamily: fontes.displayMedio },
               headerShadowVisible: false,
               contentStyle: { backgroundColor: cores.papel },
-            }}
+              // Formulário sobe de baixo, tela empurrada desliza de lado
+              // (design-system/transicoes.ts explica cada plataforma).
+              animation: transicaoDaTela(route.name, Platform.OS, semMovimento),
+            })}
           >
             {/* O boot é invisível: fica atrás do splash e só redireciona. */}
             <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -177,6 +184,7 @@ export default function RootLayout() {
               options={{ title: 'Editar lista', presentation: 'modal' }}
             />
           </Stack>
+          <AberturaAnimada />
         </QueryClientProvider>
       </KeyboardProvider>
     </ProvedorDeTema>

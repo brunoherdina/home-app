@@ -2,19 +2,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LUGARES_SUGERIDOS, type ListaDeCompra } from '@casa/contracts'
 import { Redirect, useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  Text,
-  View,
-} from 'react-native'
+import { FlatList, RefreshControl, Text, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { SemConexao } from '../../componentes/SemConexao'
 import { faltamPorExtenso } from '../../componentes/compras/rotulos'
 import { useSouCrianca } from '../../componentes/compras/useSouCrianca'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { BotaoFlutuante } from '../../design-system/componentes/BotaoFlutuante'
+import { Esqueleto } from '../../design-system/componentes/Esqueleto'
+import { Pressionavel } from '../../design-system/componentes/Pressionavel'
+import { useCascataInicial } from '../../design-system/movimento'
 import { espacos, pesos, raios, textos, sombras } from '../../design-system/tokens'
 import { ErroDaApi } from '../../lib/api/cliente'
 import { buscaListas, chaveDasCompras, criaLista, depoisDeMudarCompras } from '../../lib/api/compras'
@@ -31,6 +28,7 @@ export default function Compras() {
   const cores = useCores()
   const estilos = useEstilos()
   const router = useRouter()
+  const cascata = useCascataInicial()
   const cache = useQueryClient()
   const souCrianca = useSouCrianca()
   const listas = useQuery({ queryKey: chaveDasCompras, queryFn: buscaListas })
@@ -60,11 +58,7 @@ export default function Compras() {
     return <SemConexao aoTentarDeNovo={() => void listas.refetch()} ocupado={listas.isFetching} />
   }
   if (!listas.data) {
-    return (
-      <View style={estilos.centro}>
-        <ActivityIndicator color={cores.principal} />
-      </View>
-    )
+    return <Esqueleto cartoes={3} />
   }
 
   const vazio = souCrianca ? (
@@ -76,16 +70,17 @@ export default function Compras() {
       </Text>
       <View style={estilos.sugestoes}>
         {LUGARES_SUGERIDOS.map((lugar) => (
-          <Pressable
+          <Pressionavel
             key={lugar}
             accessibilityRole="button"
             accessibilityLabel={`Criar a lista ${lugar}`}
             disabled={criacao.isPending}
             onPress={() => criacao.mutate(lugar)}
-            style={({ pressed }) => [estilos.sugestao, pressed && estilos.pressionado]}
+            encolhe={0.94}
+            style={estilos.sugestao}
           >
             <Text style={estilos.textoDaSugestao}>{lugar}</Text>
-          </Pressable>
+          </Pressionavel>
         ))}
       </View>
     </View>
@@ -112,8 +107,10 @@ export default function Compras() {
           criacao.isError ? <Aviso mensagem={mensagemDoErro(criacao.error)} /> : null
         }
         ListEmptyComponent={vazio}
-        renderItem={({ item }) => (
-          <CartaoDaLista lista={item} aoAbrir={() => router.push(`/compras/${item.id}`)} />
+        renderItem={({ item, index }) => (
+          <Animated.View entering={cascata(index)}>
+            <CartaoDaLista lista={item} aoAbrir={() => router.push(`/compras/${item.id}`)} />
+          </Animated.View>
         )}
       />
       {souCrianca === false ? (
@@ -126,23 +123,22 @@ export default function Compras() {
 function CartaoDaLista({ lista, aoAbrir }: { lista: ListaDeCompra; aoAbrir: () => void }) {
   const estilos = useEstilos()
   return (
-    <Pressable
+    <Pressionavel
       accessibilityRole="button"
       accessibilityLabel={`${lista.nome}. ${faltamPorExtenso(lista.faltam)}`}
       onPress={aoAbrir}
-      style={({ pressed }) => [estilos.cartao, pressed && estilos.pressionado]}
+      style={estilos.cartao}
     >
       <Text style={estilos.nome}>{lista.nome}</Text>
       <Text style={lista.faltam > 0 ? estilos.faltam : estilos.nada}>
         {faltamPorExtenso(lista.faltam)}
       </Text>
-    </Pressable>
+    </Pressionavel>
   )
 }
 
 const useEstilos = criaEstilos((cores) => ({
   raiz: { flex: 1, backgroundColor: cores.papel },
-  centro: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.papel },
   conteudo: { padding: espacos.lg, gap: espacos.sm, paddingBottom: espacos.xl * 3 },
   cartao: {
     minHeight: 64,
@@ -153,7 +149,6 @@ const useEstilos = criaEstilos((cores) => ({
     ...sombras.cartao,
     gap: espacos.xs,
   },
-  pressionado: { opacity: 0.85 },
   nome: { ...textos.corpo, color: cores.tinta, ...pesos.medio },
   faltam: { ...textos.legenda, color: cores.principal, ...pesos.medio },
   nada: { ...textos.legenda, color: cores.cinza },

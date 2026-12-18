@@ -66,6 +66,33 @@ async function recusaCriancaNoRodizio(
   if (morador?.papel === 'crianca') throw new CriancaNoRodizioError()
 }
 
+class ObrigatoriaDeAdultoError extends ErroHttp {
+  constructor() {
+    super(
+      422,
+      'OBRIGATORIA_SO_DE_CRIANCA',
+      'Tarefa obrigatória é de criança. Escolha uma criança ou desligue "Obrigatória".',
+    )
+  }
+}
+
+/**
+ * Obrigatória é de criança (ADR-0030). A policy de `tarefas` (0020) já recusa;
+ * a pergunta aqui é só para a resposta dizer o motivo certo, como em
+ * `recusaCriancaNoRodizio`.
+ */
+async function recusaObrigatoriaDeAdulto(
+  db: CasaDb,
+  dados: Pick<CriarTarefa, 'obrigatoria' | 'responsavelId'>,
+): Promise<void> {
+  if (!dados.obrigatoria || !dados.responsavelId) return
+  const [morador] = await db
+    .select({ papel: moradores.papel })
+    .from(moradores)
+    .where(eq(moradores.id, dados.responsavelId))
+  if (morador?.papel === 'adulto') throw new ObrigatoriaDeAdultoError()
+}
+
 /**
  * Traduz o que o banco recusou em resposta HTTP. Só os dois SQLSTATEs de
  * responsável; o resto sobe. Em particular `23514` (CHECK violado: aberta com
@@ -117,6 +144,7 @@ export async function criaTarefa(db: CasaDb, dados: CriarTarefa): Promise<Tarefa
   if (!casa) throw new ErroHttp(409, 'SEM_CASA', 'Você precisa de uma casa antes de criar tarefas.')
   await exigeAdulto(db)
   await recusaCriancaNoRodizio(db, dados)
+  await recusaObrigatoriaDeAdulto(db, dados)
 
   try {
     const [tarefa] = await db
@@ -141,6 +169,7 @@ export async function criaTarefa(db: CasaDb, dados: CriarTarefa): Promise<Tarefa
 export async function editaTarefa(db: CasaDb, id: string, dados: EditarTarefa): Promise<Tarefa> {
   await exigeAdulto(db)
   await recusaCriancaNoRodizio(db, dados)
+  await recusaObrigatoriaDeAdulto(db, dados)
   let tarefa: Tarefa | undefined
   try {
     ;[tarefa] = await db

@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pontosDaTarefa, type Tarefa } from '@casa/contracts'
 import { Redirect, useIsFocused, useRouter } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, RefreshControl, SectionList, Text, View } from 'react-native'
+import { Alert, RefreshControl, SectionList, Text, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { PrimeirosPassos } from '../../componentes/PrimeirosPassos'
 import { AtalhoDeCompras } from '../../componentes/compras/AtalhoDeCompras'
 import { CartaoDaCrianca } from '../../componentes/crianca/CartaoDaCrianca'
@@ -14,6 +15,7 @@ import {
   tarefasDaCrianca,
 } from '../../componentes/crianca/listaDaCrianca'
 import { RecompensasDoDia } from '../../componentes/crianca/RecompensasDoDia'
+import { progressoDasObrigatorias, separaObrigatorias } from '../../componentes/tarefa/obrigatoria'
 import { CartaoDeSaldo } from '../../componentes/recompensas/CartaoDeSaldo'
 import { livreParaTrocar } from '../../componentes/recompensas/rotulos'
 import { SemConexao } from '../../componentes/SemConexao'
@@ -32,6 +34,13 @@ import { Aviso } from '../../design-system/componentes/Aviso'
 import { BotaoFlutuante } from '../../design-system/componentes/BotaoFlutuante'
 import { Icone, type NomeDeIcone } from '../../design-system/componentes/Icone'
 import { ChipsDeFiltro } from '../../design-system/componentes/ChipsDeFiltro'
+import { Esqueleto } from '../../design-system/componentes/Esqueleto'
+import {
+  entradaDeAviso,
+  saidaSuave,
+  useCascataInicial,
+  usePulsoAoMudar,
+} from '../../design-system/movimento'
 import { espacos, pesos, raios, textos, type Cor } from '../../design-system/tokens'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
@@ -77,6 +86,8 @@ function PilulaDoTopo({
   cor: CorDaPaleta
 }) {
   const estilos = useEstilos()
+  // O número dá um pulo quando muda (concluiu, um adulto confirmou).
+  const pulso = usePulsoAoMudar(numero)
   return (
     <View
       style={estilos.pilula}
@@ -88,7 +99,7 @@ function PilulaDoTopo({
         <Text style={estilos.pilulaRotulo} numberOfLines={1}>
           {rotulo}
         </Text>
-        <Text style={estilos.pilulaNumero}>{numero}</Text>
+        <Animated.Text style={[estilos.pilulaNumero, pulso]}>{numero}</Animated.Text>
       </View>
     </View>
   )
@@ -112,6 +123,8 @@ export default function Tarefas() {
   const cores = useCores()
   const estilos = useEstilos()
   const router = useRouter()
+  // Os cartões entram em cascata na primeira vez que a lista aparece.
+  const cascata = useCascataInicial()
   const cache = useQueryClient()
   const focada = useIsFocused()
   const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
@@ -229,11 +242,7 @@ export default function Tarefas() {
     )
   }
   if (casaQuery.isPending || !tarefasQuery.data || !pontosQuery.data) {
-    return (
-      <View style={estilos.centro}>
-        <ActivityIndicator color={cores.principal} />
-      </View>
-    )
+    return <Esqueleto comTopo />
   }
   // A casa sumiu entre o boot e aqui: volta ao ramo do criador.
   if (!casaQuery.data) return <Redirect href="/nova-casa" />
@@ -256,12 +265,13 @@ export default function Tarefas() {
   const tarefasPorId = new Map(tarefasQuery.data.map((tarefa) => [tarefa.id, tarefa]))
 
   const vazio = souCrianca ? VAZIO_DA_CRIANCA : vazioDoFiltro(filtroAtual, listaDeMoradores, euId)
+  const secoes = souCrianca ? secoesDaCrianca(lista) : [{ key: 'tarefas', titulo: undefined, data: lista }]
   const saldo = saldoQuery.data?.saldo
 
   return (
     <View style={estilos.raiz}>
       <SectionList
-        sections={[{ key: 'tarefas', data: lista }]}
+        sections={secoes}
         keyExtractor={(tarefa) => tarefa.id}
         contentContainerStyle={estilos.conteudo}
         stickySectionHeadersEnabled
@@ -301,21 +311,31 @@ export default function Tarefas() {
             {conclusao.isError ? <Aviso mensagem={mensagemDoErro(conclusao.error)} /> : null}
           </View>
         }
-        renderSectionHeader={() => (
+        renderSectionHeader={({ section }) => (
           <View style={estilos.filtro}>
             {souCrianca ? null : (
               <ChipsDeFiltro rotulo="Mostrar" opcoes={opcoes} valor={filtroAtual} aoEscolher={setFiltro} />
             )}
-            {recado ? (
-              <View style={estilos.recado} accessibilityLiveRegion="polite">
+            {section.titulo ? (
+              <Text accessibilityRole="header" style={estilos.tituloDaSecao}>
+                {section.titulo}
+              </Text>
+            ) : null}
+            {recado && section.key === secoes[0]?.key ? (
+              <Animated.View
+                entering={entradaDeAviso()}
+                exiting={saidaSuave()}
+                style={estilos.recado}
+                accessibilityLiveRegion="polite"
+              >
                 <Icone nome="checkmark-circle" tamanho={18} cor="lime" />
                 <Text style={estilos.recadoTexto}>{recado}</Text>
-              </View>
+              </Animated.View>
             ) : null}
           </View>
         )}
         renderSectionFooter={({ section }) =>
-          section.data.length === 0 ? <Aviso tom="nota" mensagem={vazio} /> : null
+          section.data.length === 0 && section.key !== 'opcionais' ? <Aviso tom="nota" mensagem={vazio} /> : null
         }
         ListFooterComponent={
           souCrianca && saldo !== undefined && recompensasQuery.data ? (
@@ -327,8 +347,8 @@ export default function Tarefas() {
             />
           ) : null
         }
-        renderItem={({ item }) => (
-          <View style={estilos.item}>
+        renderItem={({ item, index }) => (
+          <Animated.View entering={cascata(index)} style={estilos.item}>
             {souCrianca ? (
               <CartaoDaCrianca
                 tarefa={item}
@@ -346,7 +366,7 @@ export default function Tarefas() {
                 concluindo={conclusao.isPending && conclusao.variables?.id === item.id}
               />
             )}
-          </View>
+          </Animated.View>
         )}
       />
       {souCrianca ? null : (
@@ -357,9 +377,23 @@ export default function Tarefas() {
   )
 }
 
+/**
+ * A lista da criança em duas partes quando ela tem obrigatória hoje (ADR-0030):
+ * primeiro o combinado do dia, com quantas já estão feitas, depois o "mais
+ * pontos". Sem obrigatória hoje, é a lista de sempre, sem título.
+ */
+function secoesDaCrianca(lista: Tarefa[]) {
+  const { obrigatorias, opcionais } = separaObrigatorias(lista)
+  if (obrigatorias.length === 0) return [{ key: 'tarefas', titulo: undefined, data: lista }]
+  const { feitas, total } = progressoDasObrigatorias(obrigatorias)
+  return [
+    { key: 'obrigatorias', titulo: `Obrigatórias de hoje · ${feitas} de ${total}`, data: obrigatorias },
+    { key: 'opcionais', titulo: opcionais.length > 0 ? 'Para ganhar mais' : undefined, data: opcionais },
+  ]
+}
+
 const useEstilos = criaEstilos((cores) => ({
   raiz: { flex: 1, backgroundColor: cores.papel },
-  centro: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.papel },
   conteudo: { paddingHorizontal: espacos.lg, paddingTop: espacos.md, paddingBottom: espacos.xl * 3 },
   cabecalho: { gap: espacos.md, marginBottom: espacos.sm },
   topo: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
@@ -395,4 +429,5 @@ const useEstilos = criaEstilos((cores) => ({
   },
   recadoTexto: { ...textos.legenda, ...pesos.medio, color: cores.principal, flexShrink: 1 },
   item: { marginBottom: espacos.sm },
+  tituloDaSecao: { ...textos.corpo, ...pesos.forte, color: cores.tinta },
 }))

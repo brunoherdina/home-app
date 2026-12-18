@@ -6,6 +6,7 @@ import { Icone } from '../../design-system/componentes/Icone'
 import { PilulaDePontos } from '../../design-system/componentes/PilulaDePontos'
 import { type Cor, cores, espacos, pesos, raios, textos } from '../../design-system/tokens'
 import { NOMES_DE_MODO, estrelasPorExtenso } from './rotulos'
+import { resumoDaObrigatoria } from './obrigatoria'
 import { situacaoDoPrazo } from './prazo'
 import { criaEstilos } from '../../design-system/tema'
 
@@ -76,6 +77,7 @@ export function CartaoDeTarefa({
           <PilulaDePontos pontos={pontosDaTarefa(tarefa)} />
         </View>
         {tarefa.prazo ? <LinhaDoPrazo prazo={tarefa.prazo} /> : null}
+        {tarefa.obrigatoria ? <LinhaDaObrigatoria tarefa={tarefa} /> : null}
         {comBonus ? (
           <View style={estilos.linha}>
             <Icone nome="flame" tamanho={14} cor="coral" />
@@ -150,6 +152,23 @@ function DeQuemE({ tarefa, moradores, euId }: Pick<Props, 'tarefa' | 'moradores'
   )
 }
 
+/**
+ * "Obrigatória · seg a sex", e "hoje não é dia" fora dos dias ou do período
+ * (ADR-0030). Nesse caso a criança nem vê a tarefa; o adulto vê, para editar.
+ */
+function LinhaDaObrigatoria({ tarefa }: { tarefa: Tarefa }) {
+  const estilos = useEstilos()
+  return (
+    <View style={estilos.linha}>
+      <Icone nome="alert-circle-outline" tamanho={14} cor={tarefa.valeHoje ? 'principal' : 'cinza'} />
+      <Text style={[estilos.obrigatoria, !tarefa.valeHoje && estilos.obrigatoriaHojeNao]}>
+        {resumoDaObrigatoria(tarefa)}
+        {tarefa.valeHoje ? '' : ' · hoje não é dia'}
+      </Text>
+    </View>
+  )
+}
+
 /** "Até amanhã às 16h", ou em coral quando passou. Passar não muda nada além disso (ADR-0026). */
 function LinhaDoPrazo({ prazo }: { prazo: string }) {
   const estilos = useEstilos()
@@ -164,6 +183,8 @@ function LinhaDoPrazo({ prazo }: { prazo: string }) {
 
 const useEstilos = criaEstilos((cores) => ({
   prazo: { ...textos.legenda, color: cores.tinta, flexShrink: 1 },
+  obrigatoria: { ...textos.legenda, ...pesos.medio, color: cores.principal, flexShrink: 1 },
+  obrigatoriaHojeNao: { color: cores.cinza },
   prazoPassou: { ...pesos.medio, color: cores.coral },
   cartao: { padding: 0, gap: 0 },
   corpo: { padding: espacos.md, paddingBottom: espacos.sm, gap: espacos.sm },

@@ -228,3 +228,22 @@ Os **nomes** vêm da identidade definida (handoff §5): `moss`, `amber`, `coral`
 `lime`. Os **valores** em `src/design-system/tokens.ts` são provisórios — o
 `tokens.json` ainda não foi exportado do Figma. Não desenhar tela de produto em
 cima deles.
+
+## Movimento
+
+Animação mora em `src/design-system/movimento.ts`, como cor mora em `tokens.ts`:
+durações, molas e entradas prontas (`entradaEmCascata`, `entradaSuave`,
+`saidaSuave`, `rearranjo`, `usePulsoAoMudar`). Tudo com `react-native-reanimated`,
+que já estava no app, então nada disto pede APK novo.
+
+- Toque: `Pressionavel` encolhe sob o dedo e volta com mola. `Botao`,
+  `BotaoFlutuante` e os chips já usam.
+- Carregando: `Esqueleto` mostra cartões com a forma do que vem, no lugar do giro
+  solto.
+- Listas: cascata curta na primeira vez (`useCascataInicial`, que não anima o que
+  monta ao rolar) e vizinhos que escorregam quando um item entra ou sai.
+- Telas: `transicoes.ts` decide como cada tela da pilha entra; abas deslizam de
+  leve ao trocar.
+
+"Reduzir movimento" do celular manda em tudo: com ele ligado, nada desliza nem
+pula, as coisas só aparecem. Quem anima à mão confere `useReducedMotion()`.
