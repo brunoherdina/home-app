@@ -160,6 +160,30 @@ export const redefinicaoComConfirmacaoSchema = redefinicaoDeSenhaSchema
     exigeConfirmacao<RedefinicaoDeSenha & { confirmacao: string }>('novaSenha'),
   )
 
+/**
+ * Confirmar o e-mail (ADR-0025): o código de 6 números que o cadastro manda.
+ * Mesmo formato do código de recuperação, e a mesma tolerância a espaço e
+ * traço de quem copia do e-mail. A conta vem do access token, não do corpo.
+ */
+export const confirmacaoDeEmailSchema = z.object({
+  codigo: codigoDeRecuperacaoSchema,
+})
+
+/** Validade do código de confirmação. Quem decide é o default do banco (0016); o número é para a tela. */
+export const HORAS_DE_VALIDADE_DA_VERIFICACAO = 24
+
+/**
+ * Resposta de `GET /api/conta/email` e da confirmação.
+ *
+ * `email` nulo é conta sem e-mail (criança pareada, ADR-0019): não há o que
+ * confirmar, e a tela não oferece nada. É o e-mail da PRÓPRIA conta — nenhuma
+ * rota devolve o e-mail de outro morador (`moradorPublicoSchema`).
+ */
+export const estadoDoEmailSchema = z.object({
+  email: z.string().nullable(),
+  verificado: z.boolean(),
+})
+
 export type Registro = z.infer<typeof registroSchema>
 export type Login = z.infer<typeof loginSchema>
 export type Refresh = z.infer<typeof refreshSchema>
@@ -168,3 +192,5 @@ export type RegistroComConfirmacao = z.infer<typeof registroComConfirmacaoSchema
 export type PedidoDeRecuperacao = z.infer<typeof pedidoDeRecuperacaoSchema>
 export type RedefinicaoDeSenha = z.infer<typeof redefinicaoDeSenhaSchema>
 export type RedefinicaoComConfirmacao = z.infer<typeof redefinicaoComConfirmacaoSchema>
+export type ConfirmacaoDeEmail = z.infer<typeof confirmacaoDeEmailSchema>
+export type EstadoDoEmail = z.infer<typeof estadoDoEmailSchema>

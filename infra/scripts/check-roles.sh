@@ -59,7 +59,7 @@ afirma "casa_auth não é dono de nenhuma tabela" "0" \
   "$(exec_sql "select count(*) from pg_tables where schemaname = 'public' and tableowner = 'casa_auth'")"
 
 # O raio do casa_auth é fechado por LISTA: fora de moradores/sessoes/
-# revoked_tokens/recuperacoes_senha, nenhum SELECT — nem de tabela, nem de coluna. É o que o
+# revoked_tokens/recuperacoes_senha/verificacoes_email, nenhum SELECT — nem de tabela, nem de coluna. É o que o
 # ADR-0013 promete ("nada de tarefas, objetivos ou dado sensível") e o que
 # reprova um GRANT distraído em migration futura. has_table_privilege não
 # enxerga grant por coluna, por isso o has_any_column_privilege junto.
@@ -74,7 +74,7 @@ fora_da_lista="$(exec_sql "select coalesce(string_agg(c.relname, ', '), '')
   join pg_namespace n on n.oid = c.relnamespace
  where n.nspname = 'public'
    and c.relkind = 'r'
-   and c.relname not in ('moradores', 'sessoes', 'revoked_tokens', 'recuperacoes_senha')
+   and c.relname not in ('moradores', 'sessoes', 'revoked_tokens', 'recuperacoes_senha', 'verificacoes_email')
    and (has_table_privilege('casa_auth', c.oid, 'SELECT')
         or has_any_column_privilege('casa_auth', c.oid, 'SELECT'))")"
 afirma "casa_auth sem SELECT fora da lista de credencial" "" "$fora_da_lista"
@@ -84,6 +84,8 @@ afirma "casa_auth sem SELECT fora da lista de credencial" "" "$fora_da_lista"
 # tabela passaria despercebido. As mesmas tabelas, agora para escrita. A
 # quarta, recuperacoes_senha, entrou com o ADR-0020: é credencial (o código que
 # troca a senha), e quem esqueceu a senha não tem identidade para outro role.
+# A quinta, verificacoes_email (ADR-0025), pelo mesmo motivo: o código confirma
+# um e-mail, e o casa_app não lê e-mail.
 #
 # DELETE aparece só no teste de tabela: não existe privilégio DELETE por
 # coluna, e passá-lo para has_any_column_privilege é erro de execução, não
@@ -93,7 +95,7 @@ escrita_fora_da_lista="$(exec_sql "select coalesce(string_agg(c.relname, ', '), 
   join pg_namespace n on n.oid = c.relnamespace
  where n.nspname = 'public'
    and c.relkind = 'r'
-   and c.relname not in ('moradores', 'sessoes', 'revoked_tokens', 'recuperacoes_senha')
+   and c.relname not in ('moradores', 'sessoes', 'revoked_tokens', 'recuperacoes_senha', 'verificacoes_email')
    and (has_table_privilege('casa_auth', c.oid, 'INSERT')
         or has_table_privilege('casa_auth', c.oid, 'UPDATE')
         or has_table_privilege('casa_auth', c.oid, 'DELETE')

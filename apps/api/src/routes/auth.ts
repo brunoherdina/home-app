@@ -13,6 +13,8 @@ import {
 import { ErroHttp, SessaoInvalidaError } from '../erros.js'
 import { auth, correio as correioPadrao } from '../auth/instancia.js'
 import type { Correio } from '../email/correio.js'
+import { pedeCodigoNoCadastro } from '../auth/verificacao.js'
+import { enviaCodigoDeVerificacao } from './conta.js'
 import { valida } from './valida.js'
 
 /**
@@ -26,9 +28,9 @@ import { valida } from './valida.js'
  * exige identidade, e o `onRequest` daqui vale para o plugin inteiro — juntar
  * as duas coisas daria `exigeIdentidade` a register e login.
  *
- * Fora do escopo desta story, de propósito: `verify-email` (o transporte do
- * e-mail só existe no Épico 0b — token que ninguém consegue resgatar seria
- * decoração) e `google` (ADR-0003, ainda sem client id).
+ * O cadastro já manda o código de confirmar o e-mail (ADR-0025); conferir e
+ * reenviar moram em `routes/conta.ts`, porque exigem identidade. Fora do
+ * escopo, de propósito: `google` (ADR-0003, ainda sem client id).
  */
 type OpcoesDasRotasAuth = {
   /** Injetável para o teste ler o código sem caixa de e-mail. */
@@ -59,7 +61,15 @@ export const rotasAuth: FastifyPluginAsync<OpcoesDasRotasAuth> = async (app, opc
     { config: { rateLimit: { max: 10, timeWindow: '1 hour' } } },
     async (request, reply) => {
       const dados = valida(registroSchema, request.body)
-      const par = await request.semIdentidade((db) => auth.registra(db, dados))
+      const { par, verificacao } = await request.semIdentidade(async (db) => {
+        const novo = await auth.registra(db, dados)
+        // Na MESMA transação: o código só existe se a conta existe.
+        const verificacao = await pedeCodigoNoCadastro(db, dados.email)
+        return { par: novo, verificacao }
+      })
+      // Depois do commit e sem `await`: e-mail que não sai não impede o cadastro
+      // (ADR-0025 — confirmar não é condição para nada).
+      enviaCodigoDeVerificacao(correio, verificacao, request.log)
       return reply.status(201).send(parDeTokensSchema.parse(par))
     },
   )
