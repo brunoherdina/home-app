@@ -1348,6 +1348,39 @@ mês ou da semana. Esta é a fatia 1: só a obrigatória.
   dia, na conferência da troca (`saldo_cobre_a_troca`).
 - **Fatia 3:** o saldo zera num dia fixo do mês ou da semana, escolhido pelo adulto.
 
+## ADR-0031 — Ajustes por criança, limite de pontos por dia e obrigatórias antes da troca
+
+**Data:** 2026-12-18 · **Status:** ✅ Aceito (fatia 2 de 3) · Continua o [ADR-0030](#adr-0030--tarefa-obrigatória-da-criança-com-dias-da-semana-e-período)
+
+### Contexto
+
+O Bruno escolheu em 2026-12-18 que as regras da troca são configuradas pelo adulto, para cada criança;
+que sem limite por dia é o padrão até um adulto ligar; e que, sem as obrigatórias do dia feitas, as
+trocas daquele dia travam.
+
+### Decisão
+
+- **Ajustes por criança** em `ajustes_da_crianca` (0021), uma linha por criança, criada na primeira
+  gravação. Sem linha é o padrão: nada limitado. O adulto lê e grava os de uma criança da casa; a
+  criança lê só os dela. Sem DELETE: "sem limite" é `limite_diario` nulo, e a linha sai com a criança.
+- **Limite de pontos por dia** (`limite_diario`, de 1 a 500): as trocas liberadas e as pendentes do dia
+  do pedido, mais esta, não passam do limite. Recusada não conta.
+- **Obrigatórias antes da troca:** toda obrigatória da criança que vale no dia tem de ter conclusão
+  naquele dia. Ao pedir a troca, um "Fiz" esperando um adulto também vale; ao liberar, só a conclusão.
+- **O banco é a lei:** as duas regras moram no trigger `saldo_cobre_a_troca`, ao lado da conta do
+  saldo, no pedido e na liberação, sob a RLS de quem escreve. O serviço só dá nome à recusa
+  (`OBRIGATORIAS_ANTES_DA_TROCA`, `LIMITE_DO_DIA`, `SALDO_INSUFICIENTE`), nessa ordem.
+- **O dia é o do pedido**, no relógio da casa. Liberar amanhã uma troca pedida hoje confere as regras
+  de hoje.
+- **No app:** "Ajustes" no cartão de cada criança, na aba Casa. A criança vê "Hoje ainda dá para gastar
+  N pontos" e, sem as obrigatórias, "Primeiro as obrigatórias de hoje"; o botão de trocar dá lugar ao
+  motivo.
+
+### Consequências
+
+- O app antigo não conhece as regras: pede a troca e recebe a recusa do servidor com a mensagem dele.
+- **Fatia 3:** o saldo zera num dia fixo do mês ou da semana, configurado nos mesmos ajustes.
+
 ## Decisões ainda em aberto
 
 ### Técnicas

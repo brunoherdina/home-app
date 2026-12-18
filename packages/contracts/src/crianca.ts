@@ -44,3 +44,25 @@ export type CriarCrianca = z.infer<typeof criarCriancaSchema>
 export type Crianca = z.infer<typeof criancaSchema>
 export type Pareamento = z.infer<typeof pareamentoSchema>
 export type ParearAparelho = z.infer<typeof parearAparelhoSchema>
+
+/** O maior limite de pontos por dia que um adulto escolhe. Espelha o CHECK `limite_diario_de_1_a_500` (0021). */
+export const LIMITE_DIARIO_MAXIMO = 500
+
+/**
+ * Os ajustes de UMA criança (ADR-0031), que um adulto da casa configura:
+ * `GET`/`PUT /api/casa/criancas/:id/ajustes` (o adulto) e `GET /api/eu/ajustes`
+ * (a criança, os dela).
+ *
+ * `limiteDiario`: quantos pontos ela pode gastar em trocas num dia, contando
+ * as liberadas e as que esperam um adulto. `null` é sem limite, o padrão.
+ *
+ * `strictObject`: é a regra de uma criança, nunca uma lista.
+ */
+export const ajustesDaCriancaSchema = z.strictObject({
+  limiteDiario: z.number().int().min(1).max(LIMITE_DIARIO_MAXIMO).nullable(),
+})
+
+/** `PUT` manda os ajustes inteiros, como o formulário de tarefa. */
+export const editarAjustesDaCriancaSchema = ajustesDaCriancaSchema
+
+export type AjustesDaCrianca = z.infer<typeof ajustesDaCriancaSchema>

@@ -26,3 +26,16 @@ describe('cadastro de criança (ADR-0023)', () => {
     }
   })
 })
+
+describe('ajustes da criança (ADR-0031)', () => {
+  it('limite de 1 a 500 pontos, ou nulo para sem limite', async () => {
+    const { ajustesDaCriancaSchema } = await import('./crianca')
+    expect(ajustesDaCriancaSchema.safeParse({ limiteDiario: null }).success).toBe(true)
+    expect(ajustesDaCriancaSchema.safeParse({ limiteDiario: 10 }).success).toBe(true)
+    expect(ajustesDaCriancaSchema.safeParse({ limiteDiario: 0 }).success).toBe(false)
+    expect(ajustesDaCriancaSchema.safeParse({ limiteDiario: 501 }).success).toBe(false)
+    expect(ajustesDaCriancaSchema.safeParse({ limiteDiario: 2.5 }).success).toBe(false)
+    // Uma criança por resposta: campo a mais é recusado.
+    expect(ajustesDaCriancaSchema.safeParse({ limiteDiario: 10, criancaId: 'x' }).success).toBe(false)
+  })
+})

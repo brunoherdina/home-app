@@ -15,6 +15,7 @@ import {
 } from '../../componentes/crianca/listaDaCrianca'
 import { RecompensasDoDia } from '../../componentes/crianca/RecompensasDoDia'
 import { CartaoDeSaldo } from '../../componentes/recompensas/CartaoDeSaldo'
+import { livreHoje, regraDoDia } from '../../componentes/recompensas/regraDoDia'
 import { livreParaTrocar } from '../../componentes/recompensas/rotulos'
 import { SemConexao } from '../../componentes/SemConexao'
 import { Aviso } from '../../design-system/componentes/Aviso'
@@ -23,9 +24,11 @@ import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
 import { buscaPedidos, chaveDosPedidos } from '../../lib/api/pedidos'
 import {
+  buscaAjustesDaCrianca,
   buscaRecompensas,
   buscaSaldoDaCrianca,
   chaveDasRecompensas,
+  chaveDosAjustes,
   chaveDoSaldo,
 } from '../../lib/api/recompensas'
 import { buscaTarefas, chaveDasTarefas } from '../../lib/api/tarefas'
@@ -57,6 +60,7 @@ export default function VerComo() {
   })
   const saldoQuery = useQuery({ queryKey: [...chaveDoSaldo, id], queryFn: () => buscaSaldoDaCrianca(id) })
   const recompensasQuery = useQuery({ queryKey: chaveDasRecompensas, queryFn: buscaRecompensas })
+  const ajustesQuery = useQuery({ queryKey: [...chaveDosAjustes, id], queryFn: () => buscaAjustesDaCrianca(id) })
   const [puxando, setPuxando] = useState(false)
 
   const consultas = [casaQuery, tarefasQuery, pedidosQuery, saldoQuery, recompensasQuery]
@@ -163,7 +167,10 @@ export default function VerComo() {
       {opcionais.map(cartao)}
       <RecompensasDoDia
         recompensas={recompensasDaCrianca(recompensasQuery.data)}
-        livre={livreParaTrocar(saldo, pedidos)}
+        livre={livreHoje(
+          livreParaTrocar(saldo, pedidos),
+          regraDoDia(ajustesQuery.data?.limiteDiario ?? null, lista, pedidos),
+        )}
         paraGanharHoje={pontosParaGanharHoje(lista, pedidos)}
         aoTrocar={() => soParaVer()}
       />

@@ -383,6 +383,15 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select with_check ilike '%obrigatoria%crianca%' from pg_policies where policyname='morador_cria_tarefa_na_propria_casa'")"
   afirma "obrigatória só de criança ao editar (policy)" "t" \
     "$(como_owner -c "select with_check ilike '%obrigatoria%crianca%' from pg_policies where policyname='morador_edita_as_tarefas_da_casa'")"
+  # ── 0021 (ADR-0031): ajustes de cada criança e as regras novas da troca.
+  afirma "ajustes_da_crianca com RLS forçada" "t|t" \
+    "$(como_owner -c "select relrowsecurity, relforcerowsecurity from pg_class where relname='ajustes_da_crianca'")"
+  afirma "ajustes_da_crianca: três policies (ler, criar, editar)" "3" \
+    "$(como_owner -c "select count(*) from pg_policies where tablename='ajustes_da_crianca'")"
+  afirma "casa_app não apaga ajustes (sem limite é nulo)" "f" \
+    "$(como_owner -c "select has_table_privilege('casa_app','ajustes_da_crianca','DELETE')")"
+  afirma "a troca confere o limite do dia e as obrigatórias" "t" \
+    "$(como_owner -c "select prosrc ilike '%limite_do_dia%' and prosrc ilike '%obrigatorias_antes_da_troca%' from pg_proc where proname='confere_saldo_da_troca'")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"

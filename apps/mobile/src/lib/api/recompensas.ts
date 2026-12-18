@@ -1,8 +1,10 @@
 import {
+  ajustesDaCriancaSchema,
   listaDeRecompensasSchema,
   pedidoDeTrocaSchema,
   recompensaSchema,
   saldoSchema,
+  type AjustesDaCrianca,
   type CriarRecompensa,
   type EditarRecompensa,
   type PedidoDeTroca,
@@ -11,7 +13,7 @@ import {
 } from '@casa/contracts'
 import { requisita } from './cliente'
 
-export { chaveDasRecompensas, chaveDoSaldo, depoisDeMudarRecompensas } from './chaves'
+export { chaveDasRecompensas, chaveDosAjustes, chaveDoSaldo, depoisDeMudarRecompensas } from './chaves'
 
 /** As recompensas da casa (ADR-0022): a criança recebe só as ativas. */
 export function buscaRecompensas(): Promise<Recompensa[]> {
@@ -59,4 +61,25 @@ export function buscaMeuSaldo(): Promise<Saldo> {
 /** O saldo de UMA criança, lido por um adulto da casa. */
 export function buscaSaldoDaCrianca(criancaId: string): Promise<Saldo> {
   return requisita(`/api/casa/criancas/${criancaId}/saldo`, { valida: (dado) => saldoSchema.parse(dado) })
+}
+
+/** Os ajustes da própria criança (ADR-0031): o limite de pontos por dia. */
+export function buscaMeusAjustes(): Promise<AjustesDaCrianca> {
+  return requisita('/api/eu/ajustes', { valida: (dado) => ajustesDaCriancaSchema.parse(dado) })
+}
+
+/** Os ajustes de UMA criança, lidos por um adulto da casa. */
+export function buscaAjustesDaCrianca(criancaId: string): Promise<AjustesDaCrianca> {
+  return requisita(`/api/casa/criancas/${criancaId}/ajustes`, {
+    valida: (dado) => ajustesDaCriancaSchema.parse(dado),
+  })
+}
+
+/** Um adulto grava os ajustes inteiros de uma criança. */
+export function gravaAjustesDaCrianca(criancaId: string, dados: AjustesDaCrianca): Promise<AjustesDaCrianca> {
+  return requisita(`/api/casa/criancas/${criancaId}/ajustes`, {
+    method: 'PUT',
+    body: JSON.stringify(dados),
+    valida: (dado) => ajustesDaCriancaSchema.parse(dado),
+  })
 }
