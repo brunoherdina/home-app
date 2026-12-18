@@ -98,6 +98,16 @@ export default function EditarTarefa() {
         bonusDetestada: tarefa.bonusDetestada,
         recorrencia: tarefa.recorrencia,
         prazo: tarefa.prazo,
+        // Obrigatória que ficou sem ninguém (a criança foi removida) volta a
+        // ser uma tarefa comum no formulário: obrigatória é de uma criança.
+        ...(tarefa.obrigatoria && tarefa.responsavelId !== null
+          ? {
+              obrigatoria: true,
+              diasDaSemana: tarefa.diasDaSemana,
+              inicio: tarefa.inicio,
+              fim: tarefa.fim,
+            }
+          : { obrigatoria: false, diasDaSemana: null, inicio: null, fim: null }),
       }}
       moradores={casaQuery.data.moradores}
       euId={casaQuery.data.euId}

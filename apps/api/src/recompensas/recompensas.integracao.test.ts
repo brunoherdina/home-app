@@ -18,6 +18,7 @@ import {
   leSaldoDaCrianca,
   listaRecompensas,
   pedeTroca,
+  removeRecompensa,
 } from './servico.js'
 
 /**
@@ -99,7 +100,7 @@ async function casaComCrianca() {
 }
 
 function tarefa(campos: Partial<CriarTarefa>): CriarTarefa {
-  return { titulo: 'Arrumar a cama', peso: 1, modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null, ...campos }
+  return { titulo: 'Arrumar a cama', peso: 1, modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null, obrigatoria: false, diasDaSemana: null, inicio: null, fim: null, ...campos }
 }
 
 /** Crianças primeiro (não têm e-mail para o filtro), depois casas e adultos. */
@@ -209,6 +210,124 @@ describe('recompensas da casa', () => {
     expect(await erroDe(comoApp(outra.ana, (db) => editaRecompensa(db, tv.id, { custo: 1 })))).toMatchObject({
       codigo: 'RECOMPENSA_NAO_ENCONTRADA',
     })
+  })
+})
+
+describe('tempo opcional (ADR-0030)', () => {
+  it('recompensa sem tempo: a criança vê, pede e um adulto libera; o pedido vai sem minutos', async () => {
+    const base = await casaComCrianca()
+    const cama = await comoApp(base.ana, (db) => criaTarefa(db, tarefa({})))
+    await ganha(base.casa, base.lia, cama.id, [5])
+    const bici = await comoApp(base.ana, (db) => criaRecompensa(db, { titulo: 'Andar de bicicleta', minutos: null, custo: 3 }))
+    expect(bici).toMatchObject({ titulo: 'Andar de bicicleta', minutos: null, custo: 3, ativa: true })
+    expect(await comoApp(base.lia, (db) => listaRecompensas(db))).toEqual([bici])
+
+    const troca = await comoApp(base.lia, (db) => pedeTroca(db, bici.id))
+    expect(troca).toMatchObject({ estado: 'pendente', custo: 3, minutos: null, titulo: 'Andar de bicicleta' })
+    expect(await comoApp(base.ana, (db) => listaPedidos(db, 'pendente'))).toEqual([troca])
+    const aprovada = await comoApp(base.ana, (db) => aprovaPedido(db, troca.id))
+    expect(aprovada).toMatchObject({ estado: 'aprovado', minutos: null })
+    expect(await comoApp(base.lia, (db) => leMeuSaldo(db))).toEqual({ saldo: 2 })
+  })
+
+  it('tirar e pôr o tempo pela edição não muda a troca já pedida', async () => {
+    const { ana, lia, tv } = await casaComSaldo([5, 5], 4)
+    const troca = await comoApp(lia, (db) => pedeTroca(db, tv.id))
+    expect(await comoApp(ana, (db) => editaRecompensa(db, tv.id, { minutos: null }))).toMatchObject({ minutos: null })
+    expect((await comoApp(ana, (db) => listaPedidos(db, 'pendente')))[0]).toMatchObject({ id: troca.id, minutos: 30 })
+
+    const semTempo = await comoApp(lia, (db) => pedeTroca(db, tv.id))
+    expect(semTempo.minutos).toBeNull()
+    expect(await comoApp(ana, (db) => editaRecompensa(db, tv.id, { minutos: 60 }))).toMatchObject({ minutos: 60 })
+  })
+
+  it('a criança não pede sem tempo uma recompensa que tem tempo, nem por fora do serviço', async () => {
+    const { lia, tv } = await casaComSaldo([5, 5], 8)
+    const semTempo = await erroDe(
+      comoApp(lia, (db) =>
+        db.execute(sql`
+          insert into pedidos (casa_id, crianca_id, tipo, recompensa_id, custo, minutos)
+          values (casa_atual(), ${lia}, 'trocar_recompensa', ${tv.id}, 8, null)
+        `),
+      ),
+    )
+    expect(codigoPg(semTempo)).toBe('42501')
+  })
+})
+
+describe('remover recompensa (ADR-0030)', () => {
+  it('some das duas listas; a criança não pede mais, nem por fora do serviço; a troca liberada fica', async () => {
+    const { ana, lia, tv } = await casaComSaldo([5, 5, 5], 4)
+    const liberada = await comoApp(lia, (db) => pedeTroca(db, tv.id))
+    await comoApp(ana, (db) => aprovaPedido(db, liberada.id))
+
+    await comoApp(ana, (db) => removeRecompensa(db, tv.id))
+    expect(await comoApp(ana, (db) => listaRecompensas(db))).toEqual([])
+    expect(await comoApp(lia, (db) => listaRecompensas(db))).toEqual([])
+    expect(await erroDe(comoApp(lia, (db) => pedeTroca(db, tv.id)))).toMatchObject({
+      codigo: 'RECOMPENSA_NAO_ENCONTRADA',
+    })
+    const porFora = await erroDe(
+      comoApp(lia, (db) =>
+        db.execute(sql`
+          insert into pedidos (casa_id, crianca_id, tipo, recompensa_id, custo, minutos)
+          values (casa_atual(), ${lia}, 'trocar_recompensa', ${tv.id}, 4, 30)
+        `),
+      ),
+    )
+    expect(codigoPg(porFora)).toBe('42501')
+
+    // O histórico e o saldo continuam: a linha existe, o pedido aponta para ela.
+    expect(await comoApp(lia, (db) => leMeuSaldo(db))).toEqual({ saldo: 11 })
+    expect(await comoApp(lia, (db) => listaPedidos(db))).toMatchObject([
+      { id: liberada.id, estado: 'aprovado', titulo: 'Videogame', custo: 4 },
+    ])
+  })
+
+  it('a troca pendente continua para um adulto decidir, com o preço do pedido', async () => {
+    const { ana, lia, tv } = await casaComSaldo([5, 5], 4)
+    const pendente = await comoApp(lia, (db) => pedeTroca(db, tv.id))
+    const outra = await comoApp(lia, (db) => pedeTroca(db, tv.id))
+    await comoApp(ana, (db) => removeRecompensa(db, tv.id))
+
+    expect((await comoApp(ana, (db) => listaPedidos(db, 'pendente'))).map((p) => p.id)).toEqual([pendente.id, outra.id])
+    await comoApp(ana, (db) => aprovaPedido(db, pendente.id))
+    await comoApp(ana, (db) => recusaPedido(db, outra.id))
+    expect(await comoApp(lia, (db) => leMeuSaldo(db))).toEqual({ saldo: 6 })
+  })
+
+  it('removida não se edita, não volta e não se remove de novo, nem por fora do serviço', async () => {
+    const { ana, tv } = await casaComSaldo([5], 4)
+    await comoApp(ana, (db) => removeRecompensa(db, tv.id))
+    expect(await erroDe(comoApp(ana, (db) => editaRecompensa(db, tv.id, { ativa: true })))).toMatchObject({
+      codigo: 'RECOMPENSA_NAO_ENCONTRADA',
+    })
+    expect(await erroDe(comoApp(ana, (db) => removeRecompensa(db, tv.id)))).toMatchObject({
+      codigo: 'RECOMPENSA_NAO_ENCONTRADA',
+    })
+    const reativou = await comoApp(ana, (db) =>
+      db.execute(sql`update recompensas set ativa = true, removida_em = null where id = ${tv.id} returning id`),
+    )
+    expect(reativou.rows).toHaveLength(0)
+    // Nem o superusuário deixa uma removida ativa: é CHECK.
+    const ativaRemovida = await admin
+      .query(`update recompensas set ativa = true where id = $1`, [tv.id])
+      .catch((erro: unknown) => erro)
+    expect(codigoPg(ativaRemovida)).toBe('23514')
+  })
+
+  it('só adulto da casa remove; a criança nem por fora do serviço', async () => {
+    const { ana, lia, tv } = await casaComSaldo([5], 4)
+    const outra = await casaComCrianca()
+    expect(await erroDe(comoApp(lia, (db) => removeRecompensa(db, tv.id)))).toMatchObject({ codigo: 'SO_ADULTO' })
+    expect(await erroDe(comoApp(outra.ana, (db) => removeRecompensa(db, tv.id)))).toMatchObject({
+      codigo: 'RECOMPENSA_NAO_ENCONTRADA',
+    })
+    const porFora = await comoApp(lia, (db) =>
+      db.execute(sql`update recompensas set ativa = false, removida_em = now() where id = ${tv.id} returning id`),
+    )
+    expect(porFora.rows).toHaveLength(0)
+    expect(await comoApp(ana, (db) => listaRecompensas(db))).toHaveLength(1)
   })
 })
 

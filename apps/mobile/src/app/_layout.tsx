@@ -4,6 +4,7 @@ import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans
 import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold'
 import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold'
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AberturaAnimada } from '../componentes/AberturaAnimada'
 import { Stack, router } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { useFonts } from 'expo-font'
@@ -156,6 +157,7 @@ export default function RootLayout() {
             name="casa/nova-recompensa"
             options={{ title: 'Nova recompensa', presentation: 'modal' }}
           />
+          <Stack.Screen name="casa/recompensa/[id]" options={{ title: 'Recompensa', presentation: 'modal' }} />
           {/* Lista de compras (ADR-0021): uma por lugar, aberta pelo atalho da aba Tarefas. */}
           {/* O adulto vê a tela da criança no próprio celular, só para ver. */}
           <Stack.Screen name="ver-como/[id]" options={{ title: 'Ver como criança' }} />
@@ -167,6 +169,7 @@ export default function RootLayout() {
             options={{ title: 'Editar lista', presentation: 'modal' }}
           />
         </Stack>
+        <AberturaAnimada />
       </QueryClientProvider>
     </KeyboardProvider>
   )

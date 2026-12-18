@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { CartaoDaCrianca } from '../../componentes/crianca/CartaoDaCrianca'
 import { feitasPorUltimo } from '../../componentes/tarefa/filtro'
+import { progressoDasObrigatorias, separaObrigatorias } from '../../componentes/tarefa/obrigatoria'
 import {
   pedidoDeHoje,
   pedidosDaCrianca,
@@ -17,7 +18,7 @@ import { CartaoDeSaldo } from '../../componentes/recompensas/CartaoDeSaldo'
 import { livreParaTrocar } from '../../componentes/recompensas/rotulos'
 import { SemConexao } from '../../componentes/SemConexao'
 import { Aviso } from '../../design-system/componentes/Aviso'
-import { cores, espacos } from '../../design-system/tokens'
+import { cores, espacos, pesos, textos } from '../../design-system/tokens'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
 import { buscaPedidos, chaveDosPedidos } from '../../lib/api/pedidos'
@@ -99,6 +100,22 @@ export default function VerComo() {
   const pedidos = pedidosDaCrianca(pedidosQuery.data, crianca.id)
   const { saldo } = saldoQuery.data
 
+  // Como no aparelho dela: o combinado do dia primeiro, depois o "mais pontos" (ADR-0030).
+  const { obrigatorias, opcionais } = separaObrigatorias(lista)
+  const progresso = progressoDasObrigatorias(obrigatorias)
+
+  function cartao(tarefa: Tarefa) {
+    return (
+      <CartaoDaCrianca
+        key={tarefa.id}
+        tarefa={tarefa}
+        aoFazer={() => soParaVer(tarefa)}
+        fazendo={false}
+        esperandoAdulto={pedidoDeHoje(pedidos, tarefa.id) !== undefined}
+      />
+    )
+  }
+
   function soParaVer(tarefa?: Tarefa) {
     Alert.alert(
       'Aqui é só para ver',
@@ -130,15 +147,18 @@ export default function VerComo() {
       />
       <CartaoDeSaldo pontos={saldo} aoTrocar={() => soParaVer()} />
       {lista.length === 0 ? <Aviso tom="nota" mensagem={VAZIO_DA_CRIANCA} /> : null}
-      {lista.map((tarefa) => (
-        <CartaoDaCrianca
-          key={tarefa.id}
-          tarefa={tarefa}
-          aoFazer={() => soParaVer(tarefa)}
-          fazendo={false}
-          esperandoAdulto={pedidoDeHoje(pedidos, tarefa.id) !== undefined}
-        />
-      ))}
+      {obrigatorias.length > 0 ? (
+        <Text accessibilityRole="header" style={estilos.tituloDaSecao}>
+          Obrigatórias de hoje · {progresso.feitas} de {progresso.total}
+        </Text>
+      ) : null}
+      {obrigatorias.map(cartao)}
+      {obrigatorias.length > 0 && opcionais.length > 0 ? (
+        <Text accessibilityRole="header" style={estilos.tituloDaSecao}>
+          Para ganhar mais
+        </Text>
+      ) : null}
+      {opcionais.map(cartao)}
       <RecompensasDoDia
         recompensas={recompensasDaCrianca(recompensasQuery.data)}
         livre={livreParaTrocar(saldo, pedidos)}
@@ -152,4 +172,5 @@ export default function VerComo() {
 const estilos = StyleSheet.create({
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.papel },
   conteudo: { padding: espacos.lg, gap: espacos.sm, paddingBottom: espacos.xl * 2, backgroundColor: cores.papel },
+  tituloDaSecao: { ...textos.corpo, ...pesos.forte, color: cores.tinta, marginTop: espacos.sm },
 })

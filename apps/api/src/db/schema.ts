@@ -250,6 +250,22 @@ export const tarefas = pgTable(
      * prazo não muda nada no banco: o app só mostra que passou.
      */
     prazo: timestamp('prazo', { withTimezone: true }),
+    /**
+     * Obrigatória da criança (ADR-0030): a tarefa Fixa e recorrente que ela
+     * TEM de fazer nos dias escolhidos. Fora disso a tarefa é opcional, o
+     * "mais pontos". Os CHECKs `obrigatoria_*` (0020, à mão) amarram a forma;
+     * que o responsável seja criança é o serviço que confere (CHECK não lê
+     * outra tabela).
+     */
+    obrigatoria: boolean('obrigatoria').notNull().default(false),
+    /**
+     * Dias da semana em que a obrigatória vale, 0 = domingo a 6 = sábado (o
+     * `extract(dow ...)` do Postgres). Só existe em obrigatória, e nunca vazio.
+     */
+    diasDaSemana: smallint('dias_da_semana').array(),
+    /** Primeiro e último dia em que a obrigatória vale, no relógio da casa. Os dois são opcionais. */
+    inicio: date('inicio', { mode: 'string' }),
+    fim: date('fim', { mode: 'string' }),
     criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
   },
   // Toda leitura de tarefa é escopada por casa (`casa_atual()`), então este
@@ -361,10 +377,14 @@ export const convites = pgTable(
 )
 
 /**
- * O que a criança pode pedir em troca dos pontos dela (ADR-0022): tempo numa
- * atividade de que ela gosta, com um custo em pontos. Vale para todas as
- * crianças da casa. Só adulto cadastra e muda; ninguém apaga, porque o pedido de
- * troca aponta para ela — desativar tira da lista da criança.
+ * O que a criança pode pedir em troca dos pontos dela (ADR-0022): uma atividade
+ * de que ela gosta, com um custo em pontos e, se for o caso, um tempo ("1 h de
+ * TV"; "andar de bicicleta" não tem tempo, é só a permissão). Vale para todas as
+ * crianças da casa. Só adulto cadastra e muda.
+ *
+ * Remover não apaga a linha (0019): o pedido de troca aponta para ela e é o
+ * histórico do saldo. Remover marca `removida_em`, tira a recompensa das duas
+ * listas e a fecha para edição; desativar só a tira da lista da criança.
  *
  * Sem coluna de morador: a recompensa é da casa, não de quem cadastrou.
  */
@@ -376,12 +396,17 @@ export const recompensas = pgTable(
       .notNull()
       .references(() => casas.id, { onDelete: 'cascade' }),
     titulo: text('titulo').notNull(),
-    /** Minutos de atividade que a troca libera (5 a 240, CHECK em 0014). */
-    minutos: smallint('minutos').notNull(),
+    /**
+     * Minutos de atividade que a troca libera (5 a 240, CHECK em 0014). Nulo é
+     * recompensa sem tempo, só a permissão (0019).
+     */
+    minutos: smallint('minutos'),
     /** Pontos que a troca custa (1 a 500, CHECK em 0014). */
     custo: smallint('custo').notNull(),
     ativa: boolean('ativa').notNull().default(true),
     criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+    /** Quando um adulto removeu (0019). Removida é sempre inativa (CHECK). */
+    removidaEm: timestamp('removida_em', { withTimezone: true }),
   },
   (tabela) => [index('recompensas_casa_id_idx').on(tabela.casaId)],
 )
@@ -413,10 +438,14 @@ export const pedidos = pgTable(
     tarefaId: uuid('tarefa_id').references(() => tarefas.id, { onDelete: 'cascade' }),
     /**
      * Só em troca (ADR-0022). Sem cascade nem `set null`: recompensa não se
-     * apaga (não há DELETE), e o pedido aprovado é o histórico do saldo.
+     * apaga (não há DELETE; remover só marca `removida_em`), e o pedido
+     * aprovado é o histórico do saldo.
      */
     recompensaId: uuid('recompensa_id').references(() => recompensas.id),
-    /** Pontos e minutos copiados da recompensa no pedido: mudar o preço depois não muda a troca. */
+    /**
+     * Pontos e minutos copiados da recompensa no pedido: mudar o preço depois
+     * não muda a troca. Minutos nulos: a recompensa não tinha tempo (0019).
+     */
     custo: smallint('custo'),
     minutos: smallint('minutos'),
     estado: estadoDePedido('estado').notNull().default('pendente'),

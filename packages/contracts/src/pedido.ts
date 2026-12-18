@@ -33,7 +33,8 @@ export const pedidoDeTrocaSchema = z.object({
   recompensaId: uuidSchema,
   titulo: z.string(),
   custo: z.number().int().positive(),
-  minutos: z.number().int().positive(),
+  /** Nulo quando a recompensa não tinha tempo, só a permissão. */
+  minutos: z.number().int().positive().nullable(),
 })
 
 export const pedidoSchema = z.discriminatedUnion('tipo', [pedidoDeConclusaoSchema, pedidoDeTrocaSchema])
