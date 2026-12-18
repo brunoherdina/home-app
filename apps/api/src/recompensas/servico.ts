@@ -1,4 +1,4 @@
-import { asc, eq, sql, type SQL } from 'drizzle-orm'
+import { and, asc, eq, isNull, sql, type SQL } from 'drizzle-orm'
 import type { CriarRecompensa, EditarRecompensa, PedidoDeTroca, Recompensa, Saldo } from '@casa/contracts'
 import type { CasaDb } from '../plugins/withUser.js'
 import { exigeCriancaDaCasa } from '../casa/crianca.js'
@@ -65,13 +65,17 @@ const colunasDaRecompensa = {
   ativa: recompensas.ativa,
 }
 
-/** `GET /api/recompensas` — a criança vê só as ativas; o adulto, todas. */
+/**
+ * `GET /api/recompensas` — a criança vê só as ativas; o adulto, todas menos as
+ * removidas. A removida continua na tabela (o pedido aponta para ela), mas não
+ * aparece em lista nenhuma.
+ */
 export async function listaRecompensas(db: CasaDb): Promise<Recompensa[]> {
   const soAtivas = (await papelDaTransacao(db)) === 'crianca'
   return db
     .select(colunasDaRecompensa)
     .from(recompensas)
-    .where(soAtivas ? eq(recompensas.ativa, true) : undefined)
+    .where(and(isNull(recompensas.removidaEm), soAtivas ? eq(recompensas.ativa, true) : undefined))
     .orderBy(asc(recompensas.custo), asc(recompensas.titulo), asc(recompensas.id))
 }
 
@@ -82,7 +86,7 @@ export async function criaRecompensa(db: CasaDb, dados: CriarRecompensa): Promis
   // que o adulto escreve, e o INSERT do Drizzle manda `default` para todas.
   const { rows } = await db.execute<Recompensa>(sql`
     insert into ${recompensas} ("casa_id", "titulo", "minutos", "custo")
-    values (casa_atual(), ${dados.titulo}, ${dados.minutos}, ${dados.custo})
+    values (casa_atual(), ${dados.titulo}, ${dados.minutos ?? null}, ${dados.custo})
     returning id, titulo, minutos, custo, ativa
   `)
   const linha = rows[0]
@@ -91,18 +95,40 @@ export async function criaRecompensa(db: CasaDb, dados: CriarRecompensa): Promis
 }
 
 /**
- * `PATCH /api/recompensas/:id` (adulto). Mudar o custo não mexe em troca já
- * pedida: o pedido guarda o custo do momento em que foi feito.
+ * `PATCH /api/recompensas/:id` (adulto). Mudar o custo ou o tempo não mexe em
+ * troca já pedida: o pedido guarda o custo e os minutos do momento em que foi
+ * feito. O título é o único que acompanha (o pedido lê o atual). Removida não
+ * se edita: a policy de UPDATE (0019) nem enxerga a linha.
  */
 export async function editaRecompensa(db: CasaDb, id: string, dados: EditarRecompensa): Promise<Recompensa> {
   await exigeAdulto(db)
   const [linha] = await db
     .update(recompensas)
     .set(dados)
-    .where(eq(recompensas.id, id))
+    .where(and(eq(recompensas.id, id), isNull(recompensas.removidaEm)))
     .returning(colunasDaRecompensa)
   if (!linha) throw new RecompensaNaoEncontradaError()
   return linha
+}
+
+/**
+ * `DELETE /api/recompensas/:id` (adulto). Não apaga a linha: marca
+ * `removida_em` e desativa, e a recompensa some das duas listas.
+ *
+ * O que fica como estava, de propósito:
+ * - troca já liberada: é o histórico do saldo, e o saldo não muda;
+ * - troca pendente: continua em "Para confirmar" com o preço do pedido, para um
+ *   adulto liberar ou recusar. Recusar devolve a reserva, como sempre. Remover
+ *   não decide pela criança em silêncio.
+ */
+export async function removeRecompensa(db: CasaDb, id: string): Promise<void> {
+  await exigeAdulto(db)
+  const { rows } = await db.execute<{ id: string }>(sql`
+    update ${recompensas} set "ativa" = false, "removida_em" = now()
+    where "id" = ${id} and "removida_em" is null
+    returning id
+  `)
+  if (rows.length === 0) throw new RecompensaNaoEncontradaError()
 }
 
 type LinhaDaTroca = {
@@ -111,7 +137,7 @@ type LinhaDaTroca = {
   recompensa_id: string
   titulo: string
   custo: number
-  minutos: number
+  minutos: number | null
   estado: PedidoDeTroca['estado']
   criado_em: Date | string
   decidido_em: Date | string | null
@@ -128,10 +154,10 @@ export async function pedeTroca(db: CasaDb, recompensaId: string): Promise<Pedid
     throw new ErroHttp(403, 'SO_CRIANCA', 'Trocar pontos é coisa da criança.')
   }
   const [recompensa] = await db
-    .select({ id: recompensas.id, ativa: recompensas.ativa })
+    .select({ id: recompensas.id, ativa: recompensas.ativa, removidaEm: recompensas.removidaEm })
     .from(recompensas)
     .where(eq(recompensas.id, recompensaId))
-  if (!recompensa || !recompensa.ativa) throw new RecompensaNaoEncontradaError()
+  if (!recompensa || !recompensa.ativa || recompensa.removidaEm) throw new RecompensaNaoEncontradaError()
 
   await travaTrocasDaCrianca(db, moradorDaTransacao())
   try {
@@ -140,7 +166,7 @@ export async function pedeTroca(db: CasaDb, recompensaId: string): Promise<Pedid
         insert into pedidos ("casa_id", "crianca_id", "tipo", "recompensa_id", "custo", "minutos")
         select casa_atual(), ${moradorDaTransacao()}, 'trocar_recompensa', r.id, r.custo, r.minutos
         from ${recompensas} r
-        where r.id = ${recompensaId} and r.ativa
+        where r.id = ${recompensaId} and r.ativa and r.removida_em is null
         returning id, crianca_id, recompensa_id, custo, minutos, estado, criado_em, decidido_em
       )
       select nova.*, ${recompensas.titulo} as titulo
@@ -164,7 +190,7 @@ function trocaParaContrato(linha: LinhaDaTroca): PedidoDeTroca {
     recompensaId: linha.recompensa_id,
     titulo: linha.titulo,
     custo: Number(linha.custo),
-    minutos: Number(linha.minutos),
+    minutos: linha.minutos === null ? null : Number(linha.minutos),
     estado: linha.estado,
     criadoEm: new Date(linha.criado_em).toISOString(),
     decididoEm: linha.decidido_em === null ? null : new Date(linha.decidido_em).toISOString(),

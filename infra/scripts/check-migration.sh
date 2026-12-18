@@ -363,6 +363,18 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select has_column_privilege('casa_auth','moradores','email_verificado_em','UPDATE')")"
   afirma "casa_app NÃO marca email_verificado_em" "f" \
     "$(como_owner -c "select has_column_privilege('casa_app','moradores','email_verificado_em','UPDATE')")"
+  # ── 0019 (ADR-0029): tempo opcional e remover sem apagar. Continua sem
+  # DELETE; removida é inativa e sai do alcance da policy de UPDATE.
+  afirma "recompensa pode não ter tempo" "f" \
+    "$(como_owner -c "select attnotnull from pg_attribute where attrelid='recompensas'::regclass and attname='minutos'")"
+  afirma "removida é sempre inativa (CHECK)" "1" \
+    "$(como_owner -c "select count(*) from pg_constraint where conname='recompensa_removida_fica_inativa'")"
+  afirma "removida não se edita (policy de UPDATE)" "t" \
+    "$(como_owner -c "select qual ilike '%removida_em IS NULL%' from pg_policies where policyname='adulto_edita_recompensa'")"
+  afirma "a criança não pede recompensa removida (policy)" "t" \
+    "$(como_owner -c "select with_check ilike '%removida_em IS NULL%' from pg_policies where policyname='crianca_pede_por_si'")"
+  afirma "casa_app marca removida_em e continua sem DELETE" "t" \
+    "$(como_owner -c "select has_column_privilege('casa_app','recompensas','removida_em','UPDATE') and not has_table_privilege('casa_app','recompensas','DELETE')")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"
