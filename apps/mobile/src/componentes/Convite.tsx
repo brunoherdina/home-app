@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { linkDoConvite, type Convite as ConviteDaApi } from '@casa/contracts'
 import { Alert, Share, StyleSheet, Text, View } from 'react-native'
@@ -14,11 +14,20 @@ import { validadeDoConvite } from './validadeDoConvite'
  * Gerar e mandar um código de convite — na aba Casa e no primeiro passo da
  * Fase 1, o mesmo componente nos dois lugares.
  *
- * O convite não é gerado no `mount`: abrir a tela não deve emitir código.
- * Cada toque em "Convidar" gera um — ver `lib/api/convite.ts`.
+ * O convite não é gerado no `mount` por padrão: abrir a tela não deve emitir
+ * código. Cada toque em "Convidar" gera um — ver `lib/api/convite.ts`. A tela
+ * "Convidar adulto" (`app/casa/convidar.tsx`) é a exceção, com `geraAoAbrir`:
+ * lá, abrir a tela JÁ é o toque em convidar.
  */
-export function Convite() {
+export function Convite({ geraAoAbrir = false }: { geraAoAbrir?: boolean }) {
   const convite = useMutation({ mutationFn: geraConvite })
+  const { mutate: geraUm } = convite
+  const pediu = useRef(false)
+  useEffect(() => {
+    if (!geraAoAbrir || pediu.current) return
+    pediu.current = true
+    geraUm()
+  }, [geraAoAbrir, geraUm])
   const [cancelado, setCancelado] = useState(false)
   const cancelamento = useMutation({
     mutationFn: cancelaConvite,
@@ -51,12 +60,22 @@ export function Convite() {
       )}
       {convite.isError ? <Aviso mensagem={mensagemDoErro(convite.error)} /> : null}
       {cancelamento.isError ? <Aviso mensagem={mensagemDoErro(cancelamento.error)} /> : null}
-      <Botao
-        titulo={convite.data ? 'Gerar outro código' : 'Convidar alguém'}
-        variante="texto"
-        aoTocar={gera}
-        ocupado={convite.isPending}
-      />
+      {convite.data ? (
+        <Botao
+          titulo="Gerar outro código"
+          variante="texto"
+          aoTocar={gera}
+          ocupado={convite.isPending}
+        />
+      ) : (
+        <Botao
+          titulo={cancelado ? 'Gerar um código novo' : 'Convidar alguém'}
+          variante={geraAoAbrir ? 'primario' : 'texto'}
+          icone="person-add-outline"
+          aoTocar={gera}
+          ocupado={convite.isPending}
+        />
+      )}
     </View>
   )
 }
@@ -118,9 +137,10 @@ function ConviteGerado({
         <CodigoQr texto={link} />
       </View>
       <Text style={estilos.nota}>Quem está do seu lado pode apontar a câmera para o QR.</Text>
+      <View style={estilos.espaco} />
       <Botao
         titulo="Compartilhar"
-        variante="texto"
+        icone="share-outline"
         aoTocar={() => {
           void Share.share({
             message: `Entra na nossa casa no Casa: ${link}\nSe o link não abrir o app, use o código ${codigo}. Vale até ${validade}.`,
@@ -140,13 +160,14 @@ function ConviteGerado({
 const estilos = StyleSheet.create({
   grupo: { gap: espacos.sm },
   convite: {
-    alignItems: 'center',
+    alignItems: 'stretch',
     gap: espacos.xs,
     padding: espacos.md,
-    borderRadius: raios.md,
+    borderRadius: raios.lg,
     backgroundColor: cores.mossClaro,
   },
-  codigo: { ...textos.titulo, color: cores.moss, letterSpacing: 6 },
-  qr: { marginVertical: espacos.sm },
-  nota: { ...textos.legenda, color: cores.cinza },
+  espaco: { height: espacos.xs },
+  codigo: { ...textos.titulo, color: cores.moss, letterSpacing: 6, textAlign: 'center' },
+  qr: { marginVertical: espacos.sm, alignSelf: 'center' },
+  nota: { ...textos.legenda, color: cores.cinza, textAlign: 'center' },
 })
