@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { Redirect } from 'expo-router'
 import { Alert } from 'react-native'
-import * as SplashScreen from 'expo-splash-screen'
 import { useEffect } from 'react'
 import { SemConexao } from '../componentes/SemConexao'
 import { buscaCasa, chaveDaCasa } from '../lib/api/casa'
 import { ErroDaApi, restauraSessao } from '../lib/api/cliente'
 import { conviteRecebido } from '../lib/conviteRecebido'
+import { abertura } from '../lib/abertura'
 
 /**
  * O boot da Fase 0: decide, ainda debaixo do splash, para qual das três telas a
@@ -56,7 +56,7 @@ export default function Boot() {
     sessaoQuery.isError || sessaoQuery.data === false || (temSessao && !casaQuery.isPending)
 
   useEffect(() => {
-    if (decidido) void SplashScreen.hideAsync()
+    if (decidido) void abertura.esconde()
   }, [decidido])
 
   const jaTemCasa = temSessao && Boolean(casaQuery.data)

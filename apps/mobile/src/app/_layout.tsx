@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { AppState, Platform } from 'react-native'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
+import { AberturaAnimada } from '../componentes/AberturaAnimada'
 import { cores, fontes } from '../design-system/tokens'
 import { ErroDaApi } from '../lib/api/cliente'
 import { sessao } from '../lib/sessao'
@@ -161,6 +162,7 @@ export default function RootLayout() {
             options={{ title: 'Editar lista', presentation: 'modal' }}
           />
         </Stack>
+        <AberturaAnimada />
       </QueryClientProvider>
     </KeyboardProvider>
   )
