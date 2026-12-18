@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pontosDaTarefa, type Tarefa } from '@casa/contracts'
 import { Redirect, useIsFocused, useRouter } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Alert, RefreshControl, SectionList, Text, View } from 'react-native'
 import { PrimeirosPassos } from '../../componentes/PrimeirosPassos'
 import { AtalhoDeCompras } from '../../componentes/compras/AtalhoDeCompras'
 import { CartaoDaCrianca } from '../../componentes/crianca/CartaoDaCrianca'
@@ -32,7 +32,7 @@ import { Aviso } from '../../design-system/componentes/Aviso'
 import { BotaoFlutuante } from '../../design-system/componentes/BotaoFlutuante'
 import { Icone, type NomeDeIcone } from '../../design-system/componentes/Icone'
 import { ChipsDeFiltro } from '../../design-system/componentes/ChipsDeFiltro'
-import { cores, espacos, pesos, raios, textos, type Cor } from '../../design-system/tokens'
+import { espacos, pesos, raios, textos, type Cor } from '../../design-system/tokens'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
 import { buscaPedidos, chaveDosPedidos } from '../../lib/api/pedidos'
@@ -46,6 +46,7 @@ import {
   depoisDeMudarTarefas,
 } from '../../lib/api/tarefas'
 import { mensagemDoErro } from '../../lib/erros'
+import { criaEstilos, useCores, type CorDaPaleta } from '../../design-system/tema'
 
 /** A criança não cria tarefa, então o vazio dela não fala do "+". */
 const VAZIO_DA_CRIANCA = 'Nada para você fazer agora. Um adulto da casa cria as tarefas.'
@@ -73,8 +74,9 @@ function PilulaDoTopo({
   rotulo: string
   numero: number
   icone: NomeDeIcone
-  cor: Cor
+  cor: CorDaPaleta
 }) {
+  const estilos = useEstilos()
   return (
     <View
       style={estilos.pilula}
@@ -107,6 +109,8 @@ function PilulaDoTopo({
  * no cabeçalho da seção, que gruda; o resto do topo rola junto com a lista.
  */
 export default function Tarefas() {
+  const cores = useCores()
+  const estilos = useEstilos()
   const router = useRouter()
   const cache = useQueryClient()
   const focada = useIsFocused()
@@ -227,7 +231,7 @@ export default function Tarefas() {
   if (casaQuery.isPending || !tarefasQuery.data || !pontosQuery.data) {
     return (
       <View style={estilos.centro}>
-        <ActivityIndicator color={cores.moss} />
+        <ActivityIndicator color={cores.principal} />
       </View>
     )
   }
@@ -270,15 +274,15 @@ export default function Tarefas() {
                 setPuxando(false),
               )
             }}
-            colors={[cores.moss]}
-            tintColor={cores.moss}
+            colors={[cores.principal]}
+            tintColor={cores.principal}
           />
         }
         ListHeaderComponent={
           <View style={estilos.cabecalho}>
             <View style={estilos.topo}>
               <PilulaDoTopo rotulo="Sua parte" numero={pontos.suaParte} icone="star" cor="amber" />
-              <PilulaDoTopo rotulo="A casa" numero={pontos.total} icone="home" cor="moss" />
+              <PilulaDoTopo rotulo="A casa" numero={pontos.total} icone="home" cor="principal" />
               <AtalhoDeCompras />
             </View>
             {souCrianca ? (
@@ -353,7 +357,7 @@ export default function Tarefas() {
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   raiz: { flex: 1, backgroundColor: cores.papel },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.papel },
   conteudo: { paddingHorizontal: espacos.lg, paddingTop: espacos.md, paddingBottom: espacos.xl * 3 },
@@ -387,8 +391,8 @@ const estilos = StyleSheet.create({
     paddingHorizontal: espacos.md,
     paddingVertical: espacos.sm,
     borderRadius: raios.pilula,
-    backgroundColor: cores.mossClaro,
+    backgroundColor: cores.principalClaro,
   },
-  recadoTexto: { ...textos.legenda, ...pesos.medio, color: cores.moss, flexShrink: 1 },
+  recadoTexto: { ...textos.legenda, ...pesos.medio, color: cores.principal, flexShrink: 1 },
   item: { marginBottom: espacos.sm },
-})
+}))

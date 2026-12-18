@@ -1,20 +1,21 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
+import { useCores } from '../tema'
 import { cores, espacos, raios, sombras } from '../tokens'
 
 type Props = {
   children: ReactNode
   /**
-   * Faixa de cor à esquerda, para estado e não para enfeite: `moss` é "é com
-   * você", `coral` é "pede atenção", `amber` é pontos.
+   * Faixa de cor à esquerda, para estado e não para enfeite: `principal` é
+   * "é com você" (na cor do tema), `coral` é "pede atenção", `amber` é pontos.
    */
-  destaque?: 'moss' | 'coral' | 'amber'
+  destaque?: 'principal' | 'coral' | 'amber'
   /** Fundo tingido em vez de branco: o bloco inteiro é o estado (Para confirmar). */
   tingido?: boolean
   style?: StyleProp<ViewStyle>
 }
 
-const FUNDO_TINGIDO = { moss: cores.mossClaro, coral: cores.coralClaro, amber: cores.amberClaro } as const
+const FUNDO_TINGIDO = { principal: 'principalClaro', coral: 'coralClaro', amber: 'amberClaro' } as const
 
 /**
  * A superfície do Casa: fundo um degrau acima do papel, canto de 12 e sombra
@@ -22,12 +23,13 @@ const FUNDO_TINGIDO = { moss: cores.mossClaro, coral: cores.coralClaro, amber: c
  * que tudo tinha o mesmo peso e nada se destacava.
  */
 export function Cartao({ children, destaque, tingido = false, style }: Props) {
+  const paleta = useCores()
   return (
     <View
       style={[
         estilos.cartao,
-        destaque ? { borderLeftWidth: 4, borderLeftColor: cores[destaque] } : null,
-        tingido && destaque ? { backgroundColor: FUNDO_TINGIDO[destaque] } : null,
+        destaque ? { borderLeftWidth: 4, borderLeftColor: paleta[destaque] } : null,
+        tingido && destaque ? { backgroundColor: paleta[FUNDO_TINGIDO[destaque]] } : null,
         style,
       ]}
     >

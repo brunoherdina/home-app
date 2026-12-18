@@ -3,6 +3,7 @@ import { Platform, StyleSheet, Switch, Text, View } from 'react-native'
 import { Botao } from '../../design-system/componentes/Botao'
 import { cores, espacos, textos } from '../../design-system/tokens'
 import { comDia, comHora, dataCurta, horaPorExtenso, prazoSugerido } from './prazo'
+import { useCores } from '../../design-system/tema'
 
 type Props = {
   /** ISO, ou `null` sem prazo. */
@@ -20,6 +21,7 @@ type Props = {
  * guarda com fuso: quem lê vê na hora do próprio aparelho.
  */
 export function CampoDePrazo({ valor, aoMudar, erro }: Props) {
+  const cores = useCores()
   const prazo = valor ? new Date(valor) : null
   const agora = new Date()
 
@@ -46,7 +48,7 @@ export function CampoDePrazo({ valor, aoMudar, erro }: Props) {
           accessibilityLabel="Tem prazo"
           value={prazo !== null}
           onValueChange={(ligado) => aoMudar(ligado ? prazoSugerido(agora).toISOString() : null)}
-          trackColor={{ true: cores.moss, false: cores.cinza }}
+          trackColor={{ true: cores.principal, false: cores.cinza }}
           thumbColor={cores.papel}
         />
       </View>

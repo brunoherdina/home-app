@@ -1,5 +1,5 @@
 import { BONUS_DA_TAREFA_DETESTADA, pontosDaTarefa, type MoradorPublico, type Tarefa } from '@casa/contracts'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { Botao } from '../../design-system/componentes/Botao'
 import { Cartao } from '../../design-system/componentes/Cartao'
 import { Icone } from '../../design-system/componentes/Icone'
@@ -7,6 +7,7 @@ import { PilulaDePontos } from '../../design-system/componentes/PilulaDePontos'
 import { type Cor, cores, espacos, pesos, raios, textos } from '../../design-system/tokens'
 import { NOMES_DE_MODO, estrelasPorExtenso } from './rotulos'
 import { situacaoDoPrazo } from './prazo'
+import { criaEstilos } from '../../design-system/tema'
 
 type Props = {
   tarefa: Tarefa
@@ -45,6 +46,7 @@ export function CartaoDeTarefa({
   rotuloDoConcluir = 'Concluir',
   esperandoAdulto = false,
 }: Props) {
+  const estilos = useEstilos()
   const comBonus = tarefa.modo === 'rodizio' && tarefa.bonusDetestada
   // Feita hoje, ninguém marca de novo até amanhã (ADR-0028): sem botão, mais
   // apagada, e o servidor recusaria de qualquer jeito.
@@ -55,7 +57,7 @@ export function CartaoDeTarefa({
   return (
     // A faixa musgo marca o que é seu, para "é com você" aparecer de longe na
     // lista. Não é ranking: diz de quem é a tarefa, não quanto alguém fez.
-    <Cartao destaque={ehComigo ? 'moss' : undefined} style={[estilos.cartao, feitaHoje && estilos.feita]}>
+    <Cartao destaque={ehComigo ? 'principal' : undefined} style={[estilos.cartao, feitaHoje && estilos.feita]}>
       <Pressable
         accessibilityRole={aoAbrir ? 'button' : undefined}
         accessibilityLabel={aoAbrir ? `Editar ${tarefa.titulo}` : tarefa.titulo}
@@ -89,7 +91,7 @@ export function CartaoDeTarefa({
         </View>
         {feitaHoje ? (
           <View style={estilos.esperando} accessible accessibilityLabel="Feita hoje. Volta amanhã.">
-            <Icone nome="checkmark-circle" tamanho={16} cor="moss" />
+            <Icone nome="checkmark-circle" tamanho={16} cor="principal" />
             <Text style={estilos.feitaTexto}>Feita hoje</Text>
           </View>
         ) : esperando ? (
@@ -118,6 +120,7 @@ export function CartaoDeTarefa({
  * (conta apagada, rodízio que ainda não começou) e não erro.
  */
 function DeQuemE({ tarefa, moradores, euId }: Pick<Props, 'tarefa' | 'moradores' | 'euId'>) {
+  const estilos = useEstilos()
   if (tarefa.modo === 'aberta') return <Text style={estilos.quem}>Livre — qualquer um pega</Text>
 
   const morador = tarefa.responsavelId ? moradores.get(tarefa.responsavelId) : undefined
@@ -149,6 +152,7 @@ function DeQuemE({ tarefa, moradores, euId }: Pick<Props, 'tarefa' | 'moradores'
 
 /** "Até amanhã às 16h", ou em coral quando passou. Passar não muda nada além disso (ADR-0026). */
 function LinhaDoPrazo({ prazo }: { prazo: string }) {
+  const estilos = useEstilos()
   const situacao = situacaoDoPrazo(prazo, new Date())
   return (
     <View style={estilos.linha}>
@@ -158,7 +162,7 @@ function LinhaDoPrazo({ prazo }: { prazo: string }) {
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   prazo: { ...textos.legenda, color: cores.tinta, flexShrink: 1 },
   prazoPassou: { ...pesos.medio, color: cores.coral },
   cartao: { padding: 0, gap: 0 },
@@ -182,9 +186,9 @@ const estilos = StyleSheet.create({
   linhaQuem: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
   bolinha: { width: 10, height: 10, borderRadius: raios.pilula },
   quem: { ...textos.legenda, color: cores.tinta },
-  quemEu: { color: cores.moss, ...pesos.forte },
+  quemEu: { color: cores.principal, ...pesos.forte },
   esperando: { flexDirection: 'row', alignItems: 'center', gap: espacos.xs },
   esperandoTexto: { ...textos.legenda, color: cores.cinza },
   feita: { opacity: 0.7 },
-  feitaTexto: { ...textos.legenda, ...pesos.forte, color: cores.moss },
-})
+  feitaTexto: { ...textos.legenda, ...pesos.forte, color: cores.principal },
+}))

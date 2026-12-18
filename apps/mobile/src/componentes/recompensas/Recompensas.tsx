@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Recompensa } from '@casa/contracts'
 import { useRouter } from 'expo-router'
-import { ActivityIndicator, StyleSheet, Switch, Text, View } from 'react-native'
+import { ActivityIndicator, Switch, Text, View } from 'react-native'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { Botao } from '../../design-system/componentes/Botao'
 import { Cartao } from '../../design-system/componentes/Cartao'
@@ -17,6 +17,7 @@ import {
 import { mensagemDoErro } from '../../lib/erros'
 import { iconeDaRecompensa } from '../crianca/icones'
 import { minutosPorExtenso } from './rotulos'
+import { criaEstilos, useCores } from '../../design-system/tema'
 
 /**
  * O que o ADULTO combina com as crianças, na aba Casa (ADR-0022): cada
@@ -31,6 +32,8 @@ import { minutosPorExtenso } from './rotulos'
  * de um giro solto que fazia a aba pular quando a lista chegava.
  */
 export function Recompensas() {
+  const cores = useCores()
+  const estilos = useEstilos()
   const consulta = useQuery({ queryKey: chaveDasRecompensas, queryFn: buscaRecompensas })
   const router = useRouter()
 
@@ -38,7 +41,7 @@ export function Recompensas() {
     <View style={estilos.grupo}>
       {consulta.isPending ? (
         <Cartao style={estilos.guardaLugar}>
-          <ActivityIndicator color={cores.moss} />
+          <ActivityIndicator color={cores.principal} />
         </Cartao>
       ) : consulta.isError ? (
         <Aviso mensagem={mensagemDoErro(consulta.error)} />
@@ -64,6 +67,7 @@ export function Recompensas() {
 }
 
 function LinhaDaRecompensa({ recompensa }: { recompensa: Recompensa }) {
+  const estilos = useEstilos()
   const cache = useQueryClient()
   const mudanca = useMutation({
     mutationFn: (ativa: boolean) => editaRecompensa(recompensa.id, { ativa }),
@@ -100,7 +104,7 @@ function LinhaDaRecompensa({ recompensa }: { recompensa: Recompensa }) {
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   grupo: { gap: espacos.sm },
   guardaLugar: { minHeight: 76, alignItems: 'center', justifyContent: 'center' },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espacos.md },
@@ -110,7 +114,7 @@ const estilos = StyleSheet.create({
     borderRadius: raios.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: cores.mossClaro,
+    backgroundColor: cores.principalClaro,
   },
   apagada: { backgroundColor: cores.linha },
   textoDaLinha: { flex: 1, gap: espacos.xs },
@@ -118,4 +122,4 @@ const estilos = StyleSheet.create({
   tituloApagado: { color: cores.cinza },
   detalhes: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm, flexWrap: 'wrap' },
   nota: { ...textos.legenda, color: cores.cinza },
-})
+}))

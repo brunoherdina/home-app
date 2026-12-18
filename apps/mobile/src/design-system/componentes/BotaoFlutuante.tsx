@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet } from 'react-native'
-import { cores, espacos, raios, sombras } from '../tokens'
+import { Pressable } from 'react-native'
+import { espacos, raios, sombras } from '../tokens'
 import { Icone } from './Icone'
+import { criaEstilos } from '../tema'
 
 type Props = {
   /** Obrigatório: o "+" sozinho não diz nada ao leitor de tela. */
@@ -13,6 +14,7 @@ type Props = {
  * canto de baixo. 56 pt: o tamanho padrão do Material, acima dos 44 mínimos.
  */
 export function BotaoFlutuante({ rotulo, aoTocar }: Props) {
+  const estilos = useEstilos()
   return (
     <Pressable
       accessibilityRole="button"
@@ -20,12 +22,12 @@ export function BotaoFlutuante({ rotulo, aoTocar }: Props) {
       onPress={aoTocar}
       style={({ pressed }) => [estilos.botao, pressed && estilos.pressionado]}
     >
-      <Icone nome="add" tamanho={30} cor="papel" />
+      <Icone nome="add" tamanho={30} cor="sobrePrincipal" />
     </Pressable>
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   botao: {
     position: 'absolute',
     right: espacos.lg,
@@ -33,10 +35,10 @@ const estilos = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: raios.pilula,
-    backgroundColor: cores.moss,
+    backgroundColor: cores.principal,
     alignItems: 'center',
     justifyContent: 'center',
     ...sombras.flutuante,
   },
   pressionado: { opacity: 0.85 },
-})
+}))

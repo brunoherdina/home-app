@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { Icone } from '../design-system/componentes/Icone'
-import { cores, espacos, pesos, raios, textos, sombras } from '../design-system/tokens'
+import { espacos, pesos, raios, textos, sombras } from '../design-system/tokens'
 import { Convite } from './Convite'
+import { criaEstilos } from '../design-system/tema'
 
 type Props = {
   /** Quantas pessoas moram na casa — inclusive quem está olhando. */
@@ -29,6 +30,7 @@ type Props = {
  * enquanto faltar passo.
  */
 export function PrimeirosPassos({ moradores, suaParte }: Props) {
+  const estilos = useEstilos()
   const [aberto, setAberto] = useState(true)
   const convidou = moradores >= 2
   const concluiu = suaParte > 0
@@ -46,7 +48,7 @@ export function PrimeirosPassos({ moradores, suaParte }: Props) {
       >
         <Text style={estilos.titulo}>Primeiros passos</Text>
         <Text style={estilos.progresso}>{feitos} de 2</Text>
-        <Icone nome={aberto ? 'chevron-up' : 'chevron-down'} tamanho={18} cor="moss" />
+        <Icone nome={aberto ? 'chevron-up' : 'chevron-down'} tamanho={18} cor="principal" />
       </Pressable>
       {aberto ? <Conteudo convidou={convidou} concluiu={concluiu} /> : null}
     </View>
@@ -54,6 +56,7 @@ export function PrimeirosPassos({ moradores, suaParte }: Props) {
 }
 
 function Conteudo({ convidou, concluiu }: { convidou: boolean; concluiu: boolean }) {
+  const estilos = useEstilos()
   return (
     <>
       <Passo numero={1} feito={convidou} titulo="Chame quem mora com você">
@@ -81,6 +84,7 @@ function Passo({
   titulo: string
   children?: ReactNode
 }) {
+  const estilos = useEstilos()
   return (
     <View style={estilos.passo} accessibilityLabel={`${titulo}${feito ? ', feito' : ''}`}>
       <View style={estilos.linha}>
@@ -94,7 +98,7 @@ function Passo({
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   cartao: {
     gap: espacos.md,
     padding: espacos.md,
@@ -103,7 +107,7 @@ const estilos = StyleSheet.create({
     ...sombras.cartao,
   },
   cabecalho: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm, minHeight: 32 },
-  titulo: { ...textos.corpo, color: cores.moss, ...pesos.medio, flex: 1 },
+  titulo: { ...textos.corpo, color: cores.principal, ...pesos.medio, flex: 1 },
   progresso: { ...textos.legenda, color: cores.cinza },
   passo: { gap: espacos.xs },
   linha: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
@@ -112,14 +116,14 @@ const estilos = StyleSheet.create({
     height: 28,
     borderRadius: raios.pilula,
     borderWidth: 1,
-    borderColor: cores.moss,
+    borderColor: cores.principal,
     alignItems: 'center',
     justifyContent: 'center',
   },
   marcaFeita: { backgroundColor: cores.lime, borderColor: cores.lime },
-  numero: { ...textos.legenda, color: cores.moss, ...pesos.medio },
+  numero: { ...textos.legenda, color: cores.principal, ...pesos.medio },
   numeroFeito: { color: cores.papel },
   tituloDoPasso: { ...textos.corpo, color: cores.tinta, flexShrink: 1 },
   tituloFeito: { color: cores.cinza, textDecorationLine: 'line-through' },
   dica: { ...textos.legenda, color: cores.cinza },
-})
+}))

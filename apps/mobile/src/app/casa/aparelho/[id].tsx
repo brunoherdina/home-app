@@ -1,16 +1,17 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useRef } from 'react'
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Text, View } from 'react-native'
 import { horaDoPareamento } from '../../../componentes/horaDoPareamento'
 import { Aviso } from '../../../design-system/componentes/Aviso'
 import { Avatar } from '../../../design-system/componentes/Avatar'
 import { Botao } from '../../../design-system/componentes/Botao'
 import { Tela } from '../../../design-system/componentes/Tela'
-import { cores, espacos, raios, textos } from '../../../design-system/tokens'
+import { espacos, raios, textos } from '../../../design-system/tokens'
 import { buscaCasa, chaveDaCasa } from '../../../lib/api/casa'
 import { geraPareamento } from '../../../lib/api/crianca'
 import { mensagemDoErro } from '../../../lib/erros'
+import { criaEstilos, useCores } from '../../../design-system/tema'
 
 /**
  * Ligar o aparelho de uma criança (ADR-0019): o código de seis caracteres,
@@ -23,6 +24,8 @@ import { mensagemDoErro } from '../../../lib/erros'
  * Vale 15 minutos e uma vez só; o servidor guarda só o hash.
  */
 export default function LigarAparelho() {
+  const cores = useCores()
+  const estilos = useEstilos()
   const { id } = useLocalSearchParams<{ id: string }>()
   const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
   const pareamento = useMutation({ mutationFn: () => geraPareamento(id) })
@@ -42,7 +45,7 @@ export default function LigarAparelho() {
   if (casaQuery.isPending) {
     return (
       <View style={estilos.centro}>
-        <ActivityIndicator color={cores.moss} />
+        <ActivityIndicator color={cores.principal} />
       </View>
     )
   }
@@ -92,7 +95,7 @@ export default function LigarAparelho() {
           </>
         ) : pareamento.isError ? null : (
           <View style={estilos.esperando}>
-            <ActivityIndicator color={cores.moss} />
+            <ActivityIndicator color={cores.principal} />
           </View>
         )}
       </View>
@@ -109,6 +112,7 @@ export default function LigarAparelho() {
 }
 
 function Passo({ numero, texto }: { numero: number; texto: string }) {
+  const estilos = useEstilos()
   return (
     <View style={estilos.passo}>
       <View style={estilos.numero}>
@@ -119,7 +123,7 @@ function Passo({ numero, texto }: { numero: number; texto: string }) {
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.papel },
   painel: {
     alignItems: 'center',
@@ -127,9 +131,9 @@ const estilos = StyleSheet.create({
     paddingVertical: espacos.lg,
     paddingHorizontal: espacos.md,
     borderRadius: raios.lg,
-    backgroundColor: cores.mossClaro,
+    backgroundColor: cores.principalClaro,
   },
-  codigo: { ...textos.titulo, fontSize: 40, lineHeight: 48, color: cores.moss, letterSpacing: 8 },
+  codigo: { ...textos.titulo, fontSize: 40, lineHeight: 48, color: cores.principal, letterSpacing: 8 },
   validade: { ...textos.legenda, color: cores.cinza },
   esperando: { height: 72, justifyContent: 'center' },
   passos: { gap: espacos.sm },
@@ -144,6 +148,6 @@ const estilos = StyleSheet.create({
     borderWidth: 1,
     borderColor: cores.linha,
   },
-  numeroTexto: { ...textos.legenda, color: cores.moss },
+  numeroTexto: { ...textos.legenda, color: cores.principal },
   passoTexto: { ...textos.corpo, color: cores.tinta, flex: 1 },
-})
+}))

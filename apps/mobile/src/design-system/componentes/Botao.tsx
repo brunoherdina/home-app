@@ -1,6 +1,7 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
-import { cores, espacos, pesos, raios, textos } from '../tokens'
+import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { espacos, pesos, raios, textos } from '../tokens'
 import { Icone, type NomeDeIcone } from './Icone'
+import { criaEstilos, useCores } from '../tema'
 
 type Props = {
   titulo: string
@@ -36,9 +37,12 @@ export function Botao({
   compacto = false,
   icone,
 }: Props) {
+  const estilos = useEstilos()
   const inerte = ocupado || desabilitado
-  const texto = ESTILO_DO_TEXTO[variante]
-  const corDoConteudo = variante === 'primario' ? 'papel' : 'moss'
+  const cores = useCores()
+  const fundo = { primario: estilos.primario, suave: estilos.suave, texto: estilos.link }[variante]
+  const texto = variante === 'primario' ? estilos.textoPrimario : estilos.textoLink
+  const corDoConteudo = variante === 'primario' ? 'sobrePrincipal' : 'principal'
 
   return (
     <Pressable
@@ -49,7 +53,7 @@ export function Botao({
       style={({ pressed }) => [
         estilos.base,
         compacto && estilos.compacto,
-        ESTILO_DO_FUNDO[variante],
+        fundo,
         pressed && estilos.pressionado,
         inerte && estilos.inerte,
       ]}
@@ -66,7 +70,7 @@ export function Botao({
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   base: {
     minHeight: 52,
     borderRadius: raios.md,
@@ -76,18 +80,12 @@ const estilos = StyleSheet.create({
   },
   compacto: { minHeight: 44, paddingHorizontal: espacos.md },
   conteudo: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
-  primario: { backgroundColor: cores.moss },
-  suave: { backgroundColor: cores.mossClaro },
+  primario: { backgroundColor: cores.principal },
+  suave: { backgroundColor: cores.principalClaro },
   link: { backgroundColor: 'transparent' },
   pressionado: { opacity: 0.85 },
   inerte: { opacity: 0.5 },
-  textoPrimario: { ...textos.corpo, ...pesos.medio, color: cores.papel },
-  textoLink: { ...textos.corpo, ...pesos.medio, color: cores.moss },
-})
+  textoPrimario: { ...textos.corpo, ...pesos.medio, color: cores.sobrePrincipal },
+  textoLink: { ...textos.corpo, ...pesos.medio, color: cores.principal },
+}))
 
-const ESTILO_DO_FUNDO = { primario: estilos.primario, suave: estilos.suave, texto: estilos.link } as const
-const ESTILO_DO_TEXTO = {
-  primario: estilos.textoPrimario,
-  suave: estilos.textoLink,
-  texto: estilos.textoLink,
-} as const

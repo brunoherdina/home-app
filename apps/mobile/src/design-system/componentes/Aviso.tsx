@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native'
-import { cores, espacos, raios, textos } from '../tokens'
+import { Text, View } from 'react-native'
+import { espacos, raios, textos } from '../tokens'
+import { criaEstilos } from '../tema'
 
 type Props = {
   mensagem: string
@@ -17,6 +18,7 @@ type Props = {
  * do foco.
  */
 export function Aviso({ mensagem, tom = 'erro' }: Props) {
+  const estilos = useEstilos()
   return (
     <View
       accessibilityLiveRegion="polite"
@@ -29,11 +31,11 @@ export function Aviso({ mensagem, tom = 'erro' }: Props) {
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   caixa: { padding: espacos.md, borderRadius: raios.sm },
   erro: { backgroundColor: cores.coralClaro },
-  nota: { backgroundColor: cores.mossClaro },
+  nota: { backgroundColor: cores.principalClaro },
   texto: { ...textos.corpo },
   textoErro: { color: cores.tinta },
   textoNota: { color: cores.tinta },
-})
+}))

@@ -13,9 +13,11 @@ import {
   editaLista,
 } from '../../../lib/api/compras'
 import { mensagemDoErro } from '../../../lib/erros'
+import { useCores } from '../../../design-system/tema'
 
 /** Trocar o nome ou a tarefa de uma lista, ou apagar a lista. Só adulto. */
 export default function EditarLista() {
+  const cores = useCores()
   const { id } = useLocalSearchParams<{ id: string }>()
   const cache = useQueryClient()
   const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
@@ -42,7 +44,7 @@ export default function EditarLista() {
   if (!casaQuery.data || !listaQuery.data) {
     return (
       <View style={estilos.centro}>
-        <ActivityIndicator color={cores.moss} />
+        <ActivityIndicator color={cores.principal} />
       </View>
     )
   }

@@ -7,7 +7,6 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
-  StyleSheet,
   Text,
   View,
 } from 'react-native'
@@ -16,10 +15,11 @@ import { faltamPorExtenso } from '../../componentes/compras/rotulos'
 import { useSouCrianca } from '../../componentes/compras/useSouCrianca'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { BotaoFlutuante } from '../../design-system/componentes/BotaoFlutuante'
-import { cores, espacos, pesos, raios, textos, sombras } from '../../design-system/tokens'
+import { espacos, pesos, raios, textos, sombras } from '../../design-system/tokens'
 import { ErroDaApi } from '../../lib/api/cliente'
 import { buscaListas, chaveDasCompras, criaLista, depoisDeMudarCompras } from '../../lib/api/compras'
 import { mensagemDoErro } from '../../lib/erros'
+import { criaEstilos, useCores } from '../../design-system/tema'
 
 /**
  * As listas de compras da casa, uma por lugar (ADR-0021).
@@ -28,6 +28,8 @@ import { mensagemDoErro } from '../../lib/erros'
  * no puxar para baixo. O Épico 3b troca isso pelo canal ao vivo.
  */
 export default function Compras() {
+  const cores = useCores()
+  const estilos = useEstilos()
   const router = useRouter()
   const cache = useQueryClient()
   const souCrianca = useSouCrianca()
@@ -60,7 +62,7 @@ export default function Compras() {
   if (!listas.data) {
     return (
       <View style={estilos.centro}>
-        <ActivityIndicator color={cores.moss} />
+        <ActivityIndicator color={cores.principal} />
       </View>
     )
   }
@@ -102,8 +104,8 @@ export default function Compras() {
               setPuxando(true)
               void listas.refetch().finally(() => setPuxando(false))
             }}
-            colors={[cores.moss]}
-            tintColor={cores.moss}
+            colors={[cores.principal]}
+            tintColor={cores.principal}
           />
         }
         ListHeaderComponent={
@@ -122,6 +124,7 @@ export default function Compras() {
 }
 
 function CartaoDaLista({ lista, aoAbrir }: { lista: ListaDeCompra; aoAbrir: () => void }) {
+  const estilos = useEstilos()
   return (
     <Pressable
       accessibilityRole="button"
@@ -137,7 +140,7 @@ function CartaoDaLista({ lista, aoAbrir }: { lista: ListaDeCompra; aoAbrir: () =
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   raiz: { flex: 1, backgroundColor: cores.papel },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.papel },
   conteudo: { padding: espacos.lg, gap: espacos.sm, paddingBottom: espacos.xl * 3 },
@@ -152,7 +155,7 @@ const estilos = StyleSheet.create({
   },
   pressionado: { opacity: 0.85 },
   nome: { ...textos.corpo, color: cores.tinta, ...pesos.medio },
-  faltam: { ...textos.legenda, color: cores.moss, ...pesos.medio },
+  faltam: { ...textos.legenda, color: cores.principal, ...pesos.medio },
   nada: { ...textos.legenda, color: cores.cinza },
   vazio: { gap: espacos.md },
   explicacao: { ...textos.corpo, color: cores.cinza },
@@ -162,7 +165,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: espacos.md,
     borderRadius: raios.pilula,
-    backgroundColor: cores.mossClaro,
+    backgroundColor: cores.principalClaro,
   },
-  textoDaSugestao: { ...textos.corpo, color: cores.moss, ...pesos.medio },
-})
+  textoDaSugestao: { ...textos.corpo, color: cores.principal, ...pesos.medio },
+}))

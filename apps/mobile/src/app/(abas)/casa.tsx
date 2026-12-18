@@ -5,6 +5,7 @@ import { useLayoutEffect, useState } from 'react'
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { AvisoDeEmail } from '../../componentes/AvisoDeEmail'
 import { CriancaNaCasa } from '../../componentes/Criancas'
+import { EscolhaDeTema } from '../../componentes/EscolhaDeTema'
 import { MinhasTrocas } from '../../componentes/recompensas/MinhasTrocas'
 import { Recompensas } from '../../componentes/recompensas/Recompensas'
 import { SemConexao } from '../../componentes/SemConexao'
@@ -17,6 +18,7 @@ import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
 import { chaveDasRecompensas, chaveDoSaldo } from '../../lib/api/chaves'
 import { chaveDosPedidos } from '../../lib/api/pedidos'
+import { useCores } from '../../design-system/tema'
 
 /**
  * A aba Casa — quem mora aqui, convidar e sair. Para o adulto, também as
@@ -40,6 +42,7 @@ import { chaveDosPedidos } from '../../lib/api/pedidos'
  * teclado cobria o campo.
  */
 export default function Casa() {
+  const cores = useCores()
   const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
   const cache = useQueryClient()
   const router = useRouter()
@@ -93,7 +96,7 @@ export default function Casa() {
   if (casaQuery.isPending) {
     return (
       <View style={estilos.centro}>
-        <ActivityIndicator color={cores.moss} />
+        <ActivityIndicator color={cores.principal} />
       </View>
     )
   }
@@ -179,8 +182,8 @@ export default function Casa() {
         <RefreshControl
           refreshing={puxando}
           onRefresh={atualiza}
-          colors={[cores.moss]}
-          tintColor={cores.moss}
+          colors={[cores.principal]}
+          tintColor={cores.principal}
         />
       }
     >
@@ -205,6 +208,13 @@ export default function Casa() {
           {quemMora}
         </>
       )}
+
+      {/* Adulto e criança escolhem a cor do próprio aparelho. Perto do fim:
+          é ajuste de gosto, feito uma vez, e não o que se abre a aba para ver. */}
+      <View style={estilos.secao}>
+        <Text style={estilos.rotulo}>Cor do app</Text>
+        <EscolhaDeTema />
+      </View>
 
       {/* Variante `texto` e no fim da rolagem de propósito: sair é a ação mais
           rara desta tela e a única que custa digitar a senha de volta. */}

@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { cores, espacos, textos } from '../tokens'
+import { espacos, textos } from '../tokens'
+import { criaEstilos } from '../tema'
 
 type Props = {
   titulo: string
@@ -40,6 +41,7 @@ const FOLGA_ACIMA_DO_RODAPE = espacos.xl
  * fica atrás do teclado (`offset.opened`), senão o botão flutuaria longe dele.
  */
 export function Tela({ titulo, legenda, children, rodape }: Props) {
+  const estilos = useEstilos()
   const insets = useSafeAreaInsets()
   const [alturaDoRodape, setAlturaDoRodape] = useState(0)
 
@@ -72,10 +74,10 @@ export function Tela({ titulo, legenda, children, rodape }: Props) {
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   raiz: { flex: 1, backgroundColor: cores.papel },
   conteudo: { padding: espacos.lg, gap: espacos.xs, flexGrow: 1 },
-  titulo: { ...textos.titulo, color: cores.moss },
+  titulo: { ...textos.titulo, color: cores.principal },
   legenda: { ...textos.legenda, color: cores.cinza },
   corpo: { marginTop: espacos.lg, gap: espacos.md },
   rodape: {
@@ -84,4 +86,4 @@ const estilos = StyleSheet.create({
     gap: espacos.sm,
     backgroundColor: cores.papel,
   },
-})
+}))

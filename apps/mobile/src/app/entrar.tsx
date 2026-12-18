@@ -86,7 +86,7 @@ export default function Entrar() {
               <Text style={estilos.tituloDaCrianca}>Sou criança da casa</Text>
               <Text style={estilos.legendaDaCrianca}>Entre com o código que um adulto mostra</Text>
             </View>
-            <Icone nome="chevron-forward" tamanho={20} cor="moss" />
+            <Icone nome="chevron-forward" tamanho={20} cor="principal" />
           </Pressable>
         </>
       }
