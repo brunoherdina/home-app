@@ -34,6 +34,14 @@ export function editaRecompensa(id: string, dados: EditarRecompensa): Promise<Re
   })
 }
 
+/**
+ * Remove a recompensa das listas (ADR-0029). 204 sem corpo, como o DELETE de
+ * tarefa. Trocas já pedidas ficam como estão.
+ */
+export async function removeRecompensa(id: string): Promise<void> {
+  await requisita(`/api/recompensas/${id}`, { method: 'DELETE', valida: () => undefined })
+}
+
 /** A criança pede a troca; nasce um pedido para um adulto liberar. */
 export function pedeTroca(recompensaId: string): Promise<PedidoDeTroca> {
   return requisita(`/api/recompensas/${recompensaId}/trocas`, {

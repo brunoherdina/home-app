@@ -19,7 +19,7 @@ import {
 import { mensagemDoErro } from '../../lib/erros'
 import { iconeDaRecompensa } from '../crianca/icones'
 import { pontosPorExtenso } from '../tarefa/rotulos'
-import { livreParaTrocar, minutosPorExtenso, soTrocas } from './rotulos'
+import { livreParaTrocar, nomeDaRecompensa, soTrocas } from './rotulos'
 
 /** Quantas trocas liberadas aparecem: as últimas, para lembrar o que já usou. */
 const LIBERADAS_NA_TELA = 3
@@ -62,7 +62,7 @@ export function MinhasTrocas() {
 
   function confirmaTroca(recompensa: Recompensa) {
     Alert.alert(
-      `Trocar por ${minutosPorExtenso(recompensa.minutos)} de ${recompensa.titulo}?`,
+      `Trocar por ${nomeDaRecompensa(recompensa.titulo, recompensa.minutos)}?`,
       `Custa ${pontosPorExtenso(recompensa.custo)}. Um adulto da casa vai liberar.`,
       [
         { text: 'Agora não', style: 'cancel' },
@@ -93,7 +93,7 @@ export function MinhasTrocas() {
         <Cartao key={pedido.id} destaque="amber" tingido style={estilos.linha}>
           <Icone nome="hourglass-outline" tamanho={22} cor="amber" />
           <Text style={estilos.corpoDaLinha}>
-            {minutosPorExtenso(pedido.minutos)} de {pedido.titulo}: esperando um adulto
+            {nomeDaRecompensa(pedido.titulo, pedido.minutos)}: esperando um adulto
           </Text>
         </Cartao>
       ))}
@@ -117,7 +117,7 @@ export function MinhasTrocas() {
                   />
                 </View>
                 <Text style={estilos.titulo} numberOfLines={2}>
-                  {minutosPorExtenso(recompensa.minutos)} de {recompensa.titulo}
+                  {nomeDaRecompensa(recompensa.titulo, recompensa.minutos)}
                 </Text>
                 <PilulaDePontos pontos={recompensa.custo} sinal={false} />
                 <View style={estilos.rodapeDaPeca}>
@@ -147,7 +147,7 @@ export function MinhasTrocas() {
             <View key={pedido.id} style={estilos.liberada}>
               <Icone nome="checkmark-circle" tamanho={20} cor="lime" />
               <Text style={estilos.corpoDaLinha}>
-                {minutosPorExtenso(pedido.minutos)} de {pedido.titulo}
+                {nomeDaRecompensa(pedido.titulo, pedido.minutos)}
               </Text>
             </View>
           ))}

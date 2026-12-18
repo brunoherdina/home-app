@@ -13,24 +13,30 @@ import { uuidSchema } from './comum'
 /** "30 min de videogame". 40 cabe "1 hora de bicicleta na praça". */
 export const tituloDeRecompensaSchema = z.string().trim().min(1).max(40)
 
-/** Tempo que a troca libera. 5 minutos a 4 horas. */
+/**
+ * Tempo que a troca libera. 5 minutos a 4 horas. Nem toda recompensa tem tempo:
+ * "andar de bicicleta" é só a permissão — aí o campo vai `null`.
+ */
 export const minutosDeRecompensaSchema = z.number().int().min(5).max(240)
 
 /** Pontos que a troca custa. Uma tarefa vale 1 a 5; 500 é teto de folga. */
 export const custoDeRecompensaSchema = z.number().int().min(1).max(500)
 
-/** `POST /api/recompensas` (só adulto). */
+/** `POST /api/recompensas` (só adulto). Sem `minutos`, a recompensa não tem tempo. */
 export const criarRecompensaSchema = z.object({
   titulo: tituloDeRecompensaSchema,
-  minutos: minutosDeRecompensaSchema,
+  minutos: minutosDeRecompensaSchema.nullable().default(null),
   custo: custoDeRecompensaSchema,
 })
 
-/** `PATCH /api/recompensas/:id` (só adulto): qualquer campo, inclusive desativar. */
+/**
+ * `PATCH /api/recompensas/:id` (só adulto): qualquer campo, inclusive desativar
+ * e tirar o tempo (`minutos: null`). Remover é `DELETE`, não um campo daqui.
+ */
 export const editarRecompensaSchema = z
   .object({
     titulo: tituloDeRecompensaSchema,
-    minutos: minutosDeRecompensaSchema,
+    minutos: minutosDeRecompensaSchema.nullable(),
     custo: custoDeRecompensaSchema,
     ativa: z.boolean(),
   })
@@ -40,12 +46,12 @@ export const editarRecompensaSchema = z
 export const recompensaSchema = z.object({
   id: uuidSchema,
   titulo: z.string(),
-  minutos: z.number().int().positive(),
+  minutos: z.number().int().positive().nullable(),
   custo: z.number().int().positive(),
   ativa: z.boolean(),
 })
 
-/** `GET /api/recompensas`: a criança recebe só as ativas; o adulto, todas. */
+/** `GET /api/recompensas`: a criança recebe só as ativas; o adulto, todas menos as removidas. */
 export const listaDeRecompensasSchema = z.array(recompensaSchema)
 
 /**
