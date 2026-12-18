@@ -10,6 +10,13 @@
  * > NÃO foram exportados do Figma. Substituir pelo `tokens.json` real antes da
  * > primeira tela de produto — não desenhar em cima destes.
  */
+/**
+ * Cores FIXAS. A cor principal da interface (botão, link, aba ativa) não sai
+ * daqui: vem do tema que a pessoa escolheu, por `useCores()` ou `criaEstilos`
+ * (design-system/tema.tsx). `moss` e `mossClaro` ficam como uma das cores de
+ * MORADOR e como os valores do tema padrão (Musgo); uma tela não os usa como
+ * acento (guarda 10 de scripts/guards).
+ */
 export const cores = {
   moss: '#4A5D3A', // base — PROVISÓRIO
   amber: '#E0A33E', // moeda de pontos — PROVISÓRIO

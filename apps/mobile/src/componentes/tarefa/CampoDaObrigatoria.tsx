@@ -1,7 +1,8 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
-import { Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native'
+import { Platform, Pressable, Switch, Text, View } from 'react-native'
 import { Botao } from '../../design-system/componentes/Botao'
-import { cores, espacos, pesos, raios, textos } from '../../design-system/tokens'
+import { espacos, pesos, raios, textos } from '../../design-system/tokens'
+import { criaEstilos, useCores } from '../../design-system/tema'
 import { dataCurta } from './prazo'
 import { DIAS_CURTOS, DIAS_DE_SEMANA, ORDEM_DA_SEMANA, alternaDia, deDia, diasPorExtenso, paraDia } from './obrigatoria'
 
@@ -32,6 +33,8 @@ const DIAS_DO_PERIODO_SUGERIDO = 30
  * valer. Ligar começa em segunda a sexta, a escolha mais comum.
  */
 export function CampoDaObrigatoria({ valor, aoMudar, apelido, erro }: Props) {
+  const cores = useCores()
+  const estilos = useEstilos()
   const dias = valor.diasDaSemana ?? []
   const temPeriodo = valor.inicio !== null || valor.fim !== null
 
@@ -58,7 +61,7 @@ export function CampoDaObrigatoria({ valor, aoMudar, apelido, erro }: Props) {
           accessibilityLabel="Obrigatória"
           value={valor.obrigatoria}
           onValueChange={liga}
-          trackColor={{ true: cores.moss, false: cores.cinza }}
+          trackColor={{ true: cores.principal, false: cores.cinza }}
           thumbColor={cores.papel}
         />
       </View>
@@ -95,7 +98,7 @@ export function CampoDaObrigatoria({ valor, aoMudar, apelido, erro }: Props) {
               accessibilityLabel="Só por um período"
               value={temPeriodo}
               onValueChange={ligaPeriodo}
-              trackColor={{ true: cores.moss, false: cores.cinza }}
+              trackColor={{ true: cores.principal, false: cores.cinza }}
               thumbColor={cores.papel}
             />
           </View>
@@ -128,6 +131,7 @@ function CampoDeDia({
   valor: string | null
   aoMudar: (dia: string) => void
 }) {
+  const estilos = useEstilos()
   const data = valor ? deDia(valor) : new Date()
 
   return (
@@ -162,7 +166,7 @@ function CampoDeDia({
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   grupo: { gap: espacos.sm },
   linha: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   rotulo: { ...textos.corpo, color: cores.tinta, flexShrink: 1 },
@@ -180,10 +184,10 @@ const estilos = StyleSheet.create({
     borderColor: cores.linha,
     backgroundColor: cores.superficie,
   },
-  diaLigado: { borderColor: cores.moss, backgroundColor: cores.mossClaro },
+  diaLigado: { borderColor: cores.principal, backgroundColor: cores.principalClaro },
   textoDoDia: { ...textos.legenda, color: cores.tinta },
-  textoDoDiaLigado: { color: cores.moss, ...pesos.medio },
+  textoDoDiaLigado: { color: cores.principal, ...pesos.medio },
   periodo: { flexDirection: 'row', gap: espacos.md },
   campoDeDia: { flex: 1, gap: espacos.xs },
   erro: { ...textos.legenda, color: cores.coral },
-})
+}))

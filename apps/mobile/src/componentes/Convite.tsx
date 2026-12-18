@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { linkDoConvite, type Convite as ConviteDaApi } from '@casa/contracts'
-import { Alert, Share, StyleSheet, Text, View } from 'react-native'
+import { Alert, Share, Text, View } from 'react-native'
 import { Aviso } from '../design-system/componentes/Aviso'
 import { Botao } from '../design-system/componentes/Botao'
-import { cores, espacos, raios, textos } from '../design-system/tokens'
+import { espacos, raios, textos } from '../design-system/tokens'
 import { cancelaConvite, geraConvite } from '../lib/api/convite'
 import { mensagemDoErro } from '../lib/erros'
 import { CodigoQr } from './CodigoQr'
 import { validadeDoConvite } from './validadeDoConvite'
+import { criaEstilos } from '../design-system/tema'
 
 /**
  * Gerar e mandar um código de convite — na aba Casa e no primeiro passo da
@@ -20,6 +21,7 @@ import { validadeDoConvite } from './validadeDoConvite'
  * lá, abrir a tela JÁ é o toque em convidar.
  */
 export function Convite({ geraAoAbrir = false }: { geraAoAbrir?: boolean }) {
+  const estilos = useEstilos()
   const convite = useMutation({ mutationFn: geraConvite })
   const { mutate: geraUm } = convite
   const pediu = useRef(false)
@@ -108,6 +110,7 @@ function ConviteGerado({
   aoCancelar: () => void
   cancelando: boolean
 }) {
+  const estilos = useEstilos()
   const { codigo, expiraEm } = convite
   const validade = validadeDoConvite(expiraEm)
   const link = linkDoConvite(codigo)
@@ -157,17 +160,17 @@ function ConviteGerado({
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   grupo: { gap: espacos.sm },
   convite: {
     alignItems: 'stretch',
     gap: espacos.xs,
     padding: espacos.md,
     borderRadius: raios.lg,
-    backgroundColor: cores.mossClaro,
+    backgroundColor: cores.principalClaro,
   },
   espaco: { height: espacos.xs },
-  codigo: { ...textos.titulo, color: cores.moss, letterSpacing: 6, textAlign: 'center' },
+  codigo: { ...textos.titulo, color: cores.principal, letterSpacing: 6, textAlign: 'center' },
   qr: { marginVertical: espacos.sm, alignSelf: 'center' },
   nota: { ...textos.legenda, color: cores.cinza, textAlign: 'center' },
-})
+}))

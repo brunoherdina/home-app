@@ -7,6 +7,7 @@ import { cores } from '../../design-system/tokens'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { criaTarefa, depoisDeMudarTarefas } from '../../lib/api/tarefas'
 import { mensagemDoErro } from '../../lib/erros'
+import { useCores } from '../../design-system/tema'
 
 /**
  * Nova tarefa — o destino do botão "+" da aba Tarefas (story 11).
@@ -15,6 +16,7 @@ import { mensagemDoErro } from '../../lib/erros'
  * ponto de partida do template, e o único que não afirma nada sobre quem faz.
  */
 export default function NovaTarefa() {
+  const cores = useCores()
   const cache = useQueryClient()
   const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
 
@@ -30,7 +32,7 @@ export default function NovaTarefa() {
   if (!casaQuery.data) {
     return (
       <View style={estilos.centro}>
-        <ActivityIndicator color={cores.moss} />
+        <ActivityIndicator color={cores.principal} />
       </View>
     )
   }

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pontosDaTarefa, type Tarefa } from '@casa/contracts'
 import { Redirect, useIsFocused, useRouter } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native'
+import { Alert, RefreshControl, SectionList, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { PrimeirosPassos } from '../../componentes/PrimeirosPassos'
 import { AtalhoDeCompras } from '../../componentes/compras/AtalhoDeCompras'
@@ -41,7 +41,7 @@ import {
   useCascataInicial,
   usePulsoAoMudar,
 } from '../../design-system/movimento'
-import { cores, espacos, pesos, raios, textos, type Cor } from '../../design-system/tokens'
+import { espacos, pesos, raios, textos, type Cor } from '../../design-system/tokens'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
 import { buscaPedidos, chaveDosPedidos } from '../../lib/api/pedidos'
@@ -55,6 +55,7 @@ import {
   depoisDeMudarTarefas,
 } from '../../lib/api/tarefas'
 import { mensagemDoErro } from '../../lib/erros'
+import { criaEstilos, useCores, type CorDaPaleta } from '../../design-system/tema'
 
 /** A criança não cria tarefa, então o vazio dela não fala do "+". */
 const VAZIO_DA_CRIANCA = 'Nada para você fazer agora. Um adulto da casa cria as tarefas.'
@@ -82,8 +83,9 @@ function PilulaDoTopo({
   rotulo: string
   numero: number
   icone: NomeDeIcone
-  cor: Cor
+  cor: CorDaPaleta
 }) {
+  const estilos = useEstilos()
   // O número dá um pulo quando muda (concluiu, um adulto confirmou).
   const pulso = usePulsoAoMudar(numero)
   return (
@@ -118,6 +120,8 @@ function PilulaDoTopo({
  * no cabeçalho da seção, que gruda; o resto do topo rola junto com a lista.
  */
 export default function Tarefas() {
+  const cores = useCores()
+  const estilos = useEstilos()
   const router = useRouter()
   // Os cartões entram em cascata na primeira vez que a lista aparece.
   const cascata = useCascataInicial()
@@ -280,15 +284,15 @@ export default function Tarefas() {
                 setPuxando(false),
               )
             }}
-            colors={[cores.moss]}
-            tintColor={cores.moss}
+            colors={[cores.principal]}
+            tintColor={cores.principal}
           />
         }
         ListHeaderComponent={
           <View style={estilos.cabecalho}>
             <View style={estilos.topo}>
               <PilulaDoTopo rotulo="Sua parte" numero={pontos.suaParte} icone="star" cor="amber" />
-              <PilulaDoTopo rotulo="A casa" numero={pontos.total} icone="home" cor="moss" />
+              <PilulaDoTopo rotulo="A casa" numero={pontos.total} icone="home" cor="principal" />
               <AtalhoDeCompras />
             </View>
             {souCrianca ? (
@@ -388,7 +392,7 @@ function secoesDaCrianca(lista: Tarefa[]) {
   ]
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   raiz: { flex: 1, backgroundColor: cores.papel },
   conteudo: { paddingHorizontal: espacos.lg, paddingTop: espacos.md, paddingBottom: espacos.xl * 3 },
   cabecalho: { gap: espacos.md, marginBottom: espacos.sm },
@@ -421,9 +425,9 @@ const estilos = StyleSheet.create({
     paddingHorizontal: espacos.md,
     paddingVertical: espacos.sm,
     borderRadius: raios.pilula,
-    backgroundColor: cores.mossClaro,
+    backgroundColor: cores.principalClaro,
   },
-  recadoTexto: { ...textos.legenda, ...pesos.medio, color: cores.moss, flexShrink: 1 },
+  recadoTexto: { ...textos.legenda, ...pesos.medio, color: cores.principal, flexShrink: 1 },
   item: { marginBottom: espacos.sm },
   tituloDaSecao: { ...textos.corpo, ...pesos.forte, color: cores.tinta },
-})
+}))

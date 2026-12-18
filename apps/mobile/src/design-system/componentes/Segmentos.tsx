@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { cores, espacos, pesos, raios, sombras, textos } from '../tokens'
+import { Pressable, Text, View } from 'react-native'
+import { espacos, pesos, raios, sombras, textos } from '../tokens'
+import { criaEstilos } from '../tema'
 
 type Props<T extends string> = {
   /** Lido pelo leitor de tela; não aparece — o contexto já diz o que se filtra. */
@@ -16,6 +17,7 @@ type Props<T extends string> = {
  * aparece empurraria a lista para baixo à toa.
  */
 export function Segmentos<T extends string>({ rotulo, opcoes, valor, aoEscolher }: Props<T>) {
+  const estilos = useEstilos()
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={rotulo} style={estilos.linha}>
       {opcoes.map((opcao) => {
@@ -36,13 +38,13 @@ export function Segmentos<T extends string>({ rotulo, opcoes, valor, aoEscolher 
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   linha: {
     flexDirection: 'row',
     gap: espacos.xs,
     padding: espacos.xs,
     borderRadius: raios.pilula,
-    backgroundColor: cores.mossClaro,
+    backgroundColor: cores.principalClaro,
   },
   segmento: {
     flex: 1,
@@ -54,5 +56,5 @@ const estilos = StyleSheet.create({
   },
   escolhido: { backgroundColor: cores.superficie, ...sombras.cartao },
   texto: { ...textos.corpo, color: cores.tinta },
-  textoEscolhido: { color: cores.moss, ...pesos.medio },
-})
+  textoEscolhido: { color: cores.principal, ...pesos.medio },
+}))

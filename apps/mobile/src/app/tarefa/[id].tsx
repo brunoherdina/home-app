@@ -14,6 +14,7 @@ import {
   editaTarefa,
 } from '../../lib/api/tarefas'
 import { mensagemDoErro } from '../../lib/erros'
+import { useCores } from '../../design-system/tema'
 
 /**
  * Editar ou apagar uma tarefa — o toque no cartão da aba Tarefas (story 11).
@@ -24,6 +25,7 @@ import { mensagemDoErro } from '../../lib/erros'
  * vazio.
  */
 export default function EditarTarefa() {
+  const cores = useCores()
   const { id } = useLocalSearchParams<{ id: string }>()
   const cache = useQueryClient()
   const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
@@ -53,7 +55,7 @@ export default function EditarTarefa() {
   if (!casaQuery.data || !tarefasQuery.data) {
     return (
       <View style={estilos.centro}>
-        <ActivityIndicator color={cores.moss} />
+        <ActivityIndicator color={cores.principal} />
       </View>
     )
   }

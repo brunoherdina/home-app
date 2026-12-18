@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LUGARES_SUGERIDOS, type ListaDeCompra } from '@casa/contracts'
 import { Redirect, useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { FlatList, RefreshControl, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { SemConexao } from '../../componentes/SemConexao'
 import { faltamPorExtenso } from '../../componentes/compras/rotulos'
@@ -12,10 +12,11 @@ import { BotaoFlutuante } from '../../design-system/componentes/BotaoFlutuante'
 import { Esqueleto } from '../../design-system/componentes/Esqueleto'
 import { Pressionavel } from '../../design-system/componentes/Pressionavel'
 import { useCascataInicial } from '../../design-system/movimento'
-import { cores, espacos, pesos, raios, textos, sombras } from '../../design-system/tokens'
+import { espacos, pesos, raios, textos, sombras } from '../../design-system/tokens'
 import { ErroDaApi } from '../../lib/api/cliente'
 import { buscaListas, chaveDasCompras, criaLista, depoisDeMudarCompras } from '../../lib/api/compras'
 import { mensagemDoErro } from '../../lib/erros'
+import { criaEstilos, useCores } from '../../design-system/tema'
 
 /**
  * As listas de compras da casa, uma por lugar (ADR-0021).
@@ -24,6 +25,8 @@ import { mensagemDoErro } from '../../lib/erros'
  * no puxar para baixo. O Épico 3b troca isso pelo canal ao vivo.
  */
 export default function Compras() {
+  const cores = useCores()
+  const estilos = useEstilos()
   const router = useRouter()
   const cascata = useCascataInicial()
   const cache = useQueryClient()
@@ -96,8 +99,8 @@ export default function Compras() {
               setPuxando(true)
               void listas.refetch().finally(() => setPuxando(false))
             }}
-            colors={[cores.moss]}
-            tintColor={cores.moss}
+            colors={[cores.principal]}
+            tintColor={cores.principal}
           />
         }
         ListHeaderComponent={
@@ -118,6 +121,7 @@ export default function Compras() {
 }
 
 function CartaoDaLista({ lista, aoAbrir }: { lista: ListaDeCompra; aoAbrir: () => void }) {
+  const estilos = useEstilos()
   return (
     <Pressionavel
       accessibilityRole="button"
@@ -133,7 +137,7 @@ function CartaoDaLista({ lista, aoAbrir }: { lista: ListaDeCompra; aoAbrir: () =
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   raiz: { flex: 1, backgroundColor: cores.papel },
   conteudo: { padding: espacos.lg, gap: espacos.sm, paddingBottom: espacos.xl * 3 },
   cartao: {
@@ -146,7 +150,7 @@ const estilos = StyleSheet.create({
     gap: espacos.xs,
   },
   nome: { ...textos.corpo, color: cores.tinta, ...pesos.medio },
-  faltam: { ...textos.legenda, color: cores.moss, ...pesos.medio },
+  faltam: { ...textos.legenda, color: cores.principal, ...pesos.medio },
   nada: { ...textos.legenda, color: cores.cinza },
   vazio: { gap: espacos.md },
   explicacao: { ...textos.corpo, color: cores.cinza },
@@ -156,7 +160,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: espacos.md,
     borderRadius: raios.pilula,
-    backgroundColor: cores.mossClaro,
+    backgroundColor: cores.principalClaro,
   },
-  textoDaSugestao: { ...textos.corpo, color: cores.moss, ...pesos.medio },
-})
+  textoDaSugestao: { ...textos.corpo, color: cores.principal, ...pesos.medio },
+}))

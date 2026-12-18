@@ -1,8 +1,8 @@
-import { StyleSheet } from 'react-native'
 import { entradaDoFlutuante } from '../movimento'
-import { cores, espacos, raios, sombras } from '../tokens'
+import { espacos, raios, sombras } from '../tokens'
 import { Icone } from './Icone'
 import { Pressionavel } from './Pressionavel'
+import { criaEstilos } from '../tema'
 
 type Props = {
   /** Obrigatório: o "+" sozinho não diz nada ao leitor de tela. */
@@ -18,6 +18,7 @@ type Props = {
  * o dedo: é pequeno e redondo, e 3% nele nem se veria.
  */
 export function BotaoFlutuante({ rotulo, aoTocar }: Props) {
+  const estilos = useEstilos()
   return (
     <Pressionavel
       accessibilityRole="button"
@@ -27,12 +28,12 @@ export function BotaoFlutuante({ rotulo, aoTocar }: Props) {
       entering={entradaDoFlutuante()}
       style={estilos.botao}
     >
-      <Icone nome="add" tamanho={30} cor="papel" />
+      <Icone nome="add" tamanho={30} cor="sobrePrincipal" />
     </Pressionavel>
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   botao: {
     position: 'absolute',
     right: espacos.lg,
@@ -40,9 +41,9 @@ const estilos = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: raios.pilula,
-    backgroundColor: cores.moss,
+    backgroundColor: cores.principal,
     alignItems: 'center',
     justifyContent: 'center',
     ...sombras.flutuante,
   },
-})
+}))

@@ -9,14 +9,17 @@ import { Stack, router } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { useFonts } from 'expo-font'
 import { StatusBar } from 'expo-status-bar'
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AppState, Platform } from 'react-native'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { useReducedMotion } from 'react-native-reanimated'
+import { ProvedorDeTema } from '../design-system/tema'
+import type { IdDoTema } from '../design-system/temas'
 import { cores, fontes } from '../design-system/tokens'
 import { transicaoDaTela } from '../design-system/transicoes'
 import { ErroDaApi } from '../lib/api/cliente'
 import { sessao } from '../lib/sessao'
+import { guardaTema, leTemaGuardado } from '../lib/temaGuardado'
 
 /**
  * Segura o splash até o boot decidir para onde ir (`src/app/index.tsx`).
@@ -88,6 +91,17 @@ export default function RootLayout() {
   const semMovimento = useReducedMotion()
 
   /**
+   * A cor do app que a pessoa escolheu (aba Casa). Lida de forma síncrona no
+   * primeiro render, para nada ser desenhado na cor errada; trocar redesenha
+   * as telas abertas na hora, sem reiniciar o app.
+   */
+  const [tema, setTema] = useState<IdDoTema>(leTemaGuardado)
+  const escolheTema = useCallback((id: IdDoTema) => {
+    setTema(id)
+    guardaTema(id)
+  }, [])
+
+  /**
    * A sessão morreu sem a pessoa pedir (refresh revogado, reusado ou expirado
    * — ADR-0008). Mora no layout raiz, e não numa tela, porque pode acontecer em
    * qualquer uma delas: o evento nasce dentro do interceptor de `lib/api`.
@@ -105,72 +119,74 @@ export default function RootLayout() {
   if (!fontesProntas && !erroDasFontes) return null
 
   return (
-    // O provider do teclado escuta o IME para toda a árvore; quem o usa é a
-    // `Tela` (design-system/componentes/Tela.tsx), que explica por quê.
-    <KeyboardProvider>
-      <QueryClientProvider client={queryClient}>
-        <StatusBar style="dark" />
-        <Stack
-          screenOptions={({ route }) => ({
-            headerStyle: { backgroundColor: cores.papel },
-            headerTintColor: cores.tinta,
-            headerTitleStyle: { fontFamily: fontes.displayMedio },
-            headerShadowVisible: false,
-            contentStyle: { backgroundColor: cores.papel },
-            // Formulário sobe de baixo, tela empurrada desliza de lado
-            // (design-system/transicoes.ts explica cada plataforma).
-            animation: transicaoDaTela(route.name, Platform.OS, semMovimento),
-          })}
-        >
-          {/* O boot é invisível: fica atrás do splash e só redireciona. */}
-          <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Screen name="entrar" options={{ headerShown: false }} />
-          <Stack.Screen name="criar-conta" options={{ title: 'Criar conta' }} />
-          <Stack.Screen name="esqueci-senha" options={{ title: 'Esqueci a senha' }} />
-          <Stack.Screen name="redefinir-senha" options={{ title: 'Nova senha' }} />
-          {/* Sem voltar: a conta já existe, e voltar cairia num formulário de
-              cadastro que só daria 409. A casa é o próximo passo obrigatório. */}
-          {/* Confirmar o e-mail (ADR-0025). Depois do cadastro a própria tela
-              tira o voltar; pela aba Casa, volta para a aba. */}
-          <Stack.Screen name="confirmar-email" options={{ title: 'Confirmar e-mail' }} />
-          <Stack.Screen name="nova-casa" options={{ headerShown: false, gestureEnabled: false }} />
-          {/* COM voltar, ao contrário da de cima: quem chegou aqui escolheu o
-              ramo do convite e pode ter escolhido errado — voltar cai em
-              nova-casa, que é um destino legítimo. */}
-          <Stack.Screen name="entrar-na-casa" options={{ title: 'Entrar numa casa' }} />
-          {/* Link do convite (story 13b): só guarda o código e devolve ao boot. */}
-          <Stack.Screen name="convite/[codigo]" options={{ headerShown: false }} />
-          {/* A criança entra pelo código que um adulto gerou (ADR-0019). */}
-          <Stack.Screen name="entrar-crianca" options={{ title: 'Sou criança da casa' }} />
-          {/* As abas (Tarefas, Casa) têm o próprio cabeçalho. Sem gesto de voltar
-              pelo mesmo motivo de antes: atrás delas só há o fluxo da Fase 0. */}
-          <Stack.Screen name="(abas)" options={{ headerShown: false, gestureEnabled: false }} />
-          {/* Criar e editar tarefa abrem POR CIMA das abas e voltam para elas. */}
-          <Stack.Screen name="tarefa/nova" options={{ title: 'Nova tarefa', presentation: 'modal' }} />
-          <Stack.Screen name="tarefa/[id]" options={{ title: 'Tarefa', presentation: 'modal' }} />
-          {/* Os formulários da aba Casa abrem por cima dela, cada um na própria
-              tela: no meio da rolagem, o teclado cobria o campo. */}
-          <Stack.Screen name="casa/convidar" options={{ title: 'Convidar', presentation: 'modal' }} />
-          <Stack.Screen name="casa/nova-crianca" options={{ title: 'Nova criança', presentation: 'modal' }} />
-          <Stack.Screen name="casa/aparelho/[id]" options={{ title: 'Ligar aparelho', presentation: 'modal' }} />
-          <Stack.Screen
-            name="casa/nova-recompensa"
-            options={{ title: 'Nova recompensa', presentation: 'modal' }}
-          />
-          <Stack.Screen name="casa/recompensa/[id]" options={{ title: 'Recompensa', presentation: 'modal' }} />
-          {/* Lista de compras (ADR-0021): uma por lugar, aberta pelo atalho da aba Tarefas. */}
-          {/* O adulto vê a tela da criança no próprio celular, só para ver. */}
-          <Stack.Screen name="ver-como/[id]" options={{ title: 'Ver como criança' }} />
-          <Stack.Screen name="compras/index" options={{ title: 'Compras' }} />
-          <Stack.Screen name="compras/[id]" options={{ title: 'Lista' }} />
-          <Stack.Screen name="compras/nova" options={{ title: 'Nova lista', presentation: 'modal' }} />
-          <Stack.Screen
-            name="compras/editar/[id]"
-            options={{ title: 'Editar lista', presentation: 'modal' }}
-          />
-        </Stack>
-        <AberturaAnimada />
-      </QueryClientProvider>
-    </KeyboardProvider>
+    <ProvedorDeTema id={tema} aoEscolher={escolheTema}>
+      {/* O provider do teclado escuta o IME para toda a árvore; quem o usa é a
+          `Tela` (design-system/componentes/Tela.tsx), que explica por quê. */}
+      <KeyboardProvider>
+        <QueryClientProvider client={queryClient}>
+          <StatusBar style="dark" />
+          <Stack
+            screenOptions={({ route }) => ({
+              headerStyle: { backgroundColor: cores.papel },
+              headerTintColor: cores.tinta,
+              headerTitleStyle: { fontFamily: fontes.displayMedio },
+              headerShadowVisible: false,
+              contentStyle: { backgroundColor: cores.papel },
+              // Formulário sobe de baixo, tela empurrada desliza de lado
+              // (design-system/transicoes.ts explica cada plataforma).
+              animation: transicaoDaTela(route.name, Platform.OS, semMovimento),
+            })}
+          >
+            {/* O boot é invisível: fica atrás do splash e só redireciona. */}
+            <Stack.Screen name="index" options={{ headerShown: false }} />
+            <Stack.Screen name="entrar" options={{ headerShown: false }} />
+            <Stack.Screen name="criar-conta" options={{ title: 'Criar conta' }} />
+            <Stack.Screen name="esqueci-senha" options={{ title: 'Esqueci a senha' }} />
+            <Stack.Screen name="redefinir-senha" options={{ title: 'Nova senha' }} />
+            {/* Sem voltar: a conta já existe, e voltar cairia num formulário de
+                cadastro que só daria 409. A casa é o próximo passo obrigatório. */}
+            {/* Confirmar o e-mail (ADR-0025). Depois do cadastro a própria tela
+                tira o voltar; pela aba Casa, volta para a aba. */}
+            <Stack.Screen name="confirmar-email" options={{ title: 'Confirmar e-mail' }} />
+            <Stack.Screen name="nova-casa" options={{ headerShown: false, gestureEnabled: false }} />
+            {/* COM voltar, ao contrário da de cima: quem chegou aqui escolheu o
+                ramo do convite e pode ter escolhido errado — voltar cai em
+                nova-casa, que é um destino legítimo. */}
+            <Stack.Screen name="entrar-na-casa" options={{ title: 'Entrar numa casa' }} />
+            {/* Link do convite (story 13b): só guarda o código e devolve ao boot. */}
+            <Stack.Screen name="convite/[codigo]" options={{ headerShown: false }} />
+            {/* A criança entra pelo código que um adulto gerou (ADR-0019). */}
+            <Stack.Screen name="entrar-crianca" options={{ title: 'Sou criança da casa' }} />
+            {/* As abas (Tarefas, Casa) têm o próprio cabeçalho. Sem gesto de voltar
+                pelo mesmo motivo de antes: atrás delas só há o fluxo da Fase 0. */}
+            <Stack.Screen name="(abas)" options={{ headerShown: false, gestureEnabled: false }} />
+            {/* Criar e editar tarefa abrem POR CIMA das abas e voltam para elas. */}
+            <Stack.Screen name="tarefa/nova" options={{ title: 'Nova tarefa', presentation: 'modal' }} />
+            <Stack.Screen name="tarefa/[id]" options={{ title: 'Tarefa', presentation: 'modal' }} />
+            {/* Os formulários da aba Casa abrem por cima dela, cada um na própria
+                tela: no meio da rolagem, o teclado cobria o campo. */}
+            <Stack.Screen name="casa/convidar" options={{ title: 'Convidar', presentation: 'modal' }} />
+            <Stack.Screen name="casa/nova-crianca" options={{ title: 'Nova criança', presentation: 'modal' }} />
+            <Stack.Screen name="casa/aparelho/[id]" options={{ title: 'Ligar aparelho', presentation: 'modal' }} />
+            <Stack.Screen
+              name="casa/nova-recompensa"
+              options={{ title: 'Nova recompensa', presentation: 'modal' }}
+            />
+            <Stack.Screen name="casa/recompensa/[id]" options={{ title: 'Recompensa', presentation: 'modal' }} />
+            {/* Lista de compras (ADR-0021): uma por lugar, aberta pelo atalho da aba Tarefas. */}
+            {/* O adulto vê a tela da criança no próprio celular, só para ver. */}
+            <Stack.Screen name="ver-como/[id]" options={{ title: 'Ver como criança' }} />
+            <Stack.Screen name="compras/index" options={{ title: 'Compras' }} />
+            <Stack.Screen name="compras/[id]" options={{ title: 'Lista' }} />
+            <Stack.Screen name="compras/nova" options={{ title: 'Nova lista', presentation: 'modal' }} />
+            <Stack.Screen
+              name="compras/editar/[id]"
+              options={{ title: 'Editar lista', presentation: 'modal' }}
+            />
+          </Stack>
+          <AberturaAnimada />
+        </QueryClientProvider>
+      </KeyboardProvider>
+    </ProvedorDeTema>
   )
 }

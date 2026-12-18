@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { Pressionavel } from './Pressionavel'
-import { cores, espacos, pesos, raios, textos } from '../tokens'
+import { espacos, pesos, raios, textos } from '../tokens'
+import { criaEstilos } from '../tema'
 
 export type Opcao<T extends string> = {
   valor: T
@@ -28,6 +29,7 @@ type Props<T extends string> = {
  * que são alternativas de um grupo, e quantas.
  */
 export function Chips<T extends string>({ rotulo, opcoes, valor, aoEscolher, erro }: Props<T>) {
+  const estilos = useEstilos()
   return (
     <View style={estilos.grupo}>
       <Text style={estilos.rotulo}>{rotulo}</Text>
@@ -66,7 +68,7 @@ export function Chips<T extends string>({ rotulo, opcoes, valor, aoEscolher, err
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   grupo: { gap: espacos.xs },
   rotulo: { ...textos.legenda, color: cores.cinza },
   linha: { flexDirection: 'row', flexWrap: 'wrap', gap: espacos.sm },
@@ -81,10 +83,10 @@ const estilos = StyleSheet.create({
     borderColor: cores.linha,
     backgroundColor: cores.superficie,
   },
-  chipEscolhido: { borderColor: cores.moss, backgroundColor: cores.mossClaro },
+  chipEscolhido: { borderColor: cores.principal, backgroundColor: cores.principalClaro },
   amostra: { width: 18, height: 18, borderRadius: raios.pilula },
   texto: { ...textos.corpo, color: cores.tinta },
-  textoEscolhido: { color: cores.moss, ...pesos.medio },
+  textoEscolhido: { color: cores.principal, ...pesos.medio },
   erro: { ...textos.legenda, color: cores.coral, minHeight: 18 },
   selo: {
     paddingHorizontal: espacos.sm,
@@ -93,4 +95,4 @@ const estilos = StyleSheet.create({
     backgroundColor: cores.amberClaro,
   },
   textoDoSelo: { ...textos.legenda, ...pesos.medio, color: cores.tinta },
-})
+}))

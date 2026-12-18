@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Recompensa } from '@casa/contracts'
-import { Alert, ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { Alert, ActivityIndicator, Text, View } from 'react-native'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { Botao } from '../../design-system/componentes/Botao'
 import { Cartao } from '../../design-system/componentes/Cartao'
 import { Icone } from '../../design-system/componentes/Icone'
 import { PilulaDePontos } from '../../design-system/componentes/PilulaDePontos'
-import { cores, espacos, pesos, raios, textos } from '../../design-system/tokens'
+import { espacos, pesos, raios, textos } from '../../design-system/tokens'
 import { buscaPedidos, chaveDosPedidos } from '../../lib/api/pedidos'
 import {
   buscaMeuSaldo,
@@ -20,6 +20,7 @@ import { mensagemDoErro } from '../../lib/erros'
 import { iconeDaRecompensa } from '../crianca/icones'
 import { pontosPorExtenso } from '../tarefa/rotulos'
 import { livreParaTrocar, nomeDaRecompensa, soTrocas } from './rotulos'
+import { criaEstilos, useCores } from '../../design-system/tema'
 
 /** Quantas trocas liberadas aparecem: as últimas, para lembrar o que já usou. */
 const LIBERADAS_NA_TELA = 3
@@ -34,6 +35,8 @@ const LIBERADAS_NA_TELA = 3
  * mensagem dele aparece.
  */
 export function MinhasTrocas() {
+  const cores = useCores()
+  const estilos = useEstilos()
   const cache = useQueryClient()
   const saldoQuery = useQuery({ queryKey: [...chaveDoSaldo, 'eu'], queryFn: buscaMeuSaldo })
   const recompensasQuery = useQuery({ queryKey: chaveDasRecompensas, queryFn: buscaRecompensas })
@@ -48,7 +51,7 @@ export function MinhasTrocas() {
   const comErro = consultas.find((consulta) => consulta.isError)
   if (comErro) return <Aviso mensagem={mensagemDoErro(comErro.error)} />
   if (!saldoQuery.data || !recompensasQuery.data || !pedidosQuery.data) {
-    return <ActivityIndicator color={cores.moss} />
+    return <ActivityIndicator color={cores.principal} />
   }
 
   const { saldo } = saldoQuery.data
@@ -157,7 +160,7 @@ export function MinhasTrocas() {
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   grupo: { gap: espacos.sm },
   saldo: { flexDirection: 'row', alignItems: 'center', gap: espacos.md, paddingVertical: espacos.lg },
   estrela: {
@@ -182,7 +185,7 @@ const estilos = StyleSheet.create({
     borderRadius: raios.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: cores.mossClaro,
+    backgroundColor: cores.principalClaro,
   },
   figuraLonge: { backgroundColor: cores.linha },
   titulo: { ...textos.corpo, ...pesos.medio, color: cores.tinta, textAlign: 'center' },
@@ -191,4 +194,4 @@ const estilos = StyleSheet.create({
   nota: { ...textos.legenda, color: cores.cinza },
   liberadas: { gap: espacos.sm, paddingTop: espacos.sm },
   liberada: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },
-})
+}))

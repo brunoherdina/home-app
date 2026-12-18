@@ -10,8 +10,9 @@ import Animated, {
 } from 'react-native-reanimated'
 import { Icone, type NomeDeIcone } from '../../design-system/componentes/Icone'
 import { molas } from '../../design-system/movimento'
-import { cores, fontes, textos } from '../../design-system/tokens'
+import { fontes, textos } from '../../design-system/tokens'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
+import { useCores } from '../../design-system/tema'
 
 /**
  * Ícone cheio na aba escolhida, contorno nas outras. Ao ser escolhido, dá um
@@ -42,7 +43,7 @@ function IconeDaAba({
 
   return (
     <Animated.View style={estilo}>
-      <Icone nome={focused ? cheio : contorno} tamanho={24} cor={focused ? 'moss' : 'cinza'} />
+      <Icone nome={focused ? cheio : contorno} tamanho={24} cor={focused ? 'principal' : 'cinza'} />
     </Animated.View>
   )
 }
@@ -65,6 +66,7 @@ function iconeDaAba(cheio: NomeDeIcone, contorno: NomeDeIcone) {
  * como as cores até a iconografia do Figma.
  */
 export default function Abas() {
+  const cores = useCores()
   // A mesma consulta das duas abas (já em cache): só decide o rótulo. No
   // aparelho da criança a aba Casa é onde ela troca pontos, e se chama Trocas.
   const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
@@ -84,7 +86,7 @@ export default function Abas() {
         // escolhida em vez de trocar num corte seco.
         animation: semMovimento ? 'none' : 'shift',
         tabBarStyle: { backgroundColor: cores.superficie, borderTopColor: cores.linha },
-        tabBarActiveTintColor: cores.moss,
+        tabBarActiveTintColor: cores.principal,
         tabBarInactiveTintColor: cores.cinza,
         tabBarLabelStyle: { ...textos.legenda, fontFamily: fontes.uiMedio },
       }}

@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import type { Pedido } from '@casa/contracts'
 import { useEffect, useRef, useState } from 'react'
-import { AccessibilityInfo, Animated, Modal, StyleSheet, Text, View } from 'react-native'
+import { AccessibilityInfo, Animated, Modal, Text, View } from 'react-native'
 import { Botao } from '../../design-system/componentes/Botao'
 import { Icone } from '../../design-system/componentes/Icone'
-import { cores, espacos, raios, textos } from '../../design-system/tokens'
+import { espacos, raios, textos } from '../../design-system/tokens'
 import { buscaPedidos, chaveDosPedidos } from '../../lib/api/pedidos'
 import {
   detalheDaCelebracao,
@@ -15,6 +15,7 @@ import {
 } from '../../lib/celebracao'
 import { gravaVisto, leVisto } from '../../lib/celebracaoGuardada'
 import { iconeDaRecompensa } from './icones'
+import { criaEstilos } from '../../design-system/tema'
 
 function trocasLiberadas(pedidos: readonly Pedido[]): TrocaLiberada[] {
   return pedidos.flatMap((pedido) =>
@@ -71,6 +72,7 @@ export function useCelebracao(criancaId: string | null, suaParte: number | undef
 type Props = { celebracao: Celebracao | null; aoFechar: () => void }
 
 export function TelaDeCelebracao({ celebracao, aoFechar }: Props) {
+  const estilos = useEstilos()
   const escala = useRef(new Animated.Value(1)).current
 
   useEffect(() => {
@@ -117,7 +119,7 @@ export function TelaDeCelebracao({ celebracao, aoFechar }: Props) {
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   tela: {
     flex: 1,
     alignItems: 'center',
@@ -134,8 +136,8 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   figuraPontos: { backgroundColor: cores.amberClaro },
-  figuraTroca: { backgroundColor: cores.mossClaro },
+  figuraTroca: { backgroundColor: cores.principalClaro },
   frase: { ...textos.titulo, color: cores.tinta, textAlign: 'center' },
   detalhe: { ...textos.corpo, color: cores.cinza, textAlign: 'center' },
   botao: { alignSelf: 'stretch' },
-})
+}))

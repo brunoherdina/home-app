@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { Icone } from '../../design-system/componentes/Icone'
-import { cores, espacos, pesos, raios, sombras, textos } from '../../design-system/tokens'
+import { espacos, pesos, raios, sombras, textos } from '../../design-system/tokens'
 import { buscaListas, chaveDasCompras } from '../../lib/api/compras'
 import { faltamNaCasa, faltamPorExtenso, numeroDoSelo } from './rotulos'
+import { criaEstilos } from '../../design-system/tema'
 
 /**
  * A porta da lista de compras: um botão de ícone na linha do topo da aba
@@ -16,6 +17,7 @@ import { faltamNaCasa, faltamPorExtenso, numeroDoSelo } from './rotulos'
  * abrindo a lista.
  */
 export function AtalhoDeCompras() {
+  const estilos = useEstilos()
   const router = useRouter()
   const listas = useQuery({ queryKey: chaveDasCompras, queryFn: buscaListas })
   const faltam = listas.data ? faltamNaCasa(listas.data) : null
@@ -31,7 +33,7 @@ export function AtalhoDeCompras() {
       onPress={() => router.push('/compras')}
       style={({ pressed }) => [estilos.botao, pressed && estilos.pressionado]}
     >
-      <Icone nome="cart-outline" tamanho={24} cor="moss" />
+      <Icone nome="cart-outline" tamanho={24} cor="principal" />
       {selo ? (
         <View style={estilos.selo}>
           <Text style={estilos.numero}>{selo}</Text>
@@ -41,7 +43,7 @@ export function AtalhoDeCompras() {
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   botao: {
     width: 48,
     height: 48,
@@ -62,7 +64,7 @@ const estilos = StyleSheet.create({
     borderRadius: raios.pilula,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: cores.moss,
+    backgroundColor: cores.principal,
   },
   numero: { ...textos.legenda, ...pesos.forte, fontSize: 11, lineHeight: 14, color: cores.papel },
-})
+}))

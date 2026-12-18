@@ -1,7 +1,8 @@
-import { StyleSheet, Text } from 'react-native'
+import { Text } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { entradaDeAviso, saidaSuave } from '../movimento'
-import { cores, espacos, raios, textos } from '../tokens'
+import { espacos, raios, textos } from '../tokens'
+import { criaEstilos } from '../tema'
 
 type Props = {
   mensagem: string
@@ -22,6 +23,7 @@ type Props = {
  * movimento o olho, que está no botão, não percebe que algo apareceu acima.
  */
 export function Aviso({ mensagem, tom = 'erro' }: Props) {
+  const estilos = useEstilos()
   return (
     <Animated.View
       entering={entradaDeAviso()}
@@ -36,11 +38,11 @@ export function Aviso({ mensagem, tom = 'erro' }: Props) {
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   caixa: { padding: espacos.md, borderRadius: raios.sm },
   erro: { backgroundColor: cores.coralClaro },
-  nota: { backgroundColor: cores.mossClaro },
+  nota: { backgroundColor: cores.principalClaro },
   texto: { ...textos.corpo },
   textoErro: { color: cores.tinta },
   textoNota: { color: cores.tinta },
-})
+}))

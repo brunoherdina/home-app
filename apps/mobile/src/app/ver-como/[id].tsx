@@ -29,6 +29,7 @@ import {
   chaveDoSaldo,
 } from '../../lib/api/recompensas'
 import { buscaTarefas, chaveDasTarefas } from '../../lib/api/tarefas'
+import { useCores } from '../../design-system/tema'
 
 const VAZIO_DA_CRIANCA = 'Nada para fazer agora. Um adulto da casa cria as tarefas.'
 
@@ -46,6 +47,7 @@ const VAZIO_DA_CRIANCA = 'Nada para fazer agora. Um adulto da casa cria as taref
  * parte de quem pergunta, e o saldo já é o número que a criança acompanha.
  */
 export default function VerComo() {
+  const cores = useCores()
   const { id } = useLocalSearchParams<{ id: string }>()
   const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
   const tarefasQuery = useQuery({ queryKey: chaveDasTarefas, queryFn: buscaTarefas })
@@ -80,7 +82,7 @@ export default function VerComo() {
   ) {
     return (
       <View style={estilos.centro}>
-        <ActivityIndicator color={cores.moss} />
+        <ActivityIndicator color={cores.principal} />
       </View>
     )
   }
@@ -135,8 +137,8 @@ export default function VerComo() {
             setPuxando(true)
             void Promise.all(consultas.map((consulta) => consulta.refetch())).finally(() => setPuxando(false))
           }}
-          colors={[cores.moss]}
-          tintColor={cores.moss}
+          colors={[cores.principal]}
+          tintColor={cores.principal}
         />
       }
     >

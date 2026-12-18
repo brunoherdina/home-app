@@ -10,7 +10,6 @@ import {
   Alert,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from 'react-native'
@@ -24,7 +23,7 @@ import { Campo } from '../../design-system/componentes/Campo'
 import { Esqueleto } from '../../design-system/componentes/Esqueleto'
 import { Pressionavel } from '../../design-system/componentes/Pressionavel'
 import { entradaSuave, rearranjo, saidaSuave } from '../../design-system/movimento'
-import { cores, espacos, pesos, raios, textos } from '../../design-system/tokens'
+import { espacos, pesos, raios, textos } from '../../design-system/tokens'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
 import {
@@ -38,6 +37,7 @@ import {
 } from '../../lib/api/compras'
 import { concluiTarefa, depoisDeMudarTarefas } from '../../lib/api/tarefas'
 import { mensagemDoErro } from '../../lib/erros'
+import { criaEstilos, useCores } from '../../design-system/tema'
 
 /**
  * Sem realtime ainda (ADR-0021): com a lista aberta, busca de novo a cada 15 s
@@ -53,6 +53,8 @@ const MS_ENTRE_BUSCAS = 15_000
  * tela só esconde os botões — quem recusa de verdade é a policy (0013).
  */
 export default function ListaDeCompras() {
+  const cores = useCores()
+  const estilos = useEstilos()
   const { id } = useLocalSearchParams<{ id: string }>()
   const cache = useQueryClient()
   const focada = useIsFocused()
@@ -189,8 +191,8 @@ export default function ListaDeCompras() {
               setPuxando(true)
               void listaQuery.refetch().finally(() => setPuxando(false))
             }}
-            colors={[cores.moss]}
-            tintColor={cores.moss}
+            colors={[cores.principal]}
+            tintColor={cores.principal}
           />
         }
       >
@@ -309,6 +311,7 @@ type PropsDaLinha = {
 }
 
 function LinhaDoItem({ item, podeMexer, aoTocar, aoSegurar }: PropsDaLinha) {
+  const estilos = useEstilos()
   const comprado = item.compradoEm !== null
   return (
     <Pressionavel
@@ -328,7 +331,7 @@ function LinhaDoItem({ item, podeMexer, aoTocar, aoSegurar }: PropsDaLinha) {
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   raiz: { flex: 1, backgroundColor: cores.papel },
   centro: {
     flex: 1,
@@ -344,7 +347,7 @@ const estilos = StyleSheet.create({
     gap: espacos.sm,
     padding: espacos.md,
     borderRadius: raios.md,
-    backgroundColor: cores.mossClaro,
+    backgroundColor: cores.principalClaro,
   },
   textoDaOferta: { ...textos.corpo, color: cores.tinta },
   secao: { ...textos.legenda, color: cores.cinza, ...pesos.medio, marginTop: espacos.md },
@@ -360,11 +363,11 @@ const estilos = StyleSheet.create({
     height: 24,
     borderRadius: raios.sm,
     borderWidth: 2,
-    borderColor: cores.moss,
+    borderColor: cores.principal,
   },
-  caixaMarcada: { backgroundColor: cores.moss },
+  caixaMarcada: { backgroundColor: cores.principal },
   nomeDoItem: { ...textos.corpo, color: cores.tinta, flexShrink: 1 },
   riscado: { textDecorationLine: 'line-through', color: cores.cinza },
   acoes: { marginTop: espacos.lg, gap: espacos.xs },
   nota: { ...textos.legenda, color: cores.cinza, marginTop: espacos.lg },
-})
+}))

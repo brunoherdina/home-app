@@ -14,6 +14,7 @@ import {
   removeRecompensa,
 } from '../../../lib/api/recompensas'
 import { mensagemDoErro } from '../../../lib/erros'
+import { useCores } from '../../../design-system/tema'
 
 /**
  * Editar ou remover uma recompensa — o toque na linha dela, na aba Casa
@@ -22,6 +23,7 @@ import { mensagemDoErro } from '../../../lib/erros'
  * vazio.
  */
 export default function EditarRecompensa() {
+  const cores = useCores()
   const { id } = useLocalSearchParams<{ id: string }>()
   const cache = useQueryClient()
   const consulta = useQuery({ queryKey: chaveDasRecompensas, queryFn: buscaRecompensas })
@@ -47,7 +49,7 @@ export default function EditarRecompensa() {
   if (consulta.isPending) {
     return (
       <View style={estilos.centro}>
-        <ActivityIndicator color={cores.moss} />
+        <ActivityIndicator color={cores.principal} />
       </View>
     )
   }

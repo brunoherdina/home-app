@@ -1,16 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { MoradorPublico } from '@casa/contracts'
 import { useRouter } from 'expo-router'
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Alert, Pressable, Text, View } from 'react-native'
 import { Aviso } from '../design-system/componentes/Aviso'
 import { Avatar } from '../design-system/componentes/Avatar'
 import { Botao } from '../design-system/componentes/Botao'
 import { Cartao } from '../design-system/componentes/Cartao'
 import { Icone } from '../design-system/componentes/Icone'
-import { cores, espacos, raios, textos } from '../design-system/tokens'
+import { espacos, raios, textos } from '../design-system/tokens'
 import { chaveDaCasa } from '../lib/api/casa'
 import { desligaAparelhos, removeCrianca } from '../lib/api/crianca'
 import { mensagemDoErro } from '../lib/erros'
+import { criaEstilos } from '../design-system/tema'
 
 /**
  * Uma criança da casa, do jeito que o ADULTO a vê na aba Casa (ADR-0019):
@@ -26,6 +27,7 @@ import { mensagemDoErro } from '../lib/erros'
  * que chamasse estas rotas levaria 403.
  */
 export function CriancaNaCasa({ crianca }: { crianca: MoradorPublico }) {
+  const estilos = useEstilos()
   const cache = useQueryClient()
   const router = useRouter()
   const desligamento = useMutation({ mutationFn: () => desligaAparelhos(crianca.id) })
@@ -123,7 +125,7 @@ export function CriancaNaCasa({ crianca }: { crianca: MoradorPublico }) {
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   cartao: { gap: espacos.md },
   topo: { flexDirection: 'row', alignItems: 'center', gap: espacos.md },
   quem: { flex: 1 },
@@ -136,7 +138,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressionado: { backgroundColor: cores.mossClaro },
+  pressionado: { backgroundColor: cores.principalClaro },
   acoes: { flexDirection: 'row', gap: espacos.sm },
   acao: { flex: 1 },
-})
+}))

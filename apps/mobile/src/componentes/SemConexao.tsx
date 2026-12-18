@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { Botao } from '../design-system/componentes/Botao'
-import { cores, espacos, textos } from '../design-system/tokens'
+import { espacos, textos } from '../design-system/tokens'
+import { criaEstilos } from '../design-system/tema'
 
 type Props = {
   aoTentarDeNovo: () => void
@@ -16,6 +17,7 @@ type Props = {
  * continua no cofre; o que falta é o servidor.
  */
 export function SemConexao({ aoTentarDeNovo, ocupado }: Props) {
+  const estilos = useEstilos()
   return (
     <View style={estilos.tela}>
       <Text style={estilos.titulo}>Sem conexão</Text>
@@ -27,7 +29,7 @@ export function SemConexao({ aoTentarDeNovo, ocupado }: Props) {
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   tela: {
     flex: 1,
     justifyContent: 'center',
@@ -35,6 +37,6 @@ const estilos = StyleSheet.create({
     padding: espacos.lg,
     backgroundColor: cores.papel,
   },
-  titulo: { ...textos.titulo, color: cores.moss },
+  titulo: { ...textos.titulo, color: cores.principal },
   corpo: { ...textos.corpo, color: cores.cinza },
-})
+}))

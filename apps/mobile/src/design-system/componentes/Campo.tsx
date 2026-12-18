@@ -1,6 +1,7 @@
 import { forwardRef, useState } from 'react'
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native'
+import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native'
 import { cores, espacos, pesos, raios, textos } from '../tokens'
+import { criaEstilos } from '../tema'
 
 type Props = TextInputProps & {
   rotulo: string
@@ -30,6 +31,7 @@ export const Campo = forwardRef<TextInput, Props>(function Campo(
   { rotulo, erro, dica, style, secureTextEntry, ...resto },
   ref,
 ) {
+  const estilos = useEstilos()
   const ehSenha = Boolean(secureTextEntry)
   const [oculta, setOculta] = useState(true)
 
@@ -73,7 +75,7 @@ export const Campo = forwardRef<TextInput, Props>(function Campo(
   )
 })
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   grupo: { gap: espacos.xs },
   rotulo: { ...textos.legenda, color: cores.cinza },
   entrada: {
@@ -97,7 +99,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: espacos.md,
   },
-  textoMostrar: { ...textos.legenda, color: cores.moss, ...pesos.medio },
+  textoMostrar: { ...textos.legenda, color: cores.principal, ...pesos.medio },
   erro: { ...textos.legenda, color: cores.coral, minHeight: 18 },
   dica: { ...textos.legenda, color: cores.cinza, minHeight: 18 },
-})
+}))

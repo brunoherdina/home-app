@@ -14,6 +14,7 @@
  *   7. lista ou item de compra com autoria          → item contado por pessoa (ADR-0021)
  *   8. saldo em lista ou agrupado por criança       → saldo vira placar entre irmãos (ADR-0022)
  *   9. rota de saldo além das duas portas           → uma resposta com o saldo de várias crianças
+ *  10. `cores.moss` como acento de interface        → a tela ignora a cor que a pessoa escolheu
  *
  * Cada guarda carrega os próprios exemplos (`reprova` / `aceita`) e é conferida
  * contra eles ANTES de ler o repositório: guarda que não reprova o exemplo
@@ -125,6 +126,26 @@ const guardas = [
     dica: 'use ...pesos.medio / pesos.forte de apps/mobile/src/design-system/tokens',
     reprova: ["titulo: { fontSize: 16, fontWeight: '600' }"],
     aceita: ['titulo: { ...textos.corpo, ...pesos.medio }'],
+  },
+  {
+    /**
+     * Desde os temas de cor, o acento da interface é `cores.principal` (via
+     * `useCores()` ou `criaEstilos`), que segue a cor que a pessoa escolheu.
+     * `moss` continua sendo uma das cores de MORADOR, mas essa é lida pelo nome
+     * guardado (`cores[morador.cor]`), nunca escrita à mão. Um `cores.moss`
+     * literal numa tela é o botão que ficou verde no tema Uva.
+     */
+    nome: 'ui: acento pela cor do tema, não pelo musgo fixo',
+    dirs: [MOBILE],
+    extensoes: ['.ts', '.tsx'],
+    isento: (rel) =>
+      [`design-system${sep}tokens.ts`, `design-system${sep}temas.ts`, `design-system${sep}tema.tsx`].some((fim) =>
+        rel.endsWith(fim),
+      ) || rel.includes(`${sep}__tests__${sep}`),
+    padrao: /\bcores\.moss(Claro)?\b|\bcor="moss"/,
+    dica: 'use cores.principal / cores.principalClaro de useCores() ou criaEstilos (design-system/tema.tsx)',
+    reprova: ['color: cores.moss', 'backgroundColor: cores.mossClaro', '<Icone nome="add" cor="moss" />'],
+    aceita: ['color: cores.principal', 'cores[morador.cor as Cor]', "moss: 'Musgo'"],
   },
   {
     /**

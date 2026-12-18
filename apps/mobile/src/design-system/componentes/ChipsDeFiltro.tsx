@@ -1,6 +1,7 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { Pressionavel } from './Pressionavel'
-import { cores, espacos, pesos, raios, textos } from '../tokens'
+import { espacos, pesos, raios, textos } from '../tokens'
+import { criaEstilos } from '../tema'
 
 type Opcao<T extends string> = {
   valor: T
@@ -24,6 +25,7 @@ type Props<T extends string> = {
  * tem a largura do seu nome e o que não cabe rola.
  */
 export function ChipsDeFiltro<T extends string>({ rotulo, opcoes, valor, aoEscolher }: Props<T>) {
+  const estilos = useEstilos()
   return (
     <ScrollView
       horizontal
@@ -55,7 +57,7 @@ export function ChipsDeFiltro<T extends string>({ rotulo, opcoes, valor, aoEscol
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   linha: { flexDirection: 'row', gap: espacos.xs, paddingVertical: espacos.xs },
   chip: {
     flexDirection: 'row',
@@ -68,8 +70,8 @@ const estilos = StyleSheet.create({
     borderColor: cores.linha,
     backgroundColor: cores.superficie,
   },
-  escolhido: { borderColor: cores.moss, backgroundColor: cores.mossClaro },
+  escolhido: { borderColor: cores.principal, backgroundColor: cores.principalClaro },
   amostra: { width: 12, height: 12, borderRadius: raios.pilula },
   texto: { ...textos.corpo, color: cores.tinta },
-  textoEscolhido: { color: cores.moss, ...pesos.medio },
-})
+  textoEscolhido: { color: cores.principal, ...pesos.medio },
+}))

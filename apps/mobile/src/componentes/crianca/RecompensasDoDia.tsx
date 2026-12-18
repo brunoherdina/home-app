@@ -1,14 +1,15 @@
 import type { Recompensa } from '@casa/contracts'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { Botao } from '../../design-system/componentes/Botao'
 import { Cartao } from '../../design-system/componentes/Cartao'
 import { Icone } from '../../design-system/componentes/Icone'
 import { PilulaDePontos } from '../../design-system/componentes/PilulaDePontos'
-import { cores, espacos, pesos, raios, textos } from '../../design-system/tokens'
+import { espacos, pesos, raios, textos } from '../../design-system/tokens'
 import { nomeDaRecompensa } from '../recompensas/rotulos'
 import { pontosPorExtenso } from '../tarefa/rotulos'
 import { iconeDaRecompensa } from './icones'
 import { alcanceDaRecompensa, type AlcanceDaRecompensa } from './listaDaCrianca'
+import { criaEstilos } from '../../design-system/tema'
 
 type Props = {
   /** Só as ativas, já em ordem (`recompensasDaCrianca`). */
@@ -32,6 +33,7 @@ function textoDoAlcance(alcance: AlcanceDaRecompensa): string {
  * falta. Trocar continua na aba Casa (`MinhasTrocas`), onde está o botão.
  */
 export function RecompensasDoDia({ recompensas, livre, paraGanharHoje, aoTrocar }: Props) {
+  const estilos = useEstilos()
   if (recompensas.length === 0) return null
   return (
     <View style={estilos.grupo}>
@@ -47,7 +49,7 @@ export function RecompensasDoDia({ recompensas, livre, paraGanharHoje, aoTrocar 
         return (
           <Cartao
             key={recompensa.id}
-            destaque={alcance.tipo === 'ja_da' ? 'moss' : alcance.tipo === 'da_hoje' ? 'amber' : undefined}
+            destaque={alcance.tipo === 'ja_da' ? 'principal' : alcance.tipo === 'da_hoje' ? 'amber' : undefined}
           >
             <View
               style={estilos.conteudo}
@@ -55,7 +57,7 @@ export function RecompensasDoDia({ recompensas, livre, paraGanharHoje, aoTrocar 
               accessibilityLabel={`${descricao}, custa ${pontosPorExtenso(recompensa.custo)}. ${textoDoAlcance(alcance)}.`}
             >
               <View style={estilos.figura}>
-                <Icone nome={iconeDaRecompensa(recompensa.titulo)} tamanho={26} cor="moss" />
+                <Icone nome={iconeDaRecompensa(recompensa.titulo)} tamanho={26} cor="principal" />
               </View>
               <View style={estilos.textos}>
                 <Text style={estilos.titulo}>{descricao}</Text>
@@ -73,7 +75,7 @@ export function RecompensasDoDia({ recompensas, livre, paraGanharHoje, aoTrocar 
   )
 }
 
-const estilos = StyleSheet.create({
+const useEstilos = criaEstilos((cores) => ({
   grupo: { gap: espacos.sm, marginTop: espacos.lg },
   rotulo: { ...textos.rotulo, color: cores.cinza },
   nota: { ...textos.legenda, color: cores.cinza },
@@ -84,10 +86,10 @@ const estilos = StyleSheet.create({
     borderRadius: raios.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: cores.mossClaro,
+    backgroundColor: cores.principalClaro,
   },
   textos: { flex: 1, gap: espacos.xs, alignItems: 'flex-start' },
   titulo: { ...textos.corpo, ...pesos.medio, color: cores.tinta },
   alcance: { ...textos.legenda, ...pesos.medio, color: cores.cinza },
-  alcanceJa: { color: cores.moss },
-})
+  alcanceJa: { color: cores.principal },
+}))

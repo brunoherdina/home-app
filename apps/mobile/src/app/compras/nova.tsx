@@ -7,9 +7,11 @@ import { cores } from '../../design-system/tokens'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { criaLista, depoisDeMudarCompras } from '../../lib/api/compras'
 import { mensagemDoErro } from '../../lib/erros'
+import { useCores } from '../../design-system/tema'
 
 /** Nova lista de compras — o "+" da tela Compras. Só adulto chega aqui. */
 export default function NovaLista() {
+  const cores = useCores()
   const cache = useQueryClient()
   const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
 
@@ -24,7 +26,7 @@ export default function NovaLista() {
   if (!casaQuery.data) {
     return (
       <View style={estilos.centro}>
-        <ActivityIndicator color={cores.moss} />
+        <ActivityIndicator color={cores.principal} />
       </View>
     )
   }
