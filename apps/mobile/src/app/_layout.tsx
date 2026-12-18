@@ -3,12 +3,13 @@ import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesq
 import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular'
 import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold'
 import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Stack, router } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { useFonts } from 'expo-font'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
+import { AppState, Platform } from 'react-native'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { cores, fontes } from '../design-system/tokens'
 import { ErroDaApi } from '../lib/api/cliente'
@@ -47,6 +48,21 @@ const queryClient = new QueryClient({
 })
 
 /**
+ * No React Native o TanStack Query não sabe sozinho quando o app volta para a
+ * frente (não há `window focus`). Ligado ao AppState, voltar ao app busca de
+ * novo o que estiver velho, e a busca de 15 em 15 segundos para enquanto o app
+ * está em segundo plano. Sem isto, o adulto que abria o app não via o pedido
+ * que a criança tinha acabado de fazer (ADR-0028).
+ */
+function ligaFocoAoAppState() {
+  if (Platform.OS === 'web') return () => {}
+  const assinatura = AppState.addEventListener('change', (estado) => {
+    focusManager.setFocused(estado === 'active')
+  })
+  return () => assinatura.remove()
+}
+
+/**
  * Só os cinco pesos que `tokens.fontes` usa, importados pelo caminho de cada um:
  * o índice de `@expo-google-fonts/*` puxaria todos os pesos para o bundle.
  * As chaves são os nomes que `fontes` cita.
@@ -79,6 +95,8 @@ export default function RootLayout() {
     queryClient.clear()
     router.replace('/entrar')
   }), [])
+
+  useEffect(ligaFocoAoAppState, [])
 
   if (!fontesProntas && !erroDasFontes) return null
 

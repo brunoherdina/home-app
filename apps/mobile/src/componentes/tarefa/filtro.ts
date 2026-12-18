@@ -39,6 +39,18 @@ export function filtraTarefas(tarefas: readonly Tarefa[], filtro: Filtro): Taref
 }
 
 /**
+ * As feitas hoje descem para o fim da lista (ADR-0028): o que ainda dá para
+ * fazer fica em cima, e a feita continua à vista, marcada, até amanhã. O
+ * resto mantém a ordem em que veio.
+ */
+export function feitasPorUltimo(tarefas: readonly Tarefa[]): Tarefa[] {
+  return [
+    ...tarefas.filter((tarefa) => tarefa.hoje !== 'feita'),
+    ...tarefas.filter((tarefa) => tarefa.hoje === 'feita'),
+  ]
+}
+
+/**
  * Os chips, na ordem: Todas, Livres, Minhas, e depois os outros moradores na
  * ordem da casa. "Minhas" é você — o rótulo de sempre, para quem já usava.
  */

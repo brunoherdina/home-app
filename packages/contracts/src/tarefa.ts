@@ -28,6 +28,18 @@ export type PesoDeTarefa = z.infer<typeof pesoDeTarefaSchema>
 export type ModoDeTarefa = z.infer<typeof modoDeTarefaSchema>
 export type RecorrenciaDeTarefa = z.infer<typeof recorrenciaDeTarefaSchema>
 
+/**
+ * Como a tarefa está HOJE, no relógio da casa (America/Sao_Paulo) — calculado
+ * no servidor a cada leitura, não é coluna (ADR-0028):
+ *
+ * - `livre`: dá para concluir (adulto) ou avisar que fez (criança);
+ * - `esperando`: uma criança avisou que fez e falta um adulto confirmar;
+ * - `feita`: alguém já concluiu hoje. A recorrente volta a `livre` amanhã.
+ */
+export const situacaoDeHojeSchema = z.enum(['livre', 'esperando', 'feita'])
+
+export type SituacaoDeHoje = z.infer<typeof situacaoDeHojeSchema>
+
 /** O bônus do ADR-0010 para quem está da vez na tarefa detestada. Fixo, não configurável. */
 export const BONUS_DA_TAREFA_DETESTADA = 2
 
@@ -87,6 +99,8 @@ export const tarefaSchema = z.object({
   recorrencia: recorrenciaDeTarefaSchema,
   /** ISO 8601 com fuso. Só em tarefa única; passar dele não muda nada no servidor. */
   prazo: z.iso.datetime().nullable(),
+  /** `livre` por padrão: servidor antigo, sem o campo, não trava nada no app. */
+  hoje: situacaoDeHojeSchema.default('livre'),
 })
 
 export type Tarefa = z.infer<typeof tarefaSchema>

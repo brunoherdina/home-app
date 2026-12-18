@@ -1189,6 +1189,41 @@ antigo não cria nem edita tarefa direito, então o APK novo precisa ser instala
 - **Estrelas só na tela, com o servidor ainda em 3 níveis:** a tela mostraria uma escala que o banco
   não guarda.
 
+## ADR-0028 — Recorrente se faz uma vez por dia, e a tarefa diz como está hoje
+
+**Data:** 2026-12-18 · **Status:** ✅ Aceito · **Mexe na decisão de escopo 1 do Épico 2** (concluir é evento) e no ADR-0019
+
+### Contexto
+
+Testando em dois Androids em 2026-12-18, o Bruno viu duas coisas. Uma tarefa recorrente feita de manhã
+continuava com "Concluir" para todo mundo, e outra pessoa podia marcar de novo. E, quando a criança
+avisava que tinha feito, o celular do adulto não mostrava nada para confirmar, então ela não ganhava
+os pontos. O pedido dele: a recorrente acontece todo dia; feita hoje, aparece como concluída, ninguém
+mais marca, e ela volta no dia seguinte.
+
+### Decisão
+
+- **Recorrente se conclui uma vez por dia, no relógio da casa** (America/Sao_Paulo, o mesmo dia de
+  `pedidos.dia`). A segunda conclusão do dia recebe 409 `TAREFA_JA_FEITA_HOJE`, seja de quem for.
+  Amanhã ela está livre de novo.
+- **Pedido pendente também segura a tarefa.** Com um pedido de criança esperando, o adulto não conclui
+  por cima (409 `TAREFA_ESPERANDO_CONFIRMAR`): ele confirma o pedido, e os pontos vão para quem fez. A
+  aprovação só é recusada se a tarefa já foi feita hoje (duas crianças avisando a mesma Aberta).
+- **A tarefa diz como está hoje: `hoje` = `livre` | `esperando` | `feita`.** É calculado na leitura,
+  sob a RLS de quem pergunta, a partir de `conclusoes` e `pedidos`. Continua sem coluna de estado na
+  tarefa, como no ADR-0026.
+- **Sem índice único no banco.** A regra fica no serviço, com a tarefa travada (`FOR UPDATE`) e um
+  advisory lock por tarefa, que é o que a criança consegue pegar (ela não tem UPDATE em `tarefas`). Um
+  índice único quebraria a migration onde já existem duas conclusões no mesmo dia.
+- **O adulto vê os pedidos chegando sem puxar a tela.** O app volta a buscar ao voltar para o primeiro
+  plano e, com a aba Tarefas aberta, busca os pedidos pendentes a cada 15 segundos, como a criança já
+  fazia.
+
+### Consequência
+
+O teste antigo "a mesma tarefa concluída duas vezes são duas conclusões" muda de sentido: no mesmo dia
+é uma só; em dias diferentes continuam sendo duas.
+
 ## Decisões ainda em aberto
 
 ### Técnicas

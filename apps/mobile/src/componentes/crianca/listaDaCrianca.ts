@@ -40,8 +40,9 @@ export function pedidoDeHoje(
 
 /**
  * Quanto a criança ainda pode ganhar hoje: a soma das tarefas da lista dela
- * que ainda não pediu hoje. É uma promessa de "dá", não de "vai": numa Aberta,
- * outra pessoa pode fazer antes.
+ * que ainda estão livres hoje (nem feitas, nem esperando um adulto — ADR-0028)
+ * e que ela ainda não pediu. É uma promessa de "dá", não de "vai": numa
+ * Aberta, outra pessoa pode fazer antes.
  */
 export function pontosParaGanharHoje(
   tarefas: readonly Tarefa[],
@@ -49,7 +50,7 @@ export function pontosParaGanharHoje(
   agora: Date = new Date(),
 ): number {
   return tarefas
-    .filter((tarefa) => pedidoDeHoje(pedidos, tarefa.id, agora) === undefined)
+    .filter((tarefa) => tarefa.hoje === 'livre' && pedidoDeHoje(pedidos, tarefa.id, agora) === undefined)
     .reduce((soma, tarefa) => soma + pontosDaTarefa(tarefa), 0)
 }
 

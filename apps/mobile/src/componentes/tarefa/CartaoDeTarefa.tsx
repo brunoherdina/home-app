@@ -20,7 +20,7 @@ type Props = {
   concluindo: boolean
   /** "Concluir" para adulto, "Fiz" para criança. */
   rotuloDoConcluir?: string
-  /** A criança já pediu hoje e o pedido espera um adulto. */
+  /** A criança já pediu e o pedido espera um adulto (além do que `tarefa.hoje` diz). */
   esperandoAdulto?: boolean
 }
 
@@ -46,12 +46,16 @@ export function CartaoDeTarefa({
   esperandoAdulto = false,
 }: Props) {
   const comBonus = tarefa.modo === 'rodizio' && tarefa.bonusDetestada
-  const ehComigo = tarefa.modo !== 'aberta' && tarefa.responsavelId === euId
+  // Feita hoje, ninguém marca de novo até amanhã (ADR-0028): sem botão, mais
+  // apagada, e o servidor recusaria de qualquer jeito.
+  const feitaHoje = tarefa.hoje === 'feita'
+  const esperando = !feitaHoje && (esperandoAdulto || tarefa.hoje === 'esperando')
+  const ehComigo = !feitaHoje && tarefa.modo !== 'aberta' && tarefa.responsavelId === euId
 
   return (
     // A faixa musgo marca o que é seu, para "é com você" aparecer de longe na
     // lista. Não é ranking: diz de quem é a tarefa, não quanto alguém fez.
-    <Cartao destaque={ehComigo ? 'moss' : undefined} style={estilos.cartao}>
+    <Cartao destaque={ehComigo ? 'moss' : undefined} style={[estilos.cartao, feitaHoje && estilos.feita]}>
       <Pressable
         accessibilityRole={aoAbrir ? 'button' : undefined}
         accessibilityLabel={aoAbrir ? `Editar ${tarefa.titulo}` : tarefa.titulo}
@@ -83,10 +87,15 @@ export function CartaoDeTarefa({
         <View style={estilos.quemCaixa}>
           <DeQuemE tarefa={tarefa} moradores={moradores} euId={euId} />
         </View>
-        {esperandoAdulto ? (
+        {feitaHoje ? (
+          <View style={estilos.esperando} accessible accessibilityLabel="Feita hoje. Volta amanhã.">
+            <Icone nome="checkmark-circle" tamanho={16} cor="moss" />
+            <Text style={estilos.feitaTexto}>Feita hoje</Text>
+          </View>
+        ) : esperando ? (
           <View style={estilos.esperando}>
             <Icone nome="time-outline" tamanho={14} cor="cinza" />
-            <Text style={estilos.esperandoTexto}>Esperando um adulto</Text>
+            <Text style={estilos.esperandoTexto}>Esperando confirmar</Text>
           </View>
         ) : aoConcluir ? (
           <Botao
@@ -176,4 +185,6 @@ const estilos = StyleSheet.create({
   quemEu: { color: cores.moss, ...pesos.forte },
   esperando: { flexDirection: 'row', alignItems: 'center', gap: espacos.xs },
   esperandoTexto: { ...textos.legenda, color: cores.cinza },
+  feita: { opacity: 0.7 },
+  feitaTexto: { ...textos.legenda, ...pesos.forte, color: cores.moss },
 })

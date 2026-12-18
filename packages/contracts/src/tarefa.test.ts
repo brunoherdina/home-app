@@ -90,7 +90,8 @@ describe('pontos', () => {
 describe('tarefa lida', () => {
   it('não carrega contador, histórico nem pontos — isso seria breakdown por pessoa (ADR-0010)', () => {
     const chaves = Object.keys(tarefaSchema.shape)
-    expect(chaves).toEqual(['id', 'titulo', 'peso', 'modo', 'responsavelId', 'bonusDetestada', 'recorrencia', 'prazo'])
+    // `hoje` diz se a tarefa já foi feita hoje, nunca por quem (ADR-0028).
+    expect(chaves).toEqual(['id', 'titulo', 'peso', 'modo', 'responsavelId', 'bonusDetestada', 'recorrencia', 'prazo', 'hoje'])
     expect(chaves.filter((chave) => /pont|conclu|contador|vezes|ultim/i.test(chave))).toEqual([])
   })
 })
