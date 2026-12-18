@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 import {
   codigoDeRecuperacaoSchema,
+  confirmacaoDeEmailSchema,
+  estadoDoEmailSchema,
   loginSchema,
   redefinicaoComConfirmacaoSchema,
   redefinicaoDeSenhaSchema,
@@ -92,4 +94,19 @@ test('redefinir senha: a senha nova segue a MESMA política do registro', () => 
     confirmacao: 'a'.repeat(9),
   })
   expect(r.error?.issues.map((i) => i.path.join('.'))).toEqual(['confirmacao'])
+})
+
+test('confirmação de e-mail aceita o código copiado com espaço ou traço, e só 6 números', () => {
+  expect(confirmacaoDeEmailSchema.parse({ codigo: '012 345' }).codigo).toBe('012345')
+  expect(confirmacaoDeEmailSchema.parse({ codigo: '012-345' }).codigo).toBe('012345')
+  expect(confirmacaoDeEmailSchema.safeParse({ codigo: '12345' }).success).toBe(false)
+  expect(confirmacaoDeEmailSchema.safeParse({ codigo: 'abcdef' }).success).toBe(false)
+})
+
+test('estado do e-mail: conta sem e-mail (criança) é e-mail nulo, nunca string vazia', () => {
+  expect(estadoDoEmailSchema.parse({ email: null, verificado: false })).toEqual({
+    email: null,
+    verificado: false,
+  })
+  expect(estadoDoEmailSchema.safeParse({ verificado: true }).success).toBe(false)
 })

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import type { MoradorPublico } from '@casa/contracts'
 import { Redirect, useRouter } from 'expo-router'
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AvisoDeEmail } from '../../componentes/AvisoDeEmail'
 import { Convite } from '../../componentes/Convite'
 import { Criancas } from '../../componentes/Criancas'
 import { MinhasTrocas } from '../../componentes/recompensas/MinhasTrocas'
@@ -103,6 +104,9 @@ export default function Casa() {
 
       {souAdulto ? (
         <>
+          {/* Só o adulto tem e-mail; o aviso some quando confirma (ADR-0025). */}
+          <AvisoDeEmail />
+
           <View style={estilos.secao}>
             <Text style={estilos.rotulo}>Crianças</Text>
             <Criancas criancas={criancas} />

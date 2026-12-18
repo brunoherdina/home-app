@@ -19,6 +19,8 @@ export const chaveDasRecompensas = ['recompensas'] as const
  * `[...chaveDoSaldo, criancaId]` no do adulto. Nunca uma lista.
  */
 export const chaveDoSaldo = ['saldo'] as const
+/** O e-mail da própria conta e se já foi confirmado (ADR-0025). */
+export const chaveDoEmail = ['conta', 'email'] as const
 
 /**
  * O que fica velho quando uma tarefa muda — e é a MESMA resposta para criar,

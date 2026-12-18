@@ -123,6 +123,9 @@ export default function RootLayout() {
           <Stack.Screen name="redefinir-senha" options={{ title: 'Nova senha' }} />
           {/* Sem voltar: a conta já existe, e voltar cairia num formulário de
               cadastro que só daria 409. A casa é o próximo passo obrigatório. */}
+          {/* Confirmar o e-mail (ADR-0025). Depois do cadastro a própria tela
+              tira o voltar; pela aba Casa, volta para a aba. */}
+          <Stack.Screen name="confirmar-email" options={{ title: 'Confirmar e-mail' }} />
           <Stack.Screen name="nova-casa" options={{ headerShown: false, gestureEnabled: false }} />
           {/* COM voltar, ao contrário da de cima: quem chegou aqui escolheu o
               ramo do convite e pode ter escolhido errado — voltar cai em

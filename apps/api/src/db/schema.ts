@@ -517,6 +517,37 @@ export const recuperacoesDeSenha = pgTable(
 )
 
 /**
+ * Código de confirmação de e-mail (ADR-0025). O desenho é o de
+ * `recuperacoes_senha`: só o hash, validade e contador decididos pelo banco.
+ */
+export const verificacoesEmail = pgTable(
+  'verificacoes_email',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Cascade: conta apagada leva junto o código. */
+    moradorId: uuid('morador_id')
+      .notNull()
+      .references(() => moradores.id, { onDelete: 'cascade' }),
+    /** sha-256 em hex do código. O código em claro só existe no e-mail. */
+    codigoHash: text('codigo_hash').notNull(),
+    /**
+     * 24 horas (ADR-0003), decididas pelo banco. Mais longo que o da senha
+     * porque a pessoa pode confirmar no dia seguinte, e a rota exige estar
+     * logado: quem palpita já é dono da conta.
+     */
+    expiraEm: timestamp('expira_em', { withTimezone: true })
+      .notNull()
+      .default(sql`now() + interval '24 hours'`),
+    /** Preenchido quando o código confirma o e-mail OU quando um pedido novo o substitui. */
+    usadoEm: timestamp('usado_em', { withTimezone: true }),
+    /** Palpites errados; 5 matam o código, como na recuperação. */
+    tentativas: smallint('tentativas').notNull().default(0),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabela) => [index('verificacoes_email_morador_id_idx').on(tabela.moradorId)],
+)
+
+/**
  * Lista de compras por lugar (ADR-0021): "Mercado", "Padaria". Pode apontar
  * para uma tarefa da casa; terminar a lista oferece concluir essa tarefa, e o
  * ponto continua vindo só dela (ADR-0015).
@@ -585,5 +616,6 @@ export type Pareamento = typeof pareamentos.$inferSelect
 export type Pedido = typeof pedidos.$inferSelect
 export type Recompensa = typeof recompensas.$inferSelect
 export type RecuperacaoDeSenha = typeof recuperacoesDeSenha.$inferSelect
+export type VerificacaoDeEmail = typeof verificacoesEmail.$inferSelect
 export type ListaDeCompra = typeof listasDeCompra.$inferSelect
 export type ItemDeCompra = typeof itensDeCompra.$inferSelect
