@@ -169,14 +169,6 @@ export const revokedTokens = pgTable(
 )
 
 /**
- * Peso de esforço — três degraus, e não um número livre (decisão de escopo 2
- * do Épico 2). Quem digita "7" numa tarefa e "3" na outra está negociando
- * placar com quem mora junto, que é o atrito que o produto existe para
- * remover. Vira pontos no servidor (1 / 2 / 3), nunca no cliente.
- */
-export const pesoDeTarefa = pgEnum('peso_de_tarefa', ['leve', 'medio', 'pesado'])
-
-/**
  * Os três modos do manifesto §4: Rodízio gira entre moradores, Fixo tem dono,
  * Aberta qualquer um pega (é o filtro "Livres").
  */
@@ -211,7 +203,14 @@ export const tarefas = pgTable(
       .notNull()
       .references(() => casas.id, { onDelete: 'cascade' }),
     titulo: text('titulo').notNull(),
-    peso: pesoDeTarefa('peso').notNull().default('medio'),
+    /**
+     * Peso de esforço em estrelas, de 1 a 5 (ADR-0027) — degraus, não número
+     * livre (decisão de escopo 2 do Épico 2): quem digita "7" numa tarefa e
+     * "3" na outra está negociando placar com quem mora junto. O CHECK
+     * `peso_de_1_a_5` (0017, à mão) guarda os degraus. Vira pontos no
+     * servidor (uma estrela, um ponto), nunca no cliente.
+     */
+    peso: smallint('peso').notNull().default(2),
     modo: modoDeTarefa('modo').notNull().default('aberta'),
     /**
      * Quem está da vez (Rodízio) ou o dono (Fixo). NULL em Aberta — o CHECK

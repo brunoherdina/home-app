@@ -2,11 +2,14 @@ import { z } from 'zod'
 import { uuidSchema } from './comum'
 
 /**
- * Peso de esforço — três degraus, nunca um número livre (decisão de escopo 2
- * do Épico 2). Espelha o enum `peso_de_tarefa` do banco: valor novo aqui sem
- * migration é 500 no INSERT, e o contrário é coluna que o app não sabe mostrar.
+ * Peso de esforço, em estrelas de 1 a 5 — degraus, nunca um número livre
+ * (decisão de escopo 2 do Épico 2, ampliada de 3 para 5 degraus no ADR-0027).
+ * A tarefa vale tantos pontos quantas estrelas tem. Espelha o CHECK
+ * `peso_de_1_a_5` do banco.
  */
-export const pesoDeTarefaSchema = z.enum(['leve', 'medio', 'pesado'])
+export const PESO_MINIMO = 1
+export const PESO_MAXIMO = 5
+export const pesoDeTarefaSchema = z.number().int().min(PESO_MINIMO).max(PESO_MAXIMO)
 
 /**
  * Os três modos do manifesto §4. Rodízio gira entre moradores, Fixo tem dono,
@@ -25,22 +28,6 @@ export type PesoDeTarefa = z.infer<typeof pesoDeTarefaSchema>
 export type ModoDeTarefa = z.infer<typeof modoDeTarefaSchema>
 export type RecorrenciaDeTarefa = z.infer<typeof recorrenciaDeTarefaSchema>
 
-/**
- * Quanto cada peso vale. A UI diz "leve = 1 ponto" a partir DAQUI, e o
- * servidor grava `conclusoes.pontos` a partir DAQUI — uma fonte para as duas
- * pontas, como `DIAS_DE_VALIDADE_DO_CONVITE`.
- *
- * Estar no pacote compartilhado não muda quem decide: o cliente pode calcular
- * para mostrar, mas o que vale é o que o handler calcula ao concluir —
- * `concluirTarefaSchema` não tem campo de pontos, então não há o que
- * "confiar".
- */
-export const PONTOS_POR_PESO: Readonly<Record<PesoDeTarefa, number>> = {
-  leve: 1,
-  medio: 2,
-  pesado: 3,
-}
-
 /** O bônus do ADR-0010 para quem está da vez na tarefa detestada. Fixo, não configurável. */
 export const BONUS_DA_TAREFA_DETESTADA = 2
 
@@ -57,7 +44,10 @@ export function pontosDaTarefa(tarefa: {
   modo: ModoDeTarefa
   bonusDetestada: boolean
 }): number {
-  const base = PONTOS_POR_PESO[tarefa.peso]
+  // Uma estrela, um ponto (ADR-0027): a UI mostra estrelas, e o servidor
+  // grava `conclusoes.pontos` a partir DAQUI. O cliente pode calcular para
+  // mostrar, mas o que vale é o que o handler calcula ao concluir.
+  const base = tarefa.peso
   const bonus = tarefa.bonusDetestada && tarefa.modo === 'rodizio' ? BONUS_DA_TAREFA_DETESTADA : 0
   return base + bonus
 }
@@ -90,7 +80,7 @@ export const tituloDeTarefaSchema = z.string().trim().min(1).max(64)
 export const tarefaSchema = z.object({
   id: uuidSchema,
   titulo: z.string(),
-  peso: pesoDeTarefaSchema,
+  peso: z.number().int(),
   modo: modoDeTarefaSchema,
   responsavelId: uuidSchema.nullable(),
   bonusDetestada: z.boolean(),
@@ -130,7 +120,7 @@ export const listaDeTarefasSchema = z.array(tarefaSchema)
 export const criarTarefaSchema = z
   .object({
     titulo: tituloDeTarefaSchema,
-    peso: pesoDeTarefaSchema.default('medio'),
+    peso: pesoDeTarefaSchema.default(2),
     modo: modoDeTarefaSchema.default('aberta'),
     responsavelId: uuidSchema.nullable().default(null),
     bonusDetestada: z.boolean().default(false),
