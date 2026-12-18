@@ -1,14 +1,16 @@
 /**
- * O transporte de e-mail da API (ADR-0018 / ADR-0020).
+ * O transporte de e-mail da API (ADR-0018 / ADR-0020 / ADR-0025).
  *
- * Interface estreita de propósito: hoje só existe UM e-mail, o do código de
- * recuperação. Um `envia(para, assunto, html)` genérico convidaria cada rota a
+ * Interface estreita de propósito: um método por e-mail que a API manda (o
+ * código de recuperação e o de confirmar o e-mail). Um `envia(para, assunto, html)` genérico convidaria cada rota a
  * montar o próprio texto, e o conteúdo do e-mail é parte do fluxo de segurança
  * (o que ele diz, o que ele NÃO diz), não detalhe de quem chama.
  */
 export type Correio = {
   /** `log` é o do request: o aviso de "e-mail não saiu" fica ao lado da requisição que o pediu. */
   enviaCodigoDeRecuperacao(pedido: PedidoDeEnvio, log: Log): Promise<void>
+  /** Código de confirmar o e-mail (ADR-0025). `minutosDeValidade` aqui é 24h em minutos. */
+  enviaCodigoDeVerificacao(pedido: PedidoDeEnvio, log: Log): Promise<void>
 }
 
 export type PedidoDeEnvio = { para: string; codigo: string; minutosDeValidade: number }
@@ -31,6 +33,20 @@ export function textoDoCodigo(codigo: string, minutosDeValidade: number) {
   return { assunto, texto }
 }
 
+/** Texto do e-mail de confirmação. Não diz que a conta trava: ela não trava. */
+export function textoDaVerificacao(codigo: string, minutosDeValidade: number) {
+  const horas = Math.round(minutosDeValidade / 60)
+  const assunto = `${codigo} confirma o seu e-mail no Casa`
+  const texto = [
+    `Seu código para confirmar este e-mail no Casa é ${codigo}.`,
+    '',
+    `Ele vale por ${horas} horas e só pode ser usado uma vez.`,
+    '',
+    'Se você não criou uma conta no Casa, pode ignorar este e-mail.',
+  ].join('\n')
+  return { assunto, texto }
+}
+
 /**
  * Resend por `fetch` direto, sem o SDK: é uma chamada HTTP só, e uma
  * dependência a mais na imagem da API por um POST não se paga.
@@ -42,25 +58,32 @@ export function criaCorreioResend(opcoes: {
   fetch?: typeof fetch
 }): Correio {
   const enviar = opcoes.fetch ?? fetch
+  async function manda(para: string, assunto: string, texto: string) {
+    const resposta = await enviar('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${opcoes.chave}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ from: opcoes.remetente, to: [para], subject: assunto, text: texto }),
+      signal: AbortSignal.timeout(10_000),
+    })
+    if (!resposta.ok) {
+      // O corpo do erro do Resend não tem o código nem a chave; o status e a
+      // mensagem bastam para diagnosticar (domínio não verificado, chave
+      // revogada, limite do plano).
+      const corpo = await resposta.text().catch(() => '')
+      throw new Error(`Resend recusou o envio (status=${resposta.status}): ${corpo.slice(0, 300)}`)
+    }
+  }
   return {
     async enviaCodigoDeRecuperacao({ para, codigo, minutosDeValidade }) {
       const { assunto, texto } = textoDoCodigo(codigo, minutosDeValidade)
-      const resposta = await enviar('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          authorization: `Bearer ${opcoes.chave}`,
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify({ from: opcoes.remetente, to: [para], subject: assunto, text: texto }),
-        signal: AbortSignal.timeout(10_000),
-      })
-      if (!resposta.ok) {
-        // O corpo do erro do Resend não tem o código nem a chave; o status e a
-        // mensagem bastam para diagnosticar (domínio não verificado, chave
-        // revogada, limite do plano).
-        const corpo = await resposta.text().catch(() => '')
-        throw new Error(`Resend recusou o envio (status=${resposta.status}): ${corpo.slice(0, 300)}`)
-      }
+      await manda(para, assunto, texto)
+    },
+    async enviaCodigoDeVerificacao({ para, codigo, minutosDeValidade }) {
+      const { assunto, texto } = textoDaVerificacao(codigo, minutosDeValidade)
+      await manda(para, assunto, texto)
     },
   }
 }
@@ -79,6 +102,13 @@ export function criaCorreioSemTransporte(ambiente: string): Correio {
         return
       }
       log.warn({ para, codigo }, 'sem RESEND_API_KEY: código de recuperação só no log (desenvolvimento)')
+    },
+    async enviaCodigoDeVerificacao({ para, codigo }, log) {
+      if (ambiente === 'production') {
+        log.error({}, 'RESEND_API_KEY ausente: o e-mail de confirmação não foi enviado')
+        return
+      }
+      log.warn({ para, codigo }, 'sem RESEND_API_KEY: código de confirmação só no log (desenvolvimento)')
     },
   }
 }

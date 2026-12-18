@@ -18,7 +18,6 @@ import { chaveDaSessao, registra } from '../lib/api/auth'
 import { chaveDaCasa } from '../lib/api/casa'
 import { ErroDaApi } from '../lib/api/cliente'
 import { mensagemDoErro } from '../lib/erros'
-import { conviteRecebido } from '../lib/conviteRecebido'
 
 type Formulario = { apelido: string; cor: string; email: string; senha: string; confirmacao: string }
 
@@ -48,16 +47,18 @@ export default function CriarConta() {
 
   const cadastro = useMutation({
     mutationFn: registra,
-    onSuccess: () => {
+    onSuccess: (_resposta, registro) => {
       cache.setQueryData(chaveDaSessao, true)
       // Conta recém-criada nasce sem casa (ADR-0012) — o boot não precisa
       // perguntar ao servidor algo que este fluxo acabou de determinar.
       cache.setQueryData(chaveDaCasa, null)
-      // Quem chegou por um link de convite (story 13b) vai direto entrar na
-      // casa de quem convidou, com o código preenchido.
-      const codigo = conviteRecebido.le()
-      if (codigo) router.replace({ pathname: '/entrar-na-casa', params: { codigo } })
-      else router.replace('/nova-casa')
+      // O cadastro já mandou o código de confirmar o e-mail (ADR-0025). A tela
+      // de confirmar segue para a casa depois — e quem chegou por um link de
+      // convite (story 13b) ainda vai direto entrar na casa de quem convidou.
+      router.replace({
+        pathname: '/confirmar-email',
+        params: { depois: 'cadastro', email: registro.email },
+      })
     },
     onError: (erro) => {
       // Conflito de unicidade é erro DAQUELE campo: como faixa no topo, a

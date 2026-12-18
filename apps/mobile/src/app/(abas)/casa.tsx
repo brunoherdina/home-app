@@ -3,6 +3,7 @@ import type { MoradorPublico } from '@casa/contracts'
 import { Redirect, useNavigation, useRouter } from 'expo-router'
 import { useLayoutEffect, useState } from 'react'
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AvisoDeEmail } from '../../componentes/AvisoDeEmail'
 import { CriancaNaCasa } from '../../componentes/Criancas'
 import { MinhasTrocas } from '../../componentes/recompensas/MinhasTrocas'
 import { Recompensas } from '../../componentes/recompensas/Recompensas'
@@ -185,6 +186,8 @@ export default function Casa() {
     >
       {souAdulto ? (
         <>
+          {/* Só o adulto tem e-mail; o aviso some quando confirma (ADR-0025). */}
+          <AvisoDeEmail />
           {quemMora}
           <View style={estilos.secao}>
             <Text style={estilos.rotulo}>Recompensas</Text>

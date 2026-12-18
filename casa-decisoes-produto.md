@@ -763,7 +763,7 @@ processamento da Apple. O ADR-0007 instalou o OTA mas proibiu publicar antes do 
 
 ## ADR-0018 — E-mail transacional pelo Resend, antes do beta
 
-**Data:** 2026-10-28 · **Status:** ✅ Aceito · **Completa o** [ADR-0003](#adr-0003--auth-jwt-próprio-herdado-do-improvisa-ai) (verificação de e-mail) · Resolve o "provedor de e-mail" do Épico 0b
+**Data:** 2026-10-28 · **Status:** ✅ Aceito (recuperação no ADR-0020, verificação no [ADR-0025](#adr-0025--confirmar-o-e-mail-com-código-de-6-números-sem-trancar-ninguém)) · **Completa o** [ADR-0003](#adr-0003--auth-jwt-próprio-herdado-do-improvisa-ai) (verificação de e-mail) · Resolve o "provedor de e-mail" do Épico 0b
 
 ### Contexto
 
@@ -871,7 +871,7 @@ concluir.
 
 ## ADR-0020 — Recuperar senha com código por e-mail, e senha mínima de 8
 
-**Data:** 2026-12-16 · **Status:** ✅ Aceito (recuperação implementada; verificação de e-mail segue no B6) · **Parte do** [ADR-0018](#adr-0018--e-mail-transacional-pelo-resend-antes-do-beta) · **Ajusta o** [ADR-0003](#adr-0003--auth-jwt-próprio-herdado-do-improvisa-ai) (mínimo da senha)
+**Data:** 2026-12-16 · **Status:** ✅ Aceito (recuperação implementada; a verificação de e-mail entrou no [ADR-0025](#adr-0025--confirmar-o-e-mail-com-código-de-6-números-sem-trancar-ninguém)) · **Parte do** [ADR-0018](#adr-0018--e-mail-transacional-pelo-resend-antes-do-beta) · **Ajusta o** [ADR-0003](#adr-0003--auth-jwt-próprio-herdado-do-improvisa-ai) (mínimo da senha)
 
 ### Contexto
 
@@ -909,7 +909,7 @@ e-mail, que o ADR-0018 já escolheu (Resend).
 - Antes do primeiro e-mail de verdade: criar a chave no painel do Resend, verificar o domínio da
   Prumoz (SPF e DKIM no DNS da Hostinger) e gravar `RESEND_API_KEY` e `EMAIL_REMETENTE` direto no
   `infra/.env` da VPS, nunca por chat.
-- A verificação de e-mail do ADR-0003 continua pendente no B6 e pode reaproveitar o `Correio`
+- A verificação de e-mail do ADR-0003 entrou em 2026-12-17 no ADR-0025, reaproveitando o `Correio`
   (`apps/api/src/email/correio.ts`).
 
 ---
@@ -1118,6 +1118,54 @@ escolheu em 2026-12-17 fazer o convite por link e QR sem esperar a Apple.
 - O link só abre o app direto depois que `ANDROID_CERT_SHA256` estiver no `.env` da VPS e o servidor
   for publicado de novo; até lá ele abre a página, e o botão dela abre o app.
 - PR no `vps-edge` com as três `location` novas, publicado junto com este.
+
+## ADR-0025 — Confirmar o e-mail com código de 6 números, sem trancar ninguém
+
+**Data:** 2026-12-17 · **Status:** ✅ Aceito · **Fecha a verificação do** [ADR-0018](#adr-0018--e-mail-transacional-pelo-resend-antes-do-beta) · **Troca o token de 24 h do** [ADR-0003](#adr-0003--auth-jwt-próprio-herdado-do-improvisa-ai) · **Mesma forma do** [ADR-0020](#adr-0020--recuperar-senha-com-código-por-e-mail-e-senha-mínima-de-8)
+
+### Contexto
+
+O ADR-0003 previa um token de verificação de 24 h e o ADR-0018 juntou essa verificação com a
+recuperação de senha no B6. A recuperação entrou em 2026-12-16 (ADR-0020); a verificação não. O
+Bruno escolheu fazê-la em 2026-12-17. Já existem contas sem e-mail confirmado (as de teste, de antes
+desta versão) e contas que nunca terão e-mail (as de criança, ADR-0019). A chave do Resend na VPS
+ainda não foi conferida.
+
+### Decisão
+
+- **Código de 6 números por e-mail, não link.** O mesmo formato da recuperação: a pessoa digita o
+  código no app, com o teclado numérico e o preenchimento automático de código. Um link precisaria de
+  página web e de deep link, e o link de e-mail aberto no computador não chega ao app.
+- **O cadastro já manda o código**, depois do commit e sem esperar o Resend. Falha de envio vai para o
+  log e não impede o cadastro.
+- **Confirmar não é condição para nada.** Ninguém fica trancado: a conta funciona igual confirmada ou
+  não. Contas de antes seguem com `email_verificado_em` nulo e confirmam quando quiserem, pelo aviso
+  na aba Casa. Conta de criança não tem e-mail e não vê nada disso.
+- **Regras do código (iguais às da recuperação):** só o hash sha256 no banco; vale 24 h (o default
+  mora no banco); 5 palpites errados matam o código; no máximo 1 código por minuto; pedir de novo
+  invalida os anteriores; usar marca `email_verificado_em` e o código como usado.
+- **Rotas:** `GET /api/conta/email` (e-mail e se está confirmado), `POST /api/conta/email/codigo`
+  (reenviar) e `POST /api/conta/email/confirmacao` (conferir). Exigem identidade, mas falam com o
+  banco pelo `casa_auth`, escopadas pelo `moradorId` do token.
+- **Tabela `verificacoes_email`** (migration 0018), do `casa_auth`, com a forma de
+  `recuperacoes_senha`. O `casa_auth` ganha `UPDATE` só em `moradores.email_verificado_em`.
+
+### Alternativas descartadas
+
+- **Exigir a confirmação para usar o app:** trancaria as contas que já existem e qualquer cadastro
+  enquanto a chave do Resend não estiver certa na VPS. O Bruno pediu para não trancar ninguém.
+- **Dar ao `casa_app` a leitura do e-mail:** a policy de `moradores` deixa cada morador ver os da
+  mesma casa; um `GRANT` de `email` mostraria o e-mail de um morador ao outro.
+- **Token JWT de 24 h no link (o plano do ADR-0003):** ver o primeiro item da decisão.
+
+### Consequências
+
+- Migration 0018, sem mudar dado existente. Pede APK novo (tela de confirmar e aviso na aba Casa).
+- O e-mail só sai de verdade com `RESEND_API_KEY` e `EMAIL_REMETENTE` no `infra/.env` da VPS e o
+  domínio verificado no Resend (ver ADR-0020). Sem eles, o cadastro funciona e o código não chega; o
+  log da VPS registra que o e-mail não saiu.
+- Quando o app precisar de e-mail confirmado para alguma coisa (convidar gente de fora, por exemplo),
+  a coluna já está lá; a decisão de exigir fica para esse momento.
 
 ## ADR-0026 — Tarefa única e prazo: "feita" é lido das conclusões, e passar do prazo não faz nada
 
