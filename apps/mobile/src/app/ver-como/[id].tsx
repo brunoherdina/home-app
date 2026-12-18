@@ -1,0 +1,154 @@
+import { useQuery } from '@tanstack/react-query'
+import type { Tarefa } from '@casa/contracts'
+import { Redirect, Stack, useLocalSearchParams } from 'expo-router'
+import { useState } from 'react'
+import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { CartaoDaCrianca } from '../../componentes/crianca/CartaoDaCrianca'
+import {
+  pedidoDeHoje,
+  pedidosDaCrianca,
+  pontosParaGanharHoje,
+  recompensasDaCrianca,
+  tarefasDaCrianca,
+} from '../../componentes/crianca/listaDaCrianca'
+import { RecompensasDoDia } from '../../componentes/crianca/RecompensasDoDia'
+import { CartaoDeSaldo } from '../../componentes/recompensas/CartaoDeSaldo'
+import { livreParaTrocar } from '../../componentes/recompensas/rotulos'
+import { SemConexao } from '../../componentes/SemConexao'
+import { Aviso } from '../../design-system/componentes/Aviso'
+import { cores, espacos } from '../../design-system/tokens'
+import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
+import { ErroDaApi } from '../../lib/api/cliente'
+import { buscaPedidos, chaveDosPedidos } from '../../lib/api/pedidos'
+import {
+  buscaRecompensas,
+  buscaSaldoDaCrianca,
+  chaveDasRecompensas,
+  chaveDoSaldo,
+} from '../../lib/api/recompensas'
+import { buscaTarefas, chaveDasTarefas } from '../../lib/api/tarefas'
+
+const VAZIO_DA_CRIANCA = 'Nada para fazer agora. Um adulto da casa cria as tarefas.'
+
+/**
+ * "Ver como {criança}": o adulto vê, no próprio celular, a aba Tarefas como
+ * ela aparece no aparelho da criança — as tarefas que ela pode fazer, o saldo
+ * dela e o que dá para ganhar hoje.
+ *
+ * Só leitura, e sem rota nova: são as mesmas respostas que o adulto já recebe
+ * (tarefas, pedidos, recompensas e o saldo de UMA criança, ADR-0022), passadas
+ * pelas mesmas funções da tela dela (`listaDaCrianca`). Nenhum toque manda
+ * nada: "Fiz" e "Trocar" só explicam o que aconteceria no aparelho dela.
+ *
+ * Fica de fora o topo com "Sua parte" e "A casa": o servidor só devolve a
+ * parte de quem pergunta, e o saldo já é o número que a criança acompanha.
+ */
+export default function VerComo() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
+  const tarefasQuery = useQuery({ queryKey: chaveDasTarefas, queryFn: buscaTarefas })
+  const pedidosQuery = useQuery({
+    queryKey: [...chaveDosPedidos, 'pendente'],
+    queryFn: () => buscaPedidos('pendente'),
+  })
+  const saldoQuery = useQuery({ queryKey: [...chaveDoSaldo, id], queryFn: () => buscaSaldoDaCrianca(id) })
+  const recompensasQuery = useQuery({ queryKey: chaveDasRecompensas, queryFn: buscaRecompensas })
+  const [puxando, setPuxando] = useState(false)
+
+  const consultas = [casaQuery, tarefasQuery, pedidosQuery, saldoQuery, recompensasQuery]
+  const comErro = consultas.find((consulta) => consulta.isError)
+
+  if (comErro?.error instanceof ErroDaApi && comErro.error.status === 401) {
+    return <Redirect href="/entrar" />
+  }
+  if (comErro) {
+    return (
+      <SemConexao
+        aoTentarDeNovo={() => consultas.forEach((consulta) => void consulta.refetch())}
+        ocupado={consultas.some((consulta) => consulta.isFetching)}
+      />
+    )
+  }
+  if (
+    casaQuery.isPending ||
+    !tarefasQuery.data ||
+    !pedidosQuery.data ||
+    !saldoQuery.data ||
+    !recompensasQuery.data
+  ) {
+    return (
+      <View style={estilos.centro}>
+        <ActivityIndicator color={cores.moss} />
+      </View>
+    )
+  }
+
+  const crianca = casaQuery.data?.moradores.find((morador) => morador.id === id && morador.papel === 'crianca')
+  if (!crianca) {
+    return (
+      <View style={estilos.conteudo}>
+        <Stack.Screen options={{ title: 'Ver como criança' }} />
+        <Aviso tom="nota" mensagem="Essa criança não está mais na casa." />
+      </View>
+    )
+  }
+
+  const { apelido } = crianca
+  const lista = tarefasDaCrianca(tarefasQuery.data, crianca.id)
+  const pedidos = pedidosDaCrianca(pedidosQuery.data, crianca.id)
+  const { saldo } = saldoQuery.data
+
+  function soParaVer(tarefa?: Tarefa) {
+    Alert.alert(
+      'Aqui é só para ver',
+      tarefa
+        ? `No aparelho de ${apelido}, "Fiz" manda um pedido, e um adulto confirma antes de os pontos entrarem.`
+        : `No aparelho de ${apelido}, "Trocar" abre as recompensas, e um adulto libera a troca.`,
+    )
+  }
+
+  return (
+    <ScrollView
+      contentContainerStyle={estilos.conteudo}
+      refreshControl={
+        <RefreshControl
+          refreshing={puxando}
+          onRefresh={() => {
+            setPuxando(true)
+            void Promise.all(consultas.map((consulta) => consulta.refetch())).finally(() => setPuxando(false))
+          }}
+          colors={[cores.moss]}
+          tintColor={cores.moss}
+        />
+      }
+    >
+      <Stack.Screen options={{ title: `Como ${apelido} vê` }} />
+      <Aviso
+        tom="nota"
+        mensagem={`É assim que ${apelido} vê a aba Tarefas no aparelho dela. Daqui nada é enviado.`}
+      />
+      <CartaoDeSaldo pontos={saldo} aoTrocar={() => soParaVer()} />
+      {lista.length === 0 ? <Aviso tom="nota" mensagem={VAZIO_DA_CRIANCA} /> : null}
+      {lista.map((tarefa) => (
+        <CartaoDaCrianca
+          key={tarefa.id}
+          tarefa={tarefa}
+          aoFazer={() => soParaVer(tarefa)}
+          fazendo={false}
+          esperandoAdulto={pedidoDeHoje(pedidos, tarefa.id) !== undefined}
+        />
+      ))}
+      <RecompensasDoDia
+        recompensas={recompensasDaCrianca(recompensasQuery.data)}
+        livre={livreParaTrocar(saldo, pedidos)}
+        paraGanharHoje={pontosParaGanharHoje(lista, pedidos)}
+        aoTrocar={() => soParaVer()}
+      />
+    </ScrollView>
+  )
+}
+
+const estilos = StyleSheet.create({
+  centro: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.papel },
+  conteudo: { padding: espacos.lg, gap: espacos.sm, paddingBottom: espacos.xl * 2, backgroundColor: cores.papel },
+})

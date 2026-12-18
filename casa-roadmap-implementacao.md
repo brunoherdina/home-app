@@ -126,6 +126,7 @@ O iOS entra depois como acréscimo: `apple-app-site-association` + `associatedDo
 - D1, filtro por pessoa: Todas, Livres, Minhas e um chip para cada morador, adulto ou criança, que rola de lado; recorte da mesma lista em cache, sem rota nova; sem migration.
 - D2, tarefa única e prazo ([ADR-0026](casa-decisoes-produto.md#adr-0026--tarefa-única-e-prazo-feita-é-lido-das-conclusões-e-passar-do-prazo-não-faz-nada)): "Repete" ou "Uma vez só" no formulário; única sai da lista depois de feita; prazo com dia e hora só na única, e passar dele só muda o cartão; migration 0016 e um pacote nativo novo (seletor de data), então precisa de APK novo.
 - D3, pontos de 1 a 5 estrelas ([ADR-0027](casa-decisoes-produto.md#adr-0027--esforço-de-1-a-5-estrelas-e-cada-estrela-vale-1-ponto)): cinco estrelas para tocar no formulário, cada estrela vale 1 ponto; leve, médio e pesado viram 1, 2 e 3; conclusões antigas não mudam; migration 0017, e o APK antigo deixa de criar e editar tarefa quando o servidor for publicado.
+- D4, ver como a criança: "Ver como {apelido}" no cartão da criança, na aba Casa, abre no celular do adulto a aba Tarefas como ela vê (tarefas dela e Abertas, saldo, "Esperando um adulto"), só para ver; a tela da criança ganha "O que dá para ganhar" embaixo das tarefas, com cada recompensa ativa marcada como já dá, dá hoje fazendo as tarefas, ou quanto falta; sem rota nova e sem migration.
 
 **Antes de abrir o app para fora do círculo de teste:**
 - cópia do backup fora da VPS (ADR-0014);
