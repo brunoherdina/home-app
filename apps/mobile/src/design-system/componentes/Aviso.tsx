@@ -1,4 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
+import Animated from 'react-native-reanimated'
+import { entradaDeAviso, saidaSuave } from '../movimento'
 import { cores, espacos, raios, textos } from '../tokens'
 
 type Props = {
@@ -15,17 +17,22 @@ type Props = {
  * `accessibilityLiveRegion` para o leitor de tela anunciar sem que a pessoa
  * precise navegar até aqui — a mensagem surge depois do toque no botão, longe
  * do foco.
+ *
+ * Entra descendo um pouco e sai esmaecendo: surge depois de um toque, e sem
+ * movimento o olho, que está no botão, não percebe que algo apareceu acima.
  */
 export function Aviso({ mensagem, tom = 'erro' }: Props) {
   return (
-    <View
+    <Animated.View
+      entering={entradaDeAviso()}
+      exiting={saidaSuave()}
       accessibilityLiveRegion="polite"
       style={[estilos.caixa, tom === 'erro' ? estilos.erro : estilos.nota]}
     >
       <Text style={[estilos.texto, tom === 'erro' ? estilos.textoErro : estilos.textoNota]}>
         {mensagem}
       </Text>
-    </View>
+    </Animated.View>
   )
 }
 

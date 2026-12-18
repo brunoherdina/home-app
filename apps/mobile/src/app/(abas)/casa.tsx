@@ -2,7 +2,8 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import type { MoradorPublico } from '@casa/contracts'
 import { Redirect, useNavigation, useRouter } from 'expo-router'
 import { useLayoutEffect, useState } from 'react'
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { AvisoDeEmail } from '../../componentes/AvisoDeEmail'
 import { CriancaNaCasa } from '../../componentes/Criancas'
 import { MinhasTrocas } from '../../componentes/recompensas/MinhasTrocas'
@@ -11,6 +12,8 @@ import { SemConexao } from '../../componentes/SemConexao'
 import { Avatar } from '../../design-system/componentes/Avatar'
 import { Botao } from '../../design-system/componentes/Botao'
 import { Cartao } from '../../design-system/componentes/Cartao'
+import { Esqueleto } from '../../design-system/componentes/Esqueleto'
+import { entradaEmCascata, rearranjo, saidaSuave } from '../../design-system/movimento'
 import { cores, espacos, textos } from '../../design-system/tokens'
 import { sai } from '../../lib/api/auth'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
@@ -90,13 +93,7 @@ export default function Casa() {
     ]).finally(() => setPuxando(false))
   }
 
-  if (casaQuery.isPending) {
-    return (
-      <View style={estilos.centro}>
-        <ActivityIndicator color={cores.moss} />
-      </View>
-    )
-  }
+  if (casaQuery.isPending) return <Esqueleto cartoes={3} />
 
   if (casaQuery.isError) {
     if (casaQuery.error instanceof ErroDaApi && casaQuery.error.status === 401) {
@@ -122,8 +119,10 @@ export default function Casa() {
   // ficam só os adultos. Para a criança, todo mundo na lista, sem ação.
   const naLista = souAdulto ? adultos : moradores
 
-  const quemMora = (
-    <View style={estilos.secao}>
+  // Seções entram em cascata na abertura; quando uma criança entra ou sai, o
+  // que está embaixo escorrega para o lugar novo em vez de pular.
+  const quemMora = (indice: number) => (
+    <Animated.View entering={entradaEmCascata(indice)} layout={rearranjo()} style={estilos.secao}>
       <Text style={estilos.rotulo}>Quem mora aqui</Text>
       <Cartao style={estilos.lista}>
         {naLista.map((morador, indice) => (
@@ -138,7 +137,9 @@ export default function Casa() {
       {souAdulto ? (
         <>
           {criancas.map((crianca) => (
-            <CriancaNaCasa key={crianca.id} crianca={crianca} />
+            <Animated.View key={crianca.id} layout={rearranjo()} exiting={saidaSuave()}>
+              <CriancaNaCasa crianca={crianca} />
+            </Animated.View>
           ))}
           {criancas.length === 0 ? (
             <Text style={estilos.nota}>
@@ -146,7 +147,7 @@ export default function Casa() {
               adulto confirmar.
             </Text>
           ) : null}
-          <View style={estilos.adicionar}>
+          <Animated.View layout={rearranjo()} style={estilos.adicionar}>
             <View style={estilos.metade}>
               <Botao
                 titulo="Convidar adulto"
@@ -165,10 +166,10 @@ export default function Casa() {
                 aoTocar={() => router.push('/casa/nova-crianca')}
               />
             </View>
-          </View>
+          </Animated.View>
         </>
       ) : null}
-    </View>
+    </Animated.View>
   )
 
   return (
@@ -188,27 +189,27 @@ export default function Casa() {
         <>
           {/* Só o adulto tem e-mail; o aviso some quando confirma (ADR-0025). */}
           <AvisoDeEmail />
-          {quemMora}
-          <View style={estilos.secao}>
+          {quemMora(0)}
+          <Animated.View entering={entradaEmCascata(1)} layout={rearranjo()} style={estilos.secao}>
             <Text style={estilos.rotulo}>Recompensas</Text>
             <Recompensas />
-          </View>
+          </Animated.View>
         </>
       ) : (
         <>
           {/* Para a criança, a troca vem primeiro: é o que ela abre esta aba
               para fazer (a aba se chama Trocas no aparelho dela). */}
-          <View style={estilos.secao}>
+          <Animated.View entering={entradaEmCascata(0)} layout={rearranjo()} style={estilos.secao}>
             <Text style={estilos.rotulo}>Trocar pontos</Text>
             <MinhasTrocas />
-          </View>
-          {quemMora}
+          </Animated.View>
+          {quemMora(1)}
         </>
       )}
 
       {/* Variante `texto` e no fim da rolagem de propósito: sair é a ação mais
           rara desta tela e a única que custa digitar a senha de volta. */}
-      <View style={estilos.fim}>
+      <Animated.View entering={entradaEmCascata(2)} layout={rearranjo()} style={estilos.fim}>
         <Botao
           titulo="Sair da conta"
           variante="texto"
@@ -216,7 +217,7 @@ export default function Casa() {
           aoTocar={() => confirmaSaida(souAdulto)}
           ocupado={saida.isPending}
         />
-      </View>
+      </Animated.View>
     </ScrollView>
   )
 }
@@ -248,7 +249,6 @@ function LinhaDeMorador({
 }
 
 const estilos = StyleSheet.create({
-  centro: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.papel },
   conteudo: { padding: espacos.lg, gap: espacos.xl, backgroundColor: cores.papel, flexGrow: 1 },
   secao: { gap: espacos.sm },
   rotulo: { ...textos.rotulo, color: cores.cinza },

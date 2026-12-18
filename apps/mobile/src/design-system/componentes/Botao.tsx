@@ -1,6 +1,9 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, Text } from 'react-native'
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated'
+import { entradaSuave } from '../movimento'
 import { cores, espacos, pesos, raios, textos } from '../tokens'
 import { Icone, type NomeDeIcone } from './Icone'
+import { Pressionavel } from './Pressionavel'
 
 type Props = {
   titulo: string
@@ -26,6 +29,10 @@ type Props = {
  * voo (o texto continua legível, só o giro entra), o segundo é o formulário
  * ainda inválido. Colapsar os dois faria o botão parecer travado quando na
  * verdade está trabalhando.
+ *
+ * Movimento: encolhe sob o dedo (`Pressionavel`), e a troca entre o texto e o
+ * giro é um esmaecer curto em vez de um corte seco. Na primeira vez que o
+ * botão aparece não há esmaecer (`skipEntering`): só quando o estado muda.
  */
 export function Botao({
   titulo,
@@ -41,28 +48,27 @@ export function Botao({
   const corDoConteudo = variante === 'primario' ? 'papel' : 'moss'
 
   return (
-    <Pressable
+    <Pressionavel
       accessibilityRole="button"
       accessibilityState={{ disabled: Boolean(inerte), busy: Boolean(ocupado) }}
       onPress={aoTocar}
       disabled={inerte}
-      style={({ pressed }) => [
-        estilos.base,
-        compacto && estilos.compacto,
-        ESTILO_DO_FUNDO[variante],
-        pressed && estilos.pressionado,
-        inerte && estilos.inerte,
-      ]}
+      opacidade={inerte ? 0.5 : 1}
+      style={[estilos.base, compacto && estilos.compacto, ESTILO_DO_FUNDO[variante]]}
     >
-      {ocupado ? (
-        <ActivityIndicator color={cores[corDoConteudo]} />
-      ) : (
-        <View style={estilos.conteudo}>
-          {icone ? <Icone nome={icone} tamanho={18} cor={corDoConteudo} /> : null}
-          <Text style={texto}>{titulo}</Text>
-        </View>
-      )}
-    </Pressable>
+      <LayoutAnimationConfig skipEntering>
+        {ocupado ? (
+          <Animated.View key="giro" entering={entradaSuave()}>
+            <ActivityIndicator color={cores[corDoConteudo]} />
+          </Animated.View>
+        ) : (
+          <Animated.View key="texto" entering={entradaSuave()} style={estilos.conteudo}>
+            {icone ? <Icone nome={icone} tamanho={18} cor={corDoConteudo} /> : null}
+            <Text style={texto}>{titulo}</Text>
+          </Animated.View>
+        )}
+      </LayoutAnimationConfig>
+    </Pressionavel>
   )
 }
 
@@ -79,8 +85,6 @@ const estilos = StyleSheet.create({
   primario: { backgroundColor: cores.moss },
   suave: { backgroundColor: cores.mossClaro },
   link: { backgroundColor: 'transparent' },
-  pressionado: { opacity: 0.85 },
-  inerte: { opacity: 0.5 },
   textoPrimario: { ...textos.corpo, ...pesos.medio, color: cores.papel },
   textoLink: { ...textos.corpo, ...pesos.medio, color: cores.moss },
 })
