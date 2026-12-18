@@ -5,7 +5,7 @@ import { Cartao } from '../../design-system/componentes/Cartao'
 import { Icone } from '../../design-system/componentes/Icone'
 import { PilulaDePontos } from '../../design-system/componentes/PilulaDePontos'
 import { type Cor, cores, espacos, pesos, raios, textos } from '../../design-system/tokens'
-import { NOMES_DE_MODO, NOMES_DE_PESO } from './rotulos'
+import { NOMES_DE_MODO, estrelasPorExtenso } from './rotulos'
 import { situacaoDoPrazo } from './prazo'
 
 type Props = {
@@ -63,7 +63,7 @@ export function CartaoDeTarefa({
           <View style={estilos.textos}>
             <Text style={estilos.titulo}>{tarefa.titulo}</Text>
             <Text style={estilos.detalhe}>
-              {NOMES_DE_MODO[tarefa.modo]} · {NOMES_DE_PESO[tarefa.peso]}
+              {NOMES_DE_MODO[tarefa.modo]} · {estrelasPorExtenso(tarefa.peso)}
               {tarefa.recorrencia === 'unica' ? ' · Uma vez só' : ''}
             </Text>
           </View>

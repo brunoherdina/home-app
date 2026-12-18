@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   BONUS_DA_TAREFA_DETESTADA,
-  PONTOS_POR_PESO,
   criarTarefaSchema,
   editarTarefaSchema,
   pesoDeTarefaSchema,
@@ -15,7 +14,7 @@ describe('criar tarefa', () => {
   it('só o título já é uma tarefa — os defaults são os do template', () => {
     expect(criarTarefaSchema.parse({ titulo: 'Louça' })).toEqual({
       titulo: 'Louça',
-      peso: 'medio',
+      peso: 2,
       modo: 'aberta',
       responsavelId: null,
       bonusDetestada: false,
@@ -71,17 +70,20 @@ describe('criar tarefa', () => {
 })
 
 describe('pontos', () => {
-  it('leve, médio e pesado valem 1, 2 e 3 — e todo peso do enum tem valor', () => {
-    expect(PONTOS_POR_PESO).toEqual({ leve: 1, medio: 2, pesado: 3 })
-    expect(Object.keys(PONTOS_POR_PESO).sort()).toEqual([...pesoDeTarefaSchema.options].sort())
+  it('uma estrela, um ponto, de 1 a 5 — e só degraus inteiros (ADR-0027)', () => {
+    for (const peso of [1, 2, 3, 4, 5]) {
+      expect(pesoDeTarefaSchema.parse(peso)).toBe(peso)
+      expect(pontosDaTarefa({ peso, modo: 'fixo', bonusDetestada: false })).toBe(peso)
+    }
+    for (const fora of [0, 6, 2.5, 'medio']) expect(pesoDeTarefaSchema.safeParse(fora).success).toBe(false)
   })
 
   it('o bônus entra só em rodízio, mesmo com a marcação ligada', () => {
-    const detestada = { peso: 'pesado', bonusDetestada: true } as const
+    const detestada = { peso: 3, bonusDetestada: true } as const
     expect(pontosDaTarefa({ ...detestada, modo: 'rodizio' })).toBe(3 + BONUS_DA_TAREFA_DETESTADA)
     expect(pontosDaTarefa({ ...detestada, modo: 'fixo' })).toBe(3)
     expect(pontosDaTarefa({ ...detestada, modo: 'aberta' })).toBe(3)
-    expect(pontosDaTarefa({ peso: 'leve', modo: 'rodizio', bonusDetestada: false })).toBe(1)
+    expect(pontosDaTarefa({ peso: 1, modo: 'rodizio', bonusDetestada: false })).toBe(1)
   })
 })
 

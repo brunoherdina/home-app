@@ -118,7 +118,7 @@ async function casaComCrianca() {
 }
 
 function tarefa(campos: Partial<CriarTarefa>): CriarTarefa {
-  return { titulo: 'Arrumar a cama', peso: 'leve', modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null, ...campos }
+  return { titulo: 'Arrumar a cama', peso: 1, modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null, ...campos }
 }
 
 /** Crianças primeiro (não têm e-mail para o filtro), depois casas e adultos. */
@@ -208,7 +208,7 @@ describe('o que é só de adulto', () => {
 describe('pedido de conclusão', () => {
   it('a criança pede, nada pontua até um adulto aprovar; aprovado vira UMA conclusão com os pontos dela', async () => {
     const { ana, lia } = await casaComCrianca()
-    const cama = await comoApp(ana, (db) => criaTarefa(db, tarefa({ peso: 'medio' })))
+    const cama = await comoApp(ana, (db) => criaTarefa(db, tarefa({ peso: 2 })))
 
     const pedido = await comoApp(lia, (db) => pedeConclusao(db, cama.id))
     expect(pedido).toMatchObject({ estado: 'pendente', tarefaId: cama.id, criancaId: lia, decididoEm: null })
@@ -449,7 +449,7 @@ describe('tarefa única e prazo (ADR-0026)', () => {
   it('a criança pede a única; aprovada, sai da lista com os pontos dela', async () => {
     const { ana, lia } = await casaComCrianca()
     const presente = await comoApp(ana, (db) =>
-      criaTarefa(db, tarefa({ titulo: 'Embrulhar o presente', peso: 'pesado', recorrencia: 'unica' })),
+      criaTarefa(db, tarefa({ titulo: 'Embrulhar o presente', peso: 3, recorrencia: 'unica' })),
     )
 
     const pedido = await comoApp(lia, (db) => pedeConclusao(db, presente.id))

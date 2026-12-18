@@ -1153,6 +1153,42 @@ Até aqui toda tarefa voltava depois de feita: "a louça de hoje não termina a 
 - **Apagar a tarefa única ao concluir:** as conclusões saem por cascade, e os pontos de quem fez
   sumiriam.
 
+## ADR-0027 — Esforço de 1 a 5 estrelas, e cada estrela vale 1 ponto
+
+**Data:** 2026-12-18 · **Status:** ✅ Aceito · **Substitui a decisão de escopo 2 do Épico 2** (peso em 3 níveis)
+
+### Contexto
+
+O esforço da tarefa era um enum de 3 (`leve` / `medio` / `pesado` → 1 / 2 / 3 pontos). O Bruno pediu
+em 2026-12-18 uma escala de 1 a 5 estrelas, que acha mais justa: com três degraus, tarefas bem
+diferentes caíam no mesmo número.
+
+### Decisão
+
+- **O peso é um número de 1 a 5, e cada estrela é 1 ponto.** A coluna `tarefas.peso` vira `smallint`
+  com CHECK `peso_de_1_a_5`, repetido no contrato (`pesoDeTarefaSchema`). O padrão de tarefa nova é 2.
+- **Continuam sendo degraus, não um número livre.** O formulário mostra cinco estrelas para tocar; não
+  há campo para digitar. O motivo da decisão antiga segue valendo: número livre vira negociação de
+  placar.
+- **Tarefas que já existem mantêm o valor que tinham:** leve vira 1, médio 2 e pesado 3. Ninguém perde
+  nem ganha pontos na troca.
+- **Conclusões não mudam.** Cada conclusão guarda os pontos do momento em que foi feita, então o
+  histórico e os saldos ficam iguais.
+- **O bônus da tarefa detestada segue +2, só no rodízio** (ADR-0010). Uma tarefa de 5 estrelas
+  detestada vale 7 para quem está da vez.
+
+### Consequência
+
+O app antigo esperava o peso como texto. Depois que o servidor com esta mudança for publicado, o APK
+antigo não cria nem edita tarefa direito, então o APK novo precisa ser instalado junto.
+
+### Alternativas descartadas
+
+- **Manter os três nomes e só mudar os pontos (1, 3, 5):** continuaria com três degraus, que é o que
+  o Bruno achou pouco.
+- **Estrelas só na tela, com o servidor ainda em 3 níveis:** a tela mostraria uma escala que o banco
+  não guarda.
+
 ## Decisões ainda em aberto
 
 ### Técnicas

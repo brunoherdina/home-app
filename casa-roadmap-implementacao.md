@@ -125,6 +125,7 @@ O iOS entra depois como acréscimo: `apple-app-site-association` + `associatedDo
 **Melhorias antes do teste em dois Androids (2026-12-18), pedido do Bruno, quatro PRs em pilha:**
 - D1, filtro por pessoa: Todas, Livres, Minhas e um chip para cada morador, adulto ou criança, que rola de lado; recorte da mesma lista em cache, sem rota nova; sem migration.
 - D2, tarefa única e prazo ([ADR-0026](casa-decisoes-produto.md#adr-0026--tarefa-única-e-prazo-feita-é-lido-das-conclusões-e-passar-do-prazo-não-faz-nada)): "Repete" ou "Uma vez só" no formulário; única sai da lista depois de feita; prazo com dia e hora só na única, e passar dele só muda o cartão; migration 0016 e um pacote nativo novo (seletor de data), então precisa de APK novo.
+- D3, pontos de 1 a 5 estrelas ([ADR-0027](casa-decisoes-produto.md#adr-0027--esforço-de-1-a-5-estrelas-e-cada-estrela-vale-1-ponto)): cinco estrelas para tocar no formulário, cada estrela vale 1 ponto; leve, médio e pesado viram 1, 2 e 3; conclusões antigas não mudam; migration 0017, e o APK antigo deixa de criar e editar tarefa quando o servidor for publicado.
 
 **Antes de abrir o app para fora do círculo de teste:**
 - cópia do backup fora da VPS (ADR-0014);
@@ -288,7 +289,7 @@ alternativa maior de propósito:
    natureza — a louça de hoje não "termina" a louça. Máquina de estados com pendente→concluída
    exigiria reabertura agendada, e **frequência é Épico 4**. Preço: "o que falta hoje" não existe
    ainda; a aba lista tarefas, não pendências do dia.
-2. **Peso de esforço é enum de 3 (`leve` / `medio` / `pesado`) → 1 / 2 / 3 pontos**, calculado no
+2. **Peso de esforço é enum de 3 (`leve` / `medio` / `pesado`) → 1 / 2 / 3 pontos** (trocado por 1 a 5 estrelas no ADR-0027), calculado no
    servidor. Número livre digitado pelo morador vira negociação de placar entre duas pessoas, que é
    o atrito que o produto existe para remover.
 3. **Bônus é `bonus_detestada boolean` na tarefa** → +2 pontos fixos para quem está da vez. Atributo

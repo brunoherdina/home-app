@@ -316,9 +316,9 @@ echo "Épico 2 — editar, atribuir e concluir ficam dentro da casa"
 # 19. Editar é UPDATE sob policy: Ana alcança a tarefa da casa dela e NÃO a da
 # casa B — nem por id direto. `returning 1` porque psql -q engole o "UPDATE n".
 afirma "Ana edita a tarefa da casa A" "1" \
-  "$(como_app "begin; set local app.current_user_id = '$ANA'; update tarefas set peso = 'pesado' where id = '$TAREFA_A' returning 1; commit;" | tr -d '[:space:]')"
+  "$(como_app "begin; set local app.current_user_id = '$ANA'; update tarefas set peso = 3 where id = '$TAREFA_A' returning 1; commit;" | tr -d '[:space:]')"
 afirma "e não alcança a tarefa da casa B para editar" "" \
-  "$(como_app "begin; set local app.current_user_id = '$ANA'; update tarefas set peso = 'pesado' where id = '$TAREFA_B' returning 1; commit;" | tr -d '[:space:]')"
+  "$(como_app "begin; set local app.current_user_id = '$ANA'; update tarefas set peso = 3 where id = '$TAREFA_B' returning 1; commit;" | tr -d '[:space:]')"
 afirma "nem para apagar" "" \
   "$(como_app "begin; set local app.current_user_id = '$ANA'; delete from tarefas where id = '$TAREFA_B' returning 1; commit;" | tr -d '[:space:]')"
 
