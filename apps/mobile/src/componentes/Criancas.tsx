@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { criarCriancaSchema, type CriarCrianca, type MoradorPublico } from '@casa/contracts'
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Controller, useForm, type Resolver } from 'react-hook-form'
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
@@ -132,6 +133,7 @@ function NovaCrianca({ aoTerminar }: { aoTerminar: () => void }) {
 
 function AparelhoDaCrianca({ crianca }: { crianca: MoradorPublico }) {
   const cache = useQueryClient()
+  const router = useRouter()
   const pareamento = useMutation({ mutationFn: () => geraPareamento(crianca.id) })
   const desligamento = useMutation({
     mutationFn: () => desligaAparelhos(crianca.id),
@@ -187,6 +189,12 @@ function AparelhoDaCrianca({ crianca }: { crianca: MoradorPublico }) {
       {pareamento.isError ? <Aviso mensagem={mensagemDoErro(pareamento.error)} /> : null}
       {desligamento.isError ? <Aviso mensagem={mensagemDoErro(desligamento.error)} /> : null}
       {remocao.isError ? <Aviso mensagem={mensagemDoErro(remocao.error)} /> : null}
+      <Botao
+        titulo={`Ver como ${crianca.apelido}`}
+        variante="texto"
+        icone="eye-outline"
+        aoTocar={() => router.push(`/ver-como/${crianca.id}`)}
+      />
       <Botao
         titulo={pareamento.data ? 'Gerar outro código' : 'Ligar aparelho'}
         variante="texto"

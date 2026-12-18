@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { pontosDaTarefa, type Pedido, type Tarefa } from '@casa/contracts'
+import { pontosDaTarefa, type Tarefa } from '@casa/contracts'
 import { Redirect, useIsFocused, useRouter } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native'
@@ -7,7 +7,15 @@ import { PrimeirosPassos } from '../../componentes/PrimeirosPassos'
 import { AtalhoDeCompras } from '../../componentes/compras/AtalhoDeCompras'
 import { CartaoDaCrianca } from '../../componentes/crianca/CartaoDaCrianca'
 import { TelaDeCelebracao, useCelebracao } from '../../componentes/crianca/Celebracao'
+import {
+  pedidoDeHoje,
+  pontosParaGanharHoje,
+  recompensasDaCrianca,
+  tarefasDaCrianca,
+} from '../../componentes/crianca/listaDaCrianca'
+import { RecompensasDoDia } from '../../componentes/crianca/RecompensasDoDia'
 import { CartaoDeSaldo } from '../../componentes/recompensas/CartaoDeSaldo'
+import { livreParaTrocar } from '../../componentes/recompensas/rotulos'
 import { SemConexao } from '../../componentes/SemConexao'
 import { CartaoDeTarefa } from '../../componentes/tarefa/CartaoDeTarefa'
 import { ParaConfirmar } from '../../componentes/tarefa/ParaConfirmar'
@@ -27,6 +35,7 @@ import { cores, espacos, pesos, raios, textos, type Cor } from '../../design-sys
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
 import { buscaPedidos, chaveDosPedidos } from '../../lib/api/pedidos'
+import { buscaMeuSaldo, buscaRecompensas, chaveDasRecompensas, chaveDoSaldo } from '../../lib/api/recompensas'
 import {
   buscaPontos,
   buscaTarefas,
@@ -41,35 +50,11 @@ import { mensagemDoErro } from '../../lib/erros'
 const VAZIO_DA_CRIANCA = 'Nada para você fazer agora. Um adulto da casa cria as tarefas.'
 
 /**
- * A lista da criança (C3): só o que ela pode pedir, que é a Aberta e o que
- * está com ela. O resto o banco recusaria, e um cartão sem botão só faria
- * ela perguntar por quê. Sem filtro: a lista já é curta.
- */
-function tarefasDaCrianca(tarefas: readonly Tarefa[], euId: string): Tarefa[] {
-  return tarefas.filter((tarefa) => tarefa.modo === 'aberta' || tarefa.responsavelId === euId)
-}
-
-/**
  * Com a aba aberta no aparelho da criança, os pedidos e os pontos são lidos de
  * novo de tempos em tempos: é assim que "Esperando um adulto" vira festa sem
  * ela precisar puxar a tela.
  */
 const MS_ENTRE_BUSCAS_DA_CRIANCA = 15_000
-
-/**
- * O pedido que a criança fez HOJE para esta tarefa e ainda espera um adulto.
- * O servidor aceita um por tarefa por dia (ADR-0019); o de ontem não segura o
- * botão de hoje.
- */
-function pedidoDeHoje(pedidos: readonly Pedido[], tarefaId: string): Pedido | undefined {
-  const hoje = new Date().toDateString()
-  return pedidos.find(
-    (pedido) =>
-      pedido.tipo === 'concluir_tarefa' &&
-      pedido.tarefaId === tarefaId &&
-      new Date(pedido.criadoEm).toDateString() === hoje,
-  )
-}
 
 /** Quanto tempo o "+3 pontos" fica na tela depois de concluir. */
 const MS_DO_RECADO = 4000
@@ -136,6 +121,20 @@ export default function Tarefas() {
     queryKey: [...chaveDosPedidos, 'pendente'],
     queryFn: () => buscaPedidos('pendente'),
     refetchInterval: intervalo,
+  })
+  // Só no aparelho da criança: o saldo dela (mesmo cache do cartão de trocas) e
+  // as recompensas, para "O que dá para ganhar". Erro aqui some com a parte de
+  // baixo em vez de derrubar a aba: as tarefas continuam.
+  const saldoQuery = useQuery({
+    queryKey: [...chaveDoSaldo, 'eu'],
+    queryFn: buscaMeuSaldo,
+    enabled: criancaId !== null,
+    refetchInterval: intervalo,
+  })
+  const recompensasQuery = useQuery({
+    queryKey: chaveDasRecompensas,
+    queryFn: buscaRecompensas,
+    enabled: criancaId !== null,
   })
   const celebracao = useCelebracao(criancaId, pontosQuery.data?.suaParte)
   const [filtro, setFiltro] = useState<Filtro>('todas')
@@ -235,6 +234,7 @@ export default function Tarefas() {
   const tarefasPorId = new Map(tarefasQuery.data.map((tarefa) => [tarefa.id, tarefa]))
 
   const vazio = souCrianca ? VAZIO_DA_CRIANCA : vazioDoFiltro(filtroAtual, listaDeMoradores, euId)
+  const saldo = saldoQuery.data?.saldo
 
   return (
     <View style={estilos.raiz}>
@@ -264,7 +264,9 @@ export default function Tarefas() {
               <AtalhoDeCompras />
             </View>
             {souCrianca ? (
-              <CartaoDeSaldo />
+              saldo !== undefined ? (
+                <CartaoDeSaldo pontos={saldo} aoTrocar={() => router.push('/casa')} />
+              ) : null
             ) : (
               <>
                 <ParaConfirmar pedidos={pendentes} tarefas={tarefasPorId} moradores={moradores} />
@@ -292,6 +294,16 @@ export default function Tarefas() {
         )}
         renderSectionFooter={({ section }) =>
           section.data.length === 0 ? <Aviso tom="nota" mensagem={vazio} /> : null
+        }
+        ListFooterComponent={
+          souCrianca && saldo !== undefined && recompensasQuery.data ? (
+            <RecompensasDoDia
+              recompensas={recompensasDaCrianca(recompensasQuery.data)}
+              livre={livreParaTrocar(saldo, pendentes)}
+              paraGanharHoje={pontosParaGanharHoje(lista, pendentes)}
+              aoTrocar={() => router.push('/casa')}
+            />
+          ) : null
         }
         renderItem={({ item }) => (
           <View style={estilos.item}>
