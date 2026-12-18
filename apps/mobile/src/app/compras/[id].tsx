@@ -7,21 +7,23 @@ import {
 import { Redirect, Stack, router, useIsFocused, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import {
-  ActivityIndicator,
   Alert,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { SemConexao } from '../../componentes/SemConexao'
 import { faltamPorExtenso, rotuloDoItem, separaItens } from '../../componentes/compras/rotulos'
 import { useSouCrianca } from '../../componentes/compras/useSouCrianca'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { Botao } from '../../design-system/componentes/Botao'
 import { Campo } from '../../design-system/componentes/Campo'
+import { Esqueleto } from '../../design-system/componentes/Esqueleto'
+import { Pressionavel } from '../../design-system/componentes/Pressionavel'
+import { entradaSuave, rearranjo, saidaSuave } from '../../design-system/movimento'
 import { cores, espacos, pesos, raios, textos } from '../../design-system/tokens'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
@@ -142,13 +144,7 @@ export default function ListaDeCompras() {
       <SemConexao aoTentarDeNovo={() => void listaQuery.refetch()} ocupado={listaQuery.isFetching} />
     )
   }
-  if (!listaQuery.data) {
-    return (
-      <View style={estilos.centro}>
-        <ActivityIndicator color={cores.moss} />
-      </View>
-    )
-  }
+  if (!listaQuery.data) return <Esqueleto cartoes={2} />
 
   const lista = listaQuery.data
   const { itens } = lista
@@ -230,7 +226,7 @@ export default function ListaDeCompras() {
         {recado ? <Aviso tom="nota" mensagem={recado} /> : null}
 
         {ofereceConcluir ? (
-          <View style={estilos.oferta}>
+          <Animated.View entering={entradaSuave()} exiting={saidaSuave()} style={estilos.oferta}>
             <Text style={estilos.textoDaOferta}>
               Tudo comprado. Concluir a tarefa &quot;{tarefa.titulo}&quot;?
             </Text>
@@ -239,37 +235,50 @@ export default function ListaDeCompras() {
               aoTocar={() => conclusao.mutate(tarefa.id)}
               ocupado={conclusao.isPending}
             />
-          </View>
+          </Animated.View>
         ) : null}
 
-        <Text style={estilos.secao}>{faltamPorExtenso(faltam.length)}</Text>
+        {/* Marcar um item o leva de "faltam" para "Comprados": ele some de um
+            lado e aparece do outro, e o resto da lista escorrega para o lugar. */}
+        <Animated.Text layout={rearranjo()} style={estilos.secao}>
+          {faltamPorExtenso(faltam.length)}
+        </Animated.Text>
         {faltam.map((item) => (
-          <LinhaDoItem
-            key={item.id}
-            item={item}
-            podeMexer={souAdulto}
-            aoTocar={() => marcacao.mutate(item)}
-            aoSegurar={() => confirmaRemocao(item)}
-          />
+          <Animated.View key={item.id} layout={rearranjo()} entering={entradaSuave()} exiting={saidaSuave()}>
+            <LinhaDoItem
+              item={item}
+              podeMexer={souAdulto}
+              aoTocar={() => marcacao.mutate(item)}
+              aoSegurar={() => confirmaRemocao(item)}
+            />
+          </Animated.View>
         ))}
 
         {comprados.length > 0 ? (
           <>
-            <Text style={estilos.secao}>Comprados</Text>
+            <Animated.Text layout={rearranjo()} entering={entradaSuave()} style={estilos.secao}>
+              Comprados
+            </Animated.Text>
             {comprados.map((item) => (
-              <LinhaDoItem
+              <Animated.View
                 key={item.id}
-                item={item}
-                podeMexer={souAdulto}
-                aoTocar={() => marcacao.mutate(item)}
-                aoSegurar={() => confirmaRemocao(item)}
-              />
+                layout={rearranjo()}
+                entering={entradaSuave()}
+                exiting={saidaSuave()}
+              >
+                <LinhaDoItem
+                  item={item}
+                  podeMexer={souAdulto}
+                  aoTocar={() => marcacao.mutate(item)}
+                  aoSegurar={() => confirmaRemocao(item)}
+                />
+              </Animated.View>
             ))}
           </>
         ) : null}
 
         {souAdulto ? (
-          <View style={estilos.acoes}>
+          <Animated.View layout={rearranjo()} style={estilos.acoes}>
             {comprados.length > 0 ? (
               <Botao
                 titulo="Limpar comprados"
@@ -283,7 +292,7 @@ export default function ListaDeCompras() {
               variante="texto"
               aoTocar={() => router.push(`/compras/editar/${lista.id}`)}
             />
-          </View>
+          </Animated.View>
         ) : souCrianca ? (
           <Text style={estilos.nota}>Um adulto da casa marca o que foi comprado.</Text>
         ) : null}
@@ -302,7 +311,7 @@ type PropsDaLinha = {
 function LinhaDoItem({ item, podeMexer, aoTocar, aoSegurar }: PropsDaLinha) {
   const comprado = item.compradoEm !== null
   return (
-    <Pressable
+    <Pressionavel
       accessibilityRole={podeMexer ? 'checkbox' : 'text'}
       accessibilityState={podeMexer ? { checked: comprado } : undefined}
       accessibilityLabel={rotuloDoItem(item)}
@@ -310,11 +319,12 @@ function LinhaDoItem({ item, podeMexer, aoTocar, aoSegurar }: PropsDaLinha) {
       disabled={!podeMexer}
       onPress={aoTocar}
       onLongPress={aoSegurar}
-      style={({ pressed }) => [estilos.item, pressed && estilos.pressionado]}
+      encolhe={0.98}
+      style={estilos.item}
     >
       <View style={[estilos.caixa, comprado && estilos.caixaMarcada]} />
       <Text style={[estilos.nomeDoItem, comprado && estilos.riscado]}>{rotuloDoItem(item)}</Text>
-    </Pressable>
+    </Pressionavel>
   )
 }
 
@@ -345,7 +355,6 @@ const estilos = StyleSheet.create({
     gap: espacos.md,
     paddingVertical: espacos.sm,
   },
-  pressionado: { opacity: 0.7 },
   caixa: {
     width: 24,
     height: 24,

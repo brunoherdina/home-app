@@ -11,7 +11,9 @@ import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { AppState, Platform } from 'react-native'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
+import { useReducedMotion } from 'react-native-reanimated'
 import { cores, fontes } from '../design-system/tokens'
+import { transicaoDaTela } from '../design-system/transicoes'
 import { ErroDaApi } from '../lib/api/cliente'
 import { sessao } from '../lib/sessao'
 
@@ -82,6 +84,7 @@ export default function RootLayout() {
    * frente; o boot em `index.tsx` é quem o esconde.
    */
   const [fontesProntas, erroDasFontes] = useFonts(FONTES)
+  const semMovimento = useReducedMotion()
 
   /**
    * A sessão morreu sem a pessoa pedir (refresh revogado, reusado ou expirado
@@ -107,13 +110,16 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <StatusBar style="dark" />
         <Stack
-          screenOptions={{
+          screenOptions={({ route }) => ({
             headerStyle: { backgroundColor: cores.papel },
             headerTintColor: cores.tinta,
             headerTitleStyle: { fontFamily: fontes.displayMedio },
             headerShadowVisible: false,
             contentStyle: { backgroundColor: cores.papel },
-          }}
+            // Formulário sobe de baixo, tela empurrada desliza de lado
+            // (design-system/transicoes.ts explica cada plataforma).
+            animation: transicaoDaTela(route.name, Platform.OS, semMovimento),
+          })}
         >
           {/* O boot é invisível: fica atrás do splash e só redireciona. */}
           <Stack.Screen name="index" options={{ headerShown: false }} />

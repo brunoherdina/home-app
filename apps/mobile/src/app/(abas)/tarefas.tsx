@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pontosDaTarefa, type Tarefa } from '@casa/contracts'
 import { Redirect, useIsFocused, useRouter } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native'
+import { Alert, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { PrimeirosPassos } from '../../componentes/PrimeirosPassos'
 import { AtalhoDeCompras } from '../../componentes/compras/AtalhoDeCompras'
 import { CartaoDaCrianca } from '../../componentes/crianca/CartaoDaCrianca'
@@ -32,6 +33,13 @@ import { Aviso } from '../../design-system/componentes/Aviso'
 import { BotaoFlutuante } from '../../design-system/componentes/BotaoFlutuante'
 import { Icone, type NomeDeIcone } from '../../design-system/componentes/Icone'
 import { ChipsDeFiltro } from '../../design-system/componentes/ChipsDeFiltro'
+import { Esqueleto } from '../../design-system/componentes/Esqueleto'
+import {
+  entradaDeAviso,
+  saidaSuave,
+  useCascataInicial,
+  usePulsoAoMudar,
+} from '../../design-system/movimento'
 import { cores, espacos, pesos, raios, textos, type Cor } from '../../design-system/tokens'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
@@ -75,6 +83,8 @@ function PilulaDoTopo({
   icone: NomeDeIcone
   cor: Cor
 }) {
+  // O número dá um pulo quando muda (concluiu, um adulto confirmou).
+  const pulso = usePulsoAoMudar(numero)
   return (
     <View
       style={estilos.pilula}
@@ -86,7 +96,7 @@ function PilulaDoTopo({
         <Text style={estilos.pilulaRotulo} numberOfLines={1}>
           {rotulo}
         </Text>
-        <Text style={estilos.pilulaNumero}>{numero}</Text>
+        <Animated.Text style={[estilos.pilulaNumero, pulso]}>{numero}</Animated.Text>
       </View>
     </View>
   )
@@ -108,6 +118,8 @@ function PilulaDoTopo({
  */
 export default function Tarefas() {
   const router = useRouter()
+  // Os cartões entram em cascata na primeira vez que a lista aparece.
+  const cascata = useCascataInicial()
   const cache = useQueryClient()
   const focada = useIsFocused()
   const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
@@ -225,11 +237,7 @@ export default function Tarefas() {
     )
   }
   if (casaQuery.isPending || !tarefasQuery.data || !pontosQuery.data) {
-    return (
-      <View style={estilos.centro}>
-        <ActivityIndicator color={cores.moss} />
-      </View>
-    )
+    return <Esqueleto comTopo />
   }
   // A casa sumiu entre o boot e aqui: volta ao ramo do criador.
   if (!casaQuery.data) return <Redirect href="/nova-casa" />
@@ -303,10 +311,15 @@ export default function Tarefas() {
               <ChipsDeFiltro rotulo="Mostrar" opcoes={opcoes} valor={filtroAtual} aoEscolher={setFiltro} />
             )}
             {recado ? (
-              <View style={estilos.recado} accessibilityLiveRegion="polite">
+              <Animated.View
+                entering={entradaDeAviso()}
+                exiting={saidaSuave()}
+                style={estilos.recado}
+                accessibilityLiveRegion="polite"
+              >
                 <Icone nome="checkmark-circle" tamanho={18} cor="lime" />
                 <Text style={estilos.recadoTexto}>{recado}</Text>
-              </View>
+              </Animated.View>
             ) : null}
           </View>
         )}
@@ -323,8 +336,8 @@ export default function Tarefas() {
             />
           ) : null
         }
-        renderItem={({ item }) => (
-          <View style={estilos.item}>
+        renderItem={({ item, index }) => (
+          <Animated.View entering={cascata(index)} style={estilos.item}>
             {souCrianca ? (
               <CartaoDaCrianca
                 tarefa={item}
@@ -342,7 +355,7 @@ export default function Tarefas() {
                 concluindo={conclusao.isPending && conclusao.variables?.id === item.id}
               />
             )}
-          </View>
+          </Animated.View>
         )}
       />
       {souCrianca ? null : (
@@ -355,7 +368,6 @@ export default function Tarefas() {
 
 const estilos = StyleSheet.create({
   raiz: { flex: 1, backgroundColor: cores.papel },
-  centro: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.papel },
   conteudo: { paddingHorizontal: espacos.lg, paddingTop: espacos.md, paddingBottom: espacos.xl * 3 },
   cabecalho: { gap: espacos.md, marginBottom: espacos.sm },
   topo: { flexDirection: 'row', alignItems: 'center', gap: espacos.sm },

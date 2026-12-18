@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
+import { Pressionavel } from './Pressionavel'
 import { cores, espacos, pesos, raios, textos } from '../tokens'
 
 export type Opcao<T extends string> = {
@@ -34,12 +35,13 @@ export function Chips<T extends string>({ rotulo, opcoes, valor, aoEscolher, err
         {opcoes.map((opcao) => {
           const escolhida = opcao.valor === valor
           return (
-            <Pressable
+            <Pressionavel
               key={opcao.valor}
               accessibilityRole="radio"
               accessibilityState={{ selected: escolhida }}
               accessibilityLabel={opcao.selo ? `${opcao.rotulo}, ${opcao.selo}` : opcao.rotulo}
               onPress={() => aoEscolher(opcao.valor)}
+              encolhe={0.94}
               style={[estilos.chip, escolhida && estilos.chipEscolhido]}
             >
               {opcao.amostra ? (
@@ -53,7 +55,7 @@ export function Chips<T extends string>({ rotulo, opcoes, valor, aoEscolher, err
                   <Text style={estilos.textoDoSelo}>{opcao.selo}</Text>
                 </View>
               ) : null}
-            </Pressable>
+            </Pressionavel>
           )
         })}
       </View>

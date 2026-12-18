@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressionavel } from './Pressionavel'
 import { cores, espacos, pesos, raios, textos } from '../tokens'
 
 type Opcao<T extends string> = {
@@ -34,19 +35,20 @@ export function ChipsDeFiltro<T extends string>({ rotulo, opcoes, valor, aoEscol
       {opcoes.map((opcao) => {
         const escolhida = opcao.valor === valor
         return (
-          <Pressable
+          <Pressionavel
             key={opcao.valor}
             accessibilityRole="radio"
             accessibilityState={{ selected: escolhida }}
             accessibilityLabel={opcao.rotulo}
             onPress={() => aoEscolher(opcao.valor)}
+            encolhe={0.94}
             style={[estilos.chip, escolhida && estilos.escolhido]}
           >
             {opcao.amostra ? (
               <View style={[estilos.amostra, { backgroundColor: opcao.amostra }]} />
             ) : null}
             <Text style={[estilos.texto, escolhida && estilos.textoEscolhido]}>{opcao.rotulo}</Text>
-          </Pressable>
+          </Pressionavel>
         )
       })}
     </ScrollView>
