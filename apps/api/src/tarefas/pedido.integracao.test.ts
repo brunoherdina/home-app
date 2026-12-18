@@ -121,6 +121,17 @@ function tarefa(campos: Partial<CriarTarefa>): CriarTarefa {
   return { titulo: 'Arrumar a cama', peso: 1, modo: 'aberta', responsavelId: null, bonusDetestada: false, recorrencia: 'recorrente', prazo: null, ...campos }
 }
 
+/** "Amanhã" para a regra de uma vez por dia: as conclusões da tarefa voltam um dia. */
+async function viraODia(tarefaId: string) {
+  await admin.query(`update conclusoes set concluida_em = concluida_em - interval '1 day' where tarefa_id = $1`, [
+    tarefaId,
+  ])
+}
+
+async function hojeDe(moradorId: string, tarefaId: string) {
+  return (await comoApp(moradorId, (db) => listaTarefas(db))).find((t) => t.id === tarefaId)?.hoje
+}
+
 /** Crianças primeiro (não têm e-mail para o filtro), depois casas e adultos. */
 async function limpa() {
   const { rows } = await admin.query<{ casa_id: string }>(
@@ -464,8 +475,9 @@ describe('tarefa única e prazo (ADR-0026)', () => {
     const { ana } = await casaComCrianca()
     const louca = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Louça' })))
     await comoApp(ana, (db) => concluiTarefa(db, louca.id))
-    await comoApp(ana, (db) => concluiTarefa(db, louca.id))
-    expect((await comoApp(ana, (db) => listaTarefas(db))).map((t) => t.id)).toContain(louca.id)
+    // Feita hoje, continua na lista, marcada como feita (ADR-0028).
+    const naLista = (await comoApp(ana, (db) => listaTarefas(db))).find((t) => t.id === louca.id)
+    expect(naLista?.hoje).toBe('feita')
   })
 
   it('prazo só em tarefa única: o contrato recusa, e o CHECK também', async () => {
@@ -477,5 +489,78 @@ describe('tarefa única e prazo (ADR-0026)', () => {
     const louca = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Louça' })))
     const erro = await erroDe(admin.query(`update tarefas set prazo = now() where id = $1`, [louca.id]))
     expect(codigoPg(erro)).toBe('23514')
+  })
+})
+
+describe('recorrente uma vez por dia com a criança (ADR-0028)', () => {
+  it('pedido esperando segura a tarefa; aprovado, vira feita para todos até amanhã', async () => {
+    const { ana, beto, lia } = await casaComCrianca()
+    const cama = await comoApp(ana, (db) => criaTarefa(db, tarefa({})))
+
+    const pedido = await comoApp(lia, (db) => pedeConclusao(db, cama.id))
+    expect(await hojeDe(ana, cama.id)).toBe('esperando')
+    expect(await hojeDe(lia, cama.id)).toBe('esperando')
+
+    // O adulto não conclui por cima do pedido: ele confirma, e os pontos são dela.
+    expect(await erroDe(comoApp(beto, (db) => concluiTarefa(db, cama.id)))).toMatchObject({
+      status: 409,
+      codigo: 'TAREFA_ESPERANDO_CONFIRMAR',
+    })
+
+    await comoApp(beto, (db) => aprovaPedido(db, pedido.id))
+    expect(await hojeDe(ana, cama.id)).toBe('feita')
+    expect(await hojeDe(lia, cama.id)).toBe('feita')
+    expect(await comoApp(lia, (db) => lePontosDaCasa(db))).toMatchObject({ suaParte: 1 })
+
+    expect(await erroDe(comoApp(lia, (db) => pedeConclusao(db, cama.id)))).toMatchObject({
+      codigo: 'TAREFA_JA_FEITA_HOJE',
+    })
+    expect(await erroDe(comoApp(ana, (db) => concluiTarefa(db, cama.id)))).toMatchObject({
+      codigo: 'TAREFA_JA_FEITA_HOJE',
+    })
+
+    await viraODia(cama.id)
+    await admin.query(`update pedidos set criado_em = criado_em - interval '1 day' where id = $1`, [pedido.id])
+    expect(await hojeDe(lia, cama.id)).toBe('livre')
+    expect((await comoApp(lia, (db) => pedeConclusao(db, cama.id))).estado).toBe('pendente')
+  })
+
+  it('adulto fez primeiro: a criança ouve que já foi feita, e nenhum pedido nasce', async () => {
+    const { ana, lia } = await casaComCrianca()
+    const cama = await comoApp(ana, (db) => criaTarefa(db, tarefa({})))
+    await comoApp(ana, (db) => concluiTarefa(db, cama.id))
+
+    expect(await erroDe(comoApp(lia, (db) => pedeConclusao(db, cama.id)))).toMatchObject({
+      status: 409,
+      codigo: 'TAREFA_JA_FEITA_HOJE',
+    })
+    expect(await comoApp(ana, (db) => listaPedidos(db, 'pendente'))).toHaveLength(0)
+  })
+
+  it('duas crianças avisam a mesma Aberta: a primeira aprovada leva; a segunda não aprova, mas recusa', async () => {
+    const { ana, lia } = await casaComCrianca()
+    const teo = (await comoApp(ana, (db) => criaCrianca(db, { apelido: 'Teo', cor: 'moss', souResponsavel: true }))).id
+    const cama = await comoApp(ana, (db) => criaTarefa(db, tarefa({})))
+    const daLia = await comoApp(lia, (db) => pedeConclusao(db, cama.id))
+    const doTeo = await comoApp(teo, (db) => pedeConclusao(db, cama.id))
+
+    await comoApp(ana, (db) => aprovaPedido(db, daLia.id))
+    expect(await erroDe(comoApp(ana, (db) => aprovaPedido(db, doTeo.id)))).toMatchObject({
+      codigo: 'TAREFA_JA_FEITA_HOJE',
+    })
+    expect((await comoApp(ana, (db) => recusaPedido(db, doTeo.id))).estado).toBe('recusado')
+    expect(await comoApp(ana, (db) => listaPedidos(db, 'pendente'))).toHaveLength(0)
+  })
+
+  it('pedido de ontem ainda sem resposta continua segurando a tarefa', async () => {
+    const { ana, lia } = await casaComCrianca()
+    const cama = await comoApp(ana, (db) => criaTarefa(db, tarefa({})))
+    const pedido = await comoApp(lia, (db) => pedeConclusao(db, cama.id))
+    await admin.query(`update pedidos set criado_em = criado_em - interval '1 day' where id = $1`, [pedido.id])
+
+    expect(await hojeDe(lia, cama.id)).toBe('esperando')
+    expect(await erroDe(comoApp(lia, (db) => pedeConclusao(db, cama.id)))).toMatchObject({ codigo: 'JA_PEDIU_HOJE' })
+    await comoApp(ana, (db) => aprovaPedido(db, pedido.id))
+    expect(await hojeDe(ana, cama.id)).toBe('feita')
   })
 })

@@ -126,7 +126,7 @@ describe('listar tarefas', () => {
     const { dono } = await casaComDois()
     const [tarefa] = await comoApp(dono, (db) => listaTarefas(db))
     expect(Object.keys(tarefa!).sort()).toEqual(
-      ['bonusDetestada', 'id', 'modo', 'peso', 'prazo', 'recorrencia', 'responsavelId', 'titulo'],
+      ['bonusDetestada', 'hoje', 'id', 'modo', 'peso', 'prazo', 'recorrencia', 'responsavelId', 'titulo'],
     )
   })
 
@@ -248,6 +248,7 @@ describe('editar tarefa', () => {
       bonusDetestada: true,
       recorrencia: 'recorrente',
       prazo: null,
+      hoje: 'livre',
     })
 
     const devolta = await comoApp(dono, (db) =>

@@ -4,6 +4,7 @@ import { Redirect, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { CartaoDaCrianca } from '../../componentes/crianca/CartaoDaCrianca'
+import { feitasPorUltimo } from '../../componentes/tarefa/filtro'
 import {
   pedidoDeHoje,
   pedidosDaCrianca,
@@ -94,7 +95,7 @@ export default function VerComo() {
   }
 
   const { apelido } = crianca
-  const lista = tarefasDaCrianca(tarefasQuery.data, crianca.id)
+  const lista = feitasPorUltimo(tarefasDaCrianca(tarefasQuery.data, crianca.id))
   const pedidos = pedidosDaCrianca(pedidosQuery.data, crianca.id)
   const { saldo } = saldoQuery.data
 

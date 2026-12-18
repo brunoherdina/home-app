@@ -22,12 +22,21 @@ type Props = {
  * modo, peso e de quem é a vez. Ela só vê as tarefas que pode fazer, então o
  * cartão não precisa explicar por que um botão sumiu.
  */
-export function CartaoDaCrianca({ tarefa, aoFazer, fazendo, esperandoAdulto }: Props) {
+export function CartaoDaCrianca({ tarefa, aoFazer, fazendo, esperandoAdulto: pediu }: Props) {
+  // Feita hoje (por ela ou por outra pessoa) não tem botão até amanhã; o
+  // pedido de outra criança também segura a tarefa (ADR-0028).
+  const feita = tarefa.hoje === 'feita'
+  const esperandoAdulto = !feita && (pediu || tarefa.hoje === 'esperando')
+  const parada = feita || esperandoAdulto
   return (
-    <Cartao destaque={esperandoAdulto ? undefined : 'moss'} style={estilos.cartao}>
+    <Cartao destaque={parada ? undefined : 'moss'} style={estilos.cartao}>
       <View style={estilos.linha}>
-        <View style={[estilos.figura, esperandoAdulto && estilos.figuraEsperando]}>
-          <Icone nome={iconeDaTarefa(tarefa.titulo)} tamanho={36} cor={esperandoAdulto ? 'cinza' : 'moss'} />
+        <View style={[estilos.figura, esperandoAdulto && estilos.figuraEsperando, feita && estilos.figuraFeita]}>
+          <Icone
+            nome={iconeDaTarefa(tarefa.titulo)}
+            tamanho={36}
+            cor={esperandoAdulto ? 'cinza' : 'moss'}
+          />
         </View>
         <View style={estilos.textos}>
           <Text style={estilos.titulo} numberOfLines={2}>
@@ -37,7 +46,12 @@ export function CartaoDaCrianca({ tarefa, aoFazer, fazendo, esperandoAdulto }: P
           {tarefa.prazo ? <Prazo prazo={tarefa.prazo} /> : null}
         </View>
       </View>
-      {esperandoAdulto ? (
+      {feita ? (
+        <View style={estilos.esperando} accessible accessibilityLabel="Feita hoje. Volta amanhã.">
+          <Icone nome="checkmark-circle" tamanho={22} cor="moss" />
+          <Text style={estilos.feitaTexto}>Feita hoje! Volta amanhã</Text>
+        </View>
+      ) : esperandoAdulto ? (
         <View style={estilos.esperando} accessible accessibilityLabel="Esperando um adulto confirmar">
           <Icone nome="hourglass-outline" tamanho={22} cor="cinza" />
           <Text style={estilos.esperandoTexto}>Esperando um adulto</Text>
@@ -86,4 +100,6 @@ const estilos = StyleSheet.create({
     backgroundColor: cores.papel,
   },
   esperandoTexto: { ...textos.corpo, ...pesos.medio, color: cores.cinza },
+  figuraFeita: { opacity: 0.6 },
+  feitaTexto: { ...textos.corpo, ...pesos.forte, color: cores.moss },
 })

@@ -14,7 +14,7 @@ const LEO = '00000000-0000-4000-8000-000000000004'
 const ADULTO = '00000000-0000-4000-8000-000000000001'
 
 function tarefa(id: string, modo: Tarefa['modo'], responsavelId: string | null, peso = 2): Tarefa {
-  return { id, titulo: id, peso, modo, responsavelId, bonusDetestada: false, recorrencia: 'recorrente', prazo: null }
+  return { id, titulo: id, peso, modo, responsavelId, bonusDetestada: false, recorrencia: 'recorrente', prazo: null, hoje: 'livre' }
 }
 
 function pedido(tarefaId: string, criancaId: string, criadoEm: string): Pedido {
@@ -60,6 +60,15 @@ describe('lista da criança', () => {
     expect(pontosParaGanharHoje(lista, [], AGORA)).toBe(4)
     const jaPediuACama = [pedido('cama', LIA, '2026-12-18T10:00:00-03:00')]
     expect(pontosParaGanharHoje(lista, jaPediuACama, AGORA)).toBe(1)
+  })
+
+  it('não conta o que já foi feito hoje nem o que espera um adulto (ADR-0028)', () => {
+    const lista = tarefasDaCrianca(tarefas, LIA).map((t) =>
+      t.id === 'cama' ? { ...t, hoje: 'feita' as const } : t,
+    )
+    expect(pontosParaGanharHoje(lista, [], AGORA)).toBe(1)
+    const esperando = lista.map((t) => ({ ...t, hoje: 'esperando' as const }))
+    expect(pontosParaGanharHoje(esperando, [], AGORA)).toBe(0)
   })
 })
 
