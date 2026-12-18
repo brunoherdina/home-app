@@ -2,14 +2,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import pg from 'pg'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { sql } from 'drizzle-orm'
-import type { CriarTarefa } from '@casa/contracts'
+import type { AjustesDaCrianca, CriarTarefa } from '@casa/contracts'
 import * as schema from '../db/schema.js'
 import type { CasaDb } from '../plugins/withUser.js'
 import { codigoPg } from '../db/erros.js'
 import { criaCasa } from './servico.js'
 import { criaCrianca } from './crianca.js'
 import { gravaAjustesDaCrianca, leAjustesDaCrianca, leMeusAjustes } from './ajustes.js'
-import { criaRecompensa, pedeTroca } from '../recompensas/servico.js'
+import { criaRecompensa, leSaldoDaCrianca, pedeTroca } from '../recompensas/servico.js'
 import { aprovaPedido, pedeConclusao, recusaPedido } from '../tarefas/pedido.js'
 import { criaTarefa } from '../tarefas/servico.js'
 
@@ -63,6 +63,11 @@ async function comoApp<T>(moradorId: string, fn: (db: CasaDb) => Promise<T>): Pr
   } finally {
     client.release()
   }
+}
+
+/** Os ajustes inteiros, com o dia de zerar padrão (dia 1º do mês). */
+function ajustes(campos: Partial<AjustesDaCrianca> = {}): AjustesDaCrianca {
+  return { limiteDiario: null, zeraEm: 'mes', zeraNoDia: 1, ...campos }
 }
 
 async function erroDe(promessa: Promise<unknown>): Promise<unknown> {
@@ -131,29 +136,27 @@ afterAll(async () => {
 describe('ajustes da criança', () => {
   it('sem gravar, não há limite; o adulto grava, e a criança lê só os dela', async () => {
     const { ana, lia } = await casaComSaldo()
-    expect(await comoApp(ana, (db) => leAjustesDaCrianca(db, lia))).toEqual({ limiteDiario: null })
+    expect(await comoApp(ana, (db) => leAjustesDaCrianca(db, lia))).toEqual(ajustes({ limiteDiario: null }))
 
-    expect(await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, { limiteDiario: 10 }))).toEqual({ limiteDiario: 10 })
-    expect(await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, { limiteDiario: 6 }))).toEqual({ limiteDiario: 6 })
-    expect(await comoApp(lia, (db) => leMeusAjustes(db))).toEqual({ limiteDiario: 6 })
+    expect(await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, ajustes({ limiteDiario: 10 })))).toEqual(ajustes({ limiteDiario: 10 }))
+    expect(await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, ajustes({ limiteDiario: 6 })))).toEqual(ajustes({ limiteDiario: 6 }))
+    expect(await comoApp(lia, (db) => leMeusAjustes(db))).toEqual(ajustes({ limiteDiario: 6 }))
     // Adulto não tem ajustes: lê o padrão.
-    expect(await comoApp(ana, (db) => leMeusAjustes(db))).toEqual({ limiteDiario: null })
+    expect(await comoApp(ana, (db) => leMeusAjustes(db))).toEqual(ajustes({ limiteDiario: null }))
 
-    expect(await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, { limiteDiario: null }))).toEqual({
-      limiteDiario: null,
-    })
+    expect(await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, ajustes({ limiteDiario: null })))).toEqual(ajustes())
   })
 
   it('a criança não grava; um adulto de outra casa não alcança', async () => {
     const { lia } = await casaComSaldo()
     const outra = await casaComSaldo()
-    expect(await erroDe(comoApp(lia, (db) => gravaAjustesDaCrianca(db, lia, { limiteDiario: 500 })))).toMatchObject({
+    expect(await erroDe(comoApp(lia, (db) => gravaAjustesDaCrianca(db, lia, ajustes({ limiteDiario: 500 }))))).toMatchObject({
       status: 403,
       codigo: 'SO_ADULTO',
     })
     expect(await erroDe(comoApp(outra.ana, (db) => leAjustesDaCrianca(db, lia)))).toMatchObject({ status: 404 })
     expect(
-      await erroDe(comoApp(outra.ana, (db) => gravaAjustesDaCrianca(db, lia, { limiteDiario: 1 }))),
+      await erroDe(comoApp(outra.ana, (db) => gravaAjustesDaCrianca(db, lia, ajustes({ limiteDiario: 1 })))),
     ).toMatchObject({ status: 404 })
   })
 
@@ -175,7 +178,7 @@ describe('ajustes da criança', () => {
 
   it('remover a criança leva os ajustes junto', async () => {
     const { ana, lia } = await casaComSaldo()
-    await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, { limiteDiario: 5 }))
+    await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, ajustes({ limiteDiario: 5 })))
     await admin.query(`delete from moradores where id = $1`, [lia])
     const { rows } = await admin.query(`select 1 from ajustes_da_crianca where crianca_id = $1`, [lia])
     expect(rows).toHaveLength(0)
@@ -185,7 +188,7 @@ describe('ajustes da criança', () => {
 describe('limite de pontos por dia', () => {
   it('conta as trocas liberadas e as pendentes do dia; recusada não conta', async () => {
     const { ana, lia, tv, bici } = await casaComSaldo()
-    await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, { limiteDiario: 6 }))
+    await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, ajustes({ limiteDiario: 6 })))
 
     const primeira = await comoApp(lia, (db) => pedeTroca(db, tv.id))
     // 3 pendentes + 4 = 7 > 6.
@@ -204,7 +207,7 @@ describe('limite de pontos por dia', () => {
 
   it('a troca de ontem não conta no limite de hoje', async () => {
     const { ana, lia, tv, bici } = await casaComSaldo()
-    await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, { limiteDiario: 4 }))
+    await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, ajustes({ limiteDiario: 4 })))
     const ontem = await comoApp(lia, (db) => pedeTroca(db, tv.id))
     await admin.query(`update pedidos set criado_em = criado_em - interval '1 day' where id = $1`, [ontem.id])
     await comoApp(lia, (db) => pedeTroca(db, bici.id))
@@ -213,7 +216,7 @@ describe('limite de pontos por dia', () => {
   it('baixar o limite depois do pedido segura a liberação', async () => {
     const { ana, lia, bici } = await casaComSaldo()
     const pedido = await comoApp(lia, (db) => pedeTroca(db, bici.id))
-    await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, { limiteDiario: 3 }))
+    await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, ajustes({ limiteDiario: 3 })))
     expect(await erroDe(comoApp(ana, (db) => aprovaPedido(db, pedido.id)))).toMatchObject({ codigo: 'LIMITE_DO_DIA' })
   })
 })
@@ -269,5 +272,80 @@ describe('obrigatórias de hoje antes da troca', () => {
     const leo = (await comoApp(ana, (db) => criaCrianca(db, { apelido: 'Leo', cor: 'moss', souResponsavel: true }))).id
     await admin.query(`update tarefas set responsavel_id = $1 where id = $2`, [leo, mochila.id])
     await comoApp(lia, (db) => pedeTroca(db, tv.id))
+  })
+})
+
+describe('o saldo zera num dia fixo (ADR-0032)', () => {
+  /** O dia da semana de hoje no relógio da casa (0 = domingo). */
+  async function diaDaSemanaDeHoje(): Promise<number> {
+    const { rows } = await admin.query<{ dow: number }>(
+      `select extract(dow from (now() at time zone 'America/Sao_Paulo')::date)::int as dow`,
+    )
+    return rows[0]!.dow
+  }
+
+  /** Uma conclusão de `pontos` para a Lia, `dias` atrás. */
+  async function pontosDe(casaId: string, lia: string, pontos: number, dias: number) {
+    await admin.query(
+      `insert into conclusoes (tarefa_id, casa_id, morador_id, pontos, concluida_em)
+       select id, $1, $2, $3, now() - make_interval(days => $4) from tarefas where casa_id = $1 limit 1`,
+      [casaId, lia, pontos, dias],
+    )
+  }
+
+  it('o padrão é todo dia 1º; o adulto escolhe semana ou nunca; o banco recusa dia que não combina', async () => {
+    const { ana, lia } = await casaComSaldo()
+    expect(await comoApp(lia, (db) => leMeusAjustes(db))).toEqual(ajustes())
+    const domingo = ajustes({ zeraEm: 'semana', zeraNoDia: 0 })
+    expect(await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, domingo))).toEqual(domingo)
+    expect(await comoApp(lia, (db) => leMeusAjustes(db))).toEqual(domingo)
+    const nunca = ajustes({ zeraEm: 'nunca', zeraNoDia: null })
+    expect(await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, nunca))).toEqual(nunca)
+
+    const torto = await erroDe(
+      comoApp(ana, (db) =>
+        db.execute(sql`update ajustes_da_crianca set zera_em = 'semana', zera_no_dia = 9 where crianca_id = ${lia}`),
+      ),
+    )
+    expect(codigoPg(torto)).toBe('23514')
+  })
+
+  it('o saldo conta só os pontos desde a última virada; com nunca, conta tudo', async () => {
+    const { ana, lia, casa } = await casaComSaldo()
+    // 40 dias atrás é sempre antes do dia 1º deste período.
+    await pontosDe(casa.id, lia, 7, 40)
+    expect(await comoApp(ana, (db) => leSaldoDaCrianca(db, lia))).toEqual({ saldo: 20 })
+    await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, ajustes({ zeraEm: 'nunca', zeraNoDia: null })))
+    expect(await comoApp(ana, (db) => leSaldoDaCrianca(db, lia))).toEqual({ saldo: 27 })
+  })
+
+  it('zerando hoje, os pontos de ontem somem e a troca é recusada', async () => {
+    const { ana, lia, tv } = await casaComSaldo()
+    await admin.query(`update conclusoes set concluida_em = concluida_em - interval '1 day' where morador_id = $1`, [lia])
+    const hoje = await diaDaSemanaDeHoje()
+    await comoApp(ana, (db) => gravaAjustesDaCrianca(db, lia, ajustes({ zeraEm: 'semana', zeraNoDia: hoje })))
+    expect(await comoApp(ana, (db) => leSaldoDaCrianca(db, lia))).toEqual({ saldo: 0 })
+    expect(await erroDe(comoApp(lia, (db) => pedeTroca(db, tv.id)))).toMatchObject({
+      status: 409,
+      codigo: 'SALDO_INSUFICIENTE',
+    })
+  })
+
+  it('a troca pedida antes da virada vale pelo período em que foi pedida', async () => {
+    const { ana, lia, casa, tv } = await casaComSaldo()
+    // No período passado ela tinha 5 pontos e pediu a TV (3); a liberação vem hoje.
+    await pontosDe(casa.id, lia, 5, 40)
+    const antiga = await comoApp(lia, (db) => pedeTroca(db, tv.id))
+    await admin.query(`update pedidos set criado_em = now() - interval '40 days' where id = $1`, [antiga.id])
+    await comoApp(ana, (db) => aprovaPedido(db, antiga.id))
+    // Não tira nada do saldo de agora.
+    expect(await comoApp(ana, (db) => leSaldoDaCrianca(db, lia))).toEqual({ saldo: 20 })
+
+    // Sem pontos no período em que foi pedida, a liberação é recusada.
+    const semPontos = await comoApp(lia, (db) => pedeTroca(db, tv.id))
+    await admin.query(`update pedidos set criado_em = now() - interval '80 days' where id = $1`, [semPontos.id])
+    expect(await erroDe(comoApp(ana, (db) => aprovaPedido(db, semPontos.id)))).toMatchObject({
+      codigo: 'SALDO_INSUFICIENTE',
+    })
   })
 })

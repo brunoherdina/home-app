@@ -392,6 +392,15 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select has_table_privilege('casa_app','ajustes_da_crianca','DELETE')")"
   afirma "a troca confere o limite do dia e as obrigatórias" "t" \
     "$(como_owner -c "select prosrc ilike '%limite_do_dia%' and prosrc ilike '%obrigatorias_antes_da_troca%' from pg_proc where proname='confere_saldo_da_troca'")"
+  # ── 0022 (ADR-0032): o saldo zera num dia fixo.
+  afirma "dia de zerar combina com mês, semana ou nunca (CHECK)" "1" \
+    "$(como_owner -c "select count(*) from pg_constraint where conname='zera_no_dia_combina'")"
+  afirma "padrão: zera todo dia 1º" "'mes'::text|1" \
+    "$(como_owner -c "select (select column_default from information_schema.columns where table_name='ajustes_da_crianca' and column_name='zera_em'), (select column_default from information_schema.columns where table_name='ajustes_da_crianca' and column_name='zera_no_dia')")"
+  afirma "dia 31 em fevereiro zera no último dia" "2027-02-28|2027-01-31" \
+    "$(como_owner -c "select proxima_virada('2027-02-10', 'mes', 31::smallint), inicio_do_periodo('2027-02-10', 'mes', 31::smallint)")"
+  afirma "a troca confere o saldo do período" "t" \
+    "$(como_owner -c "select prosrc ilike '%periodo_dos_pontos%' and prosrc ilike '%limite_do_dia%' from pg_proc where proname='confere_saldo_da_troca'")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"

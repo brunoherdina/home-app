@@ -19,6 +19,7 @@ import { progressoDasObrigatorias, separaObrigatorias } from '../../componentes/
 import { CartaoDeSaldo } from '../../componentes/recompensas/CartaoDeSaldo'
 import { livreHoje, regraDoDia } from '../../componentes/recompensas/regraDoDia'
 import { livreParaTrocar } from '../../componentes/recompensas/rotulos'
+import { avisoPertoDaVirada, inicioDeHoje } from '../../componentes/recompensas/viradaDosPontos'
 import { SemConexao } from '../../componentes/SemConexao'
 import { CartaoDeTarefa } from '../../componentes/tarefa/CartaoDeTarefa'
 import { ParaConfirmar } from '../../componentes/tarefa/ParaConfirmar'
@@ -311,7 +312,11 @@ export default function Tarefas() {
             </View>
             {souCrianca ? (
               saldo !== undefined ? (
-                <CartaoDeSaldo pontos={saldo} aoTrocar={() => router.push('/casa')} />
+                <CartaoDeSaldo
+                  pontos={saldo}
+                  aoTrocar={() => router.push('/casa')}
+                  aviso={avisoPertoDaVirada(saldo, ajustesQuery.data)}
+                />
               ) : null
             ) : (
               <>
@@ -356,7 +361,7 @@ export default function Tarefas() {
             <RecompensasDoDia
               recompensas={recompensasDaCrianca(recompensasQuery.data)}
               livre={livreHoje(
-                livreParaTrocar(saldo, pendentes),
+                livreParaTrocar(saldo, pendentes, inicioDeHoje(ajustesQuery.data)),
                 regraDoDia(ajustesQuery.data?.limiteDiario ?? null, lista, pendentes),
               )}
               paraGanharHoje={pontosParaGanharHoje(lista, pendentes)}

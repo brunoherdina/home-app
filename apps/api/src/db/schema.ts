@@ -434,6 +434,10 @@ export const ajustesDaCrianca = pgTable('ajustes_da_crianca', {
     .notNull()
     .references(() => casas.id, { onDelete: 'cascade' }),
   limiteDiario: smallint('limite_diario'),
+  /** ADR-0032: quando o saldo zera — 'mes', 'semana' ou 'nunca' (CHECK em 0022). */
+  zeraEm: text('zera_em').notNull().default('mes'),
+  /** Dia do mês (1 a 31) ou da semana (0 = domingo); nulo com 'nunca'. */
+  zeraNoDia: smallint('zera_no_dia').default(1),
   atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
 })
 

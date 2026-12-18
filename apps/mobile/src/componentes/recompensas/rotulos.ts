@@ -1,4 +1,5 @@
 import type { Pedido, PedidoDeTroca } from '@casa/contracts'
+import { paraDia } from '../tarefa/obrigatoria'
 
 /** "30 min", "1 h", "1 h 30 min". */
 export function minutosPorExtenso(minutos: number): string {
@@ -49,10 +50,15 @@ export function soTrocas(pedidos: readonly Pedido[]): PedidoDeTroca[] {
 /**
  * O que a criança ainda pode gastar: o saldo menos o que já está reservado em
  * troca pendente. É a mesma conta que o servidor faz para aceitar o pedido.
+ *
+ * `desde` (ADR-0032): o primeiro dia do período de hoje, 'AAAA-MM-DD'. Troca
+ * pedida antes dele vale pelo período em que foi pedida e não reserva nada do
+ * saldo de agora. `null` (nunca zera) ou ausente: todas reservam.
  */
-export function livreParaTrocar(saldo: number, pedidos: readonly Pedido[]): number {
+export function livreParaTrocar(saldo: number, pedidos: readonly Pedido[], desde?: string | null): number {
   const reservado = soTrocas(pedidos)
     .filter((troca) => troca.estado === 'pendente')
+    .filter((troca) => !desde || paraDia(new Date(troca.criadoEm)) >= desde)
     .reduce((soma, troca) => soma + troca.custo, 0)
   return Math.max(0, saldo - reservado)
 }

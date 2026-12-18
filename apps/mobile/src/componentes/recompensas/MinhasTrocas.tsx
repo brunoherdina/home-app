@@ -26,6 +26,7 @@ import { tarefasDaCrianca } from '../crianca/listaDaCrianca'
 import { pontosPorExtenso } from '../tarefa/rotulos'
 import { regraDoDia, situacaoDaRecompensa } from './regraDoDia'
 import { livreParaTrocar, nomeDaRecompensa, soTrocas } from './rotulos'
+import { avisoDaVirada, inicioDeHoje } from './viradaDosPontos'
 import { criaEstilos, useCores } from '../../design-system/tema'
 
 /** Quantas trocas liberadas aparecem: as últimas, para lembrar o que já usou. */
@@ -47,7 +48,8 @@ export function MinhasTrocas() {
   const saldoQuery = useQuery({ queryKey: [...chaveDoSaldo, 'eu'], queryFn: buscaMeuSaldo })
   const recompensasQuery = useQuery({ queryKey: chaveDasRecompensas, queryFn: buscaRecompensas })
   const pedidosQuery = useQuery({ queryKey: chaveDosPedidos, queryFn: () => buscaPedidos() })
-  // As regras de hoje (ADR-0031): o limite do dia e as obrigatórias. Sem elas
+  // As regras de hoje (ADR-0031, ADR-0032): o limite do dia, as obrigatórias e
+  // quando o saldo zera. Sem elas
   // (servidor antigo, erro de rede), a tela segue como antes e o servidor
   // continua sendo quem recusa.
   const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
@@ -67,7 +69,8 @@ export function MinhasTrocas() {
   }
 
   const { saldo } = saldoQuery.data
-  const livre = livreParaTrocar(saldo, pedidosQuery.data)
+  const livre = livreParaTrocar(saldo, pedidosQuery.data, inicioDeHoje(ajustesQuery.data))
+  const virada = avisoDaVirada(saldo, ajustesQuery.data)
   const trocas = soTrocas(pedidosQuery.data)
   const esperando = trocas.filter((pedido) => pedido.estado === 'pendente')
   const euId = casaQuery.data?.euId
@@ -107,6 +110,7 @@ export function MinhasTrocas() {
           <Text style={estilos.saldoLegenda}>pontos para trocar</Text>
         </View>
       </Cartao>
+      {virada ? <Text style={estilos.nota}>{virada}</Text> : null}
 
       {regra.obrigatoriasQueFaltam.length > 0 ? (
         <Aviso
