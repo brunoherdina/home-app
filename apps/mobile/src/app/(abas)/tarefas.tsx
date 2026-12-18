@@ -11,11 +11,18 @@ import { CartaoDeSaldo } from '../../componentes/recompensas/CartaoDeSaldo'
 import { SemConexao } from '../../componentes/SemConexao'
 import { CartaoDeTarefa } from '../../componentes/tarefa/CartaoDeTarefa'
 import { ParaConfirmar } from '../../componentes/tarefa/ParaConfirmar'
+import {
+  filtraTarefas,
+  filtroValido,
+  opcoesDeFiltro,
+  vazioDoFiltro,
+  type Filtro,
+} from '../../componentes/tarefa/filtro'
 import { pontosPorExtenso } from '../../componentes/tarefa/rotulos'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { BotaoFlutuante } from '../../design-system/componentes/BotaoFlutuante'
 import { Icone, type NomeDeIcone } from '../../design-system/componentes/Icone'
-import { Segmentos } from '../../design-system/componentes/Segmentos'
+import { ChipsDeFiltro } from '../../design-system/componentes/ChipsDeFiltro'
 import { cores, espacos, pesos, raios, textos, type Cor } from '../../design-system/tokens'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
@@ -29,30 +36,6 @@ import {
   depoisDeMudarTarefas,
 } from '../../lib/api/tarefas'
 import { mensagemDoErro } from '../../lib/erros'
-
-type Filtro = 'todas' | 'minhas' | 'livres'
-
-const FILTROS: readonly { valor: Filtro; rotulo: string }[] = [
-  { valor: 'todas', rotulo: 'Todas' },
-  { valor: 'minhas', rotulo: 'Minhas' },
-  { valor: 'livres', rotulo: 'Livres' },
-]
-
-/**
- * Os três recortes da MESMA lista (story 10). Livres = só modo Aberta; Minhas
- * = só as que estão com a pessoa (dona no Fixo, da vez no Rodízio).
- */
-function filtra(tarefas: readonly Tarefa[], filtro: Filtro, euId: string): Tarefa[] {
-  if (filtro === 'livres') return tarefas.filter((tarefa) => tarefa.modo === 'aberta')
-  if (filtro === 'minhas') return tarefas.filter((tarefa) => tarefa.responsavelId === euId)
-  return [...tarefas]
-}
-
-const VAZIO: Record<Filtro, string> = {
-  todas: 'Nenhuma tarefa por aqui ainda. Toque em + para criar a primeira.',
-  minhas: 'Nada com você agora.',
-  livres: 'Nenhuma tarefa livre — todas têm alguém.',
-}
 
 /** A criança não cria tarefa, então o vazio dela não fala do "+". */
 const VAZIO_DA_CRIANCA = 'Nada para você fazer agora. Um adulto da casa cria as tarefas.'
@@ -237,11 +220,21 @@ export default function Tarefas() {
   const { euId } = casaQuery.data
   const pontos = pontosQuery.data
   const souCrianca = moradores.get(euId)?.papel === 'crianca'
-  const lista = souCrianca ? tarefasDaCrianca(tarefasQuery.data, euId) : filtra(tarefasQuery.data, filtro, euId)
+  const { moradores: listaDeMoradores } = casaQuery.data
+  // Uma pessoa que saiu da casa não deixa o filtro preso numa lista vazia.
+  const filtroAtual = filtroValido(filtro, listaDeMoradores)
+  const lista = souCrianca
+    ? tarefasDaCrianca(tarefasQuery.data, euId)
+    : filtraTarefas(tarefasQuery.data, filtroAtual)
+  const opcoes = opcoesDeFiltro(listaDeMoradores, euId).map((opcao) => ({
+    valor: opcao.valor,
+    rotulo: opcao.rotulo,
+    amostra: opcao.cor ? (cores[opcao.cor as Cor] ?? cores.cinza) : undefined,
+  }))
   const pendentes = pedidosQuery.data ?? []
   const tarefasPorId = new Map(tarefasQuery.data.map((tarefa) => [tarefa.id, tarefa]))
 
-  const vazio = souCrianca ? VAZIO_DA_CRIANCA : VAZIO[filtro]
+  const vazio = souCrianca ? VAZIO_DA_CRIANCA : vazioDoFiltro(filtroAtual, listaDeMoradores, euId)
 
   return (
     <View style={estilos.raiz}>
@@ -287,7 +280,7 @@ export default function Tarefas() {
         renderSectionHeader={() => (
           <View style={estilos.filtro}>
             {souCrianca ? null : (
-              <Segmentos rotulo="Mostrar" opcoes={FILTROS} valor={filtro} aoEscolher={setFiltro} />
+              <ChipsDeFiltro rotulo="Mostrar" opcoes={opcoes} valor={filtroAtual} aoEscolher={setFiltro} />
             )}
             {recado ? (
               <View style={estilos.recado} accessibilityLiveRegion="polite">

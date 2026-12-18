@@ -122,6 +122,9 @@ O iOS entra depois como acréscimo: `apple-app-site-association` + `associatedDo
 - migration 0015; o APK antigo não consegue adicionar criança até o próximo APK;
 - PR aberto para revisão. Termos, política de privacidade, exportação e excluir a conta do adulto seguem no Épico 6.
 
+**Melhorias antes do teste em dois Androids (2026-12-18), pedido do Bruno, quatro PRs em pilha:**
+- D1, filtro por pessoa: Todas, Livres, Minhas e um chip para cada morador, adulto ou criança, que rola de lado; recorte da mesma lista em cache, sem rota nova; sem migration.
+
 **Antes de abrir o app para fora do círculo de teste:**
 - cópia do backup fora da VPS (ADR-0014);
 - e-mail (B6).
