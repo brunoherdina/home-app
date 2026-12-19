@@ -12,6 +12,7 @@ import {
   uuidSchema,
 } from '@casa/contracts'
 import { gravaAjustesDaCrianca, leAjustesDaCrianca, leMeusAjustes } from '../casa/ajustes.js'
+import { pedeTrocaPelaCrianca } from '../casa/pelaCrianca.js'
 import { exigeIdentidade } from '../plugins/exigeIdentidade.js'
 import {
   criaRecompensa,
@@ -25,6 +26,7 @@ import {
 import { valida } from './valida.js'
 
 const parametrosComId = z.object({ id: uuidSchema })
+const parametrosPelaCrianca = z.object({ id: uuidSchema, recompensaId: uuidSchema })
 
 /**
  * Recompensas e trocas da criança (ADR-0022).
@@ -65,6 +67,17 @@ export const rotasRecompensas: FastifyPluginAsync = async (app) => {
   app.post('/recompensas/:id/trocas', async (request, reply) => {
     const { id } = valida(parametrosComId, request.params)
     const pedido = await request.withUser((db) => pedeTroca(db, id))
+    return reply.status(201).send(pedidoDeTrocaSchema.parse(pedido))
+  })
+
+  /**
+   * A troca pedida por um adulto em nome da criança, na tela "Ver como"
+   * (ADR-0033). Nasce o mesmo pedido pendente, com as mesmas recusas (saldo,
+   * limite do dia, obrigatórias), e um adulto libera em "Para confirmar".
+   */
+  app.post('/casa/criancas/:id/recompensas/:recompensaId/trocas', async (request, reply) => {
+    const { id, recompensaId } = valida(parametrosPelaCrianca, request.params)
+    const pedido = await request.withUser((db) => pedeTrocaPelaCrianca(db, id, recompensaId))
     return reply.status(201).send(pedidoDeTrocaSchema.parse(pedido))
   })
 

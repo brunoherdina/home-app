@@ -53,6 +53,18 @@ export function pedeTroca(recompensaId: string): Promise<PedidoDeTroca> {
   })
 }
 
+/**
+ * Um adulto pede a troca em nome da criança, da tela "Ver como" (ADR-0033):
+ * nasce o mesmo pedido pendente, e um adulto libera em "Para confirmar".
+ */
+export function pedeTrocaPelaCrianca(criancaId: string, recompensaId: string): Promise<PedidoDeTroca> {
+  return requisita(`/api/casa/criancas/${criancaId}/recompensas/${recompensaId}/trocas`, {
+    method: 'POST',
+    body: '{}',
+    valida: (dado) => pedidoDeTrocaSchema.parse(dado),
+  })
+}
+
 /** O saldo da própria criança. */
 export function buscaMeuSaldo(): Promise<Saldo> {
   return requisita('/api/eu/saldo', { valida: (dado) => saldoSchema.parse(dado) })

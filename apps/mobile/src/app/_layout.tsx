@@ -175,8 +175,9 @@ export default function RootLayout() {
             />
             <Stack.Screen name="casa/recompensa/[id]" options={{ title: 'Recompensa', presentation: 'modal' }} />
             {/* Lista de compras (ADR-0021): uma por lugar, aberta pelo atalho da aba Tarefas. */}
-            {/* O adulto vê a tela da criança no próprio celular, só para ver. */}
+            {/* O adulto vê a tela da criança no próprio celular e faz o que ela faria (ADR-0033). */}
             <Stack.Screen name="ver-como/[id]" options={{ title: 'Ver como criança' }} />
+            <Stack.Screen name="ver-como/trocas/[id]" options={{ title: 'Trocas da criança' }} />
             <Stack.Screen name="compras/index" options={{ title: 'Compras' }} />
             <Stack.Screen name="compras/[id]" options={{ title: 'Lista' }} />
             <Stack.Screen name="compras/nova" options={{ title: 'Nova lista', presentation: 'modal' }} />

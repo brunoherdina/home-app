@@ -72,6 +72,19 @@ export function concluiTarefa(id: string): Promise<ResultadoDeConcluir> {
   })
 }
 
+/**
+ * O "Fiz" da criança feito por um adulto, da tela "Ver como" (ADR-0033). Volta
+ * sempre um pedido pendente (202): os pontos só entram quando um adulto
+ * confirmar em "Para confirmar", como no aparelho dela.
+ */
+export function pedeConclusaoPelaCrianca(criancaId: string, tarefaId: string): Promise<Pedido> {
+  return requisita(`/api/casa/criancas/${criancaId}/tarefas/${tarefaId}/conclusoes`, {
+    method: 'POST',
+    body: '{}',
+    valida: (dado) => pedidoSchema.parse(dado),
+  })
+}
+
 export function buscaPontos(): Promise<PontosDaCasa> {
   return requisita('/api/casa/pontos', { valida: (dado) => pontosDaCasaSchema.parse(dado) })
 }

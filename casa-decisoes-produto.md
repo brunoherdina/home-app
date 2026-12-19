@@ -1417,6 +1417,41 @@ marcado, tudo volta a zero. O padrão combinado é todo dia 1º.
 - O app antigo reserva as trocas pendentes de um período que já virou; o botão de trocar pode mostrar
   menos do que dá. O servidor aceita a troca certa.
 
+## ADR-0033 — O adulto faz pela criança na tela "Ver como"
+
+**Data:** 2026-12-19 · **Status:** ✅ Aceito · Muda a "Ver como" do ADR-0019, que era só leitura
+
+### Contexto
+
+O Bruno pediu em 2026-12-19 para marcar as tarefas como feitas pelo Gustavo, do celular dele, na tela
+"Ver como". O app ainda não chega ao aparelho da criança (Play Store a caminho, e a conta dela é de
+menor), e sem isso não há como usar nem testar o fluxo da criança de ponta a ponta.
+
+### Decisão
+
+- **Na "Ver como", o adulto faz o que a criança faria:** "Fiz" numa tarefa e "Trocar" uma recompensa
+  (a tela "Trocas de {criança}", que é a aba Casa dela).
+- **O pedido nasce igual ao do aparelho dela:** pendente, em nome dela. Os pontos só entram quando um
+  adulto confirma em "Para confirmar" (a troca, quando um adulto libera). O "Fiz" feito pelo adulto NÃO
+  pula a confirmação: o caminho é o mesmo do aparelho dela, então o teste vale, e o adulto confirma em
+  seguida na aba Tarefas.
+- **Como, no servidor:** duas rotas de adulto, `POST /api/casa/criancas/:id/tarefas/:tarefaId/conclusoes`
+  (202 com o pedido) e `POST /api/casa/criancas/:id/recompensas/:recompensaId/trocas` (201). O serviço
+  confere que quem chama é adulto e que a criança é da casa dele, e então troca a identidade DAQUELA
+  transação para a da criança (`set_config('app.current_user_id', ..., true)`, local à transação, como a
+  injeção do `withUser`). Daí em diante rodam os mesmos serviços, policies e triggers do aparelho dela:
+  quais tarefas ela pode pedir, um pedido por dia, saldo, limite do dia, obrigatórias antes da troca.
+- **Sem migration e sem regra nova no banco.** A fronteira de confiança continua sendo a API, que já é
+  quem injeta a identidade a partir do token (ADR-0002).
+
+### Consequências
+
+- Um adulto consegue, sozinho, pedir e confirmar pontos para uma criança da casa. Antes isso só era
+  possível com o pedido saindo do aparelho dela (ADR-0019: "impede dar pontos sem que ela tenha
+  pedido"). É o que o Bruno pediu, e o adulto já é quem decide os pontos da criança.
+- O pedido não guarda quem tocou em "Fiz": no "Para confirmar" ele aparece como da criança. Se um dia
+  for preciso distinguir, é uma coluna nova em `pedidos`.
+
 ## Decisões ainda em aberto
 
 ### Técnicas

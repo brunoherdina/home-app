@@ -11,6 +11,7 @@ import {
   tarefaSchema,
   uuidSchema,
 } from '@casa/contracts'
+import { pedeConclusaoPelaCrianca } from '../casa/pelaCrianca.js'
 import { papelDaTransacao } from '../db/identidade.js'
 import { exigeIdentidade } from '../plugins/exigeIdentidade.js'
 import { pedeConclusao } from '../tarefas/pedido.js'
@@ -19,6 +20,7 @@ import { apagaTarefa, criaTarefa, editaTarefa, listaTarefas } from '../tarefas/s
 import { valida } from './valida.js'
 
 const parametrosDeTarefa = z.object({ id: uuidSchema })
+const parametrosPelaCrianca = z.object({ id: uuidSchema, tarefaId: uuidSchema })
 
 /**
  * Tarefas da casa (Épico 2): listar (story 5), o CRUD (story 4), concluir
@@ -73,6 +75,18 @@ export const rotasTarefas: FastifyPluginAsync = async (app) => {
     // espera um adulto (ADR-0019). Adulto: 201 com a conclusão, como sempre.
     if (resultado.tipo === 'pedido') return reply.status(202).send(pedidoSchema.parse(resultado.pedido))
     return reply.status(201).send(conclusaoSchema.parse(resultado.conclusao))
+  })
+
+  /**
+   * O "Fiz" da criança feito por um adulto, na tela "Ver como" (ADR-0033). O
+   * mesmo pedido pendente que nasce no aparelho dela, e com a mesma resposta
+   * (202): um adulto ainda confirma em "Para confirmar".
+   */
+  app.post('/casa/criancas/:id/tarefas/:tarefaId/conclusoes', async (request, reply) => {
+    const { id, tarefaId } = valida(parametrosPelaCrianca, request.params)
+    valida(concluirTarefaSchema, request.body ?? {})
+    const pedido = await request.withUser((db) => pedeConclusaoPelaCrianca(db, id, tarefaId))
+    return reply.status(202).send(pedidoSchema.parse(pedido))
   })
 
   /**

@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Tarefa } from '@casa/contracts'
-import { Redirect, Stack, useLocalSearchParams } from 'expo-router'
+import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { CartaoDaCrianca } from '../../componentes/crianca/CartaoDaCrianca'
@@ -32,7 +32,13 @@ import {
   chaveDosAjustes,
   chaveDoSaldo,
 } from '../../lib/api/recompensas'
-import { buscaTarefas, chaveDasTarefas } from '../../lib/api/tarefas'
+import {
+  buscaTarefas,
+  chaveDasTarefas,
+  depoisDeMudarTarefas,
+  pedeConclusaoPelaCrianca,
+} from '../../lib/api/tarefas'
+import { mensagemDoErro } from '../../lib/erros'
 import { useCores } from '../../design-system/tema'
 
 const VAZIO_DA_CRIANCA = 'Nada para fazer agora. Um adulto da casa cria as tarefas.'
@@ -42,10 +48,14 @@ const VAZIO_DA_CRIANCA = 'Nada para fazer agora. Um adulto da casa cria as taref
  * ela aparece no aparelho da criança — as tarefas que ela pode fazer, o saldo
  * dela e o que dá para ganhar hoje.
  *
- * Só leitura, e sem rota nova: são as mesmas respostas que o adulto já recebe
- * (tarefas, pedidos, recompensas e o saldo de UMA criança, ADR-0022), passadas
- * pelas mesmas funções da tela dela (`listaDaCrianca`). Nenhum toque manda
- * nada: "Fiz" e "Trocar" só explicam o que aconteceria no aparelho dela.
+ * A leitura são as mesmas respostas que o adulto já recebe (tarefas, pedidos,
+ * recompensas e o saldo de UMA criança, ADR-0022), passadas pelas mesmas
+ * funções da tela dela (`listaDaCrianca`).
+ *
+ * E o adulto pode fazer o que ela faria (ADR-0033): "Fiz" manda o mesmo pedido
+ * que sairia do aparelho dela, em nome dela, e "Trocar" abre as trocas dela.
+ * Os pontos só entram quando um adulto confirmar em "Para confirmar", como
+ * sempre — é o fluxo de verdade, para a casa usar antes de a criança ter o app.
  *
  * Fica de fora o topo com "Sua parte" e "A casa": o servidor só devolve a
  * parte de quem pergunta, e o saldo já é o número que a criança acompanha.
@@ -63,6 +73,18 @@ export default function VerComo() {
   const recompensasQuery = useQuery({ queryKey: chaveDasRecompensas, queryFn: buscaRecompensas })
   const ajustesQuery = useQuery({ queryKey: [...chaveDosAjustes, id], queryFn: () => buscaAjustesDaCrianca(id) })
   const [puxando, setPuxando] = useState(false)
+  const [recado, setRecado] = useState<string | null>(null)
+  const cache = useQueryClient()
+  const router = useRouter()
+
+  const conclusao = useMutation({
+    mutationFn: (tarefa: Tarefa) => pedeConclusaoPelaCrianca(id, tarefa.id),
+    onMutate: () => setRecado(null),
+    onSuccess: (_pedido, tarefa) => {
+      setRecado(`"${tarefa.titulo}" foi para "Para confirmar", na aba Tarefas. Confirme lá para os pontos entrarem.`)
+    },
+    onSettled: () => depoisDeMudarTarefas(cache),
+  })
 
   const consultas = [casaQuery, tarefasQuery, pedidosQuery, saldoQuery, recompensasQuery]
   const comErro = consultas.find((consulta) => consulta.isError)
@@ -116,20 +138,28 @@ export default function VerComo() {
       <CartaoDaCrianca
         key={tarefa.id}
         tarefa={tarefa}
-        aoFazer={() => soParaVer(tarefa)}
-        fazendo={false}
+        aoFazer={() => confirmaFiz(tarefa)}
+        fazendo={conclusao.isPending && conclusao.variables?.id === tarefa.id}
         esperandoAdulto={pedidoDeHoje(pedidos, tarefa.id) !== undefined}
       />
     )
   }
 
-  function soParaVer(tarefa?: Tarefa) {
+  // Confirma antes, como no aparelho da criança: o pedido não se desfaz, só se recusa.
+  function confirmaFiz(tarefa: Tarefa) {
+    if (conclusao.isPending) return
     Alert.alert(
-      'Aqui é só para ver',
-      tarefa
-        ? `No aparelho de ${apelido}, "Fiz" manda um pedido, e um adulto confirma antes de os pontos entrarem.`
-        : `No aparelho de ${apelido}, "Trocar" abre as recompensas, e um adulto libera a troca.`,
+      `${apelido} fez "${tarefa.titulo}"?`,
+      'Vai para "Para confirmar", igual ao "Fiz" no aparelho da criança.',
+      [
+        { text: 'Ainda não', style: 'cancel' },
+        { text: 'Fiz', onPress: () => conclusao.mutate(tarefa) },
+      ],
     )
+  }
+
+  function abreTrocas() {
+    router.push(`/ver-como/trocas/${id}`)
   }
 
   return (
@@ -150,11 +180,13 @@ export default function VerComo() {
       <Stack.Screen options={{ title: `Como ${apelido} vê` }} />
       <Aviso
         tom="nota"
-        mensagem={`É assim que ${apelido} vê a aba Tarefas no aparelho dela. Daqui nada é enviado.`}
+        mensagem={`É assim que ${apelido} vê a aba Tarefas no próprio aparelho. Daqui você também marca "Fiz" e troca pontos por ${apelido}.`}
       />
+      {recado ? <Aviso tom="nota" mensagem={recado} /> : null}
+      {conclusao.isError ? <Aviso mensagem={mensagemDoErro(conclusao.error)} /> : null}
       <CartaoDeSaldo
         pontos={saldo}
-        aoTrocar={() => soParaVer()}
+        aoTrocar={abreTrocas}
         aviso={avisoPertoDaVirada(saldo, ajustesQuery.data)}
       />
       {lista.length === 0 ? <Aviso tom="nota" mensagem={VAZIO_DA_CRIANCA} /> : null}
@@ -177,7 +209,7 @@ export default function VerComo() {
           regraDoDia(ajustesQuery.data?.limiteDiario ?? null, lista, pedidos),
         )}
         paraGanharHoje={pontosParaGanharHoje(lista, pedidos)}
-        aoTrocar={() => soParaVer()}
+        aoTrocar={abreTrocas}
       />
     </ScrollView>
   )
