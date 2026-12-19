@@ -30,6 +30,15 @@ describe('recompensas', () => {
     expect(livreParaTrocar(3, pedidos)).toBe(0)
   })
 
+  it('troca pedida antes da última virada não reserva o saldo de agora (ADR-0032)', () => {
+    const antiga = { ...troca('a', 4, 'pendente'), criadoEm: new Date(2026, 10, 28, 12).toISOString() }
+    const nova = { ...troca('b', 3, 'pendente'), criadoEm: new Date(2026, 11, 2, 12).toISOString() }
+    expect(livreParaTrocar(10, [antiga, nova], '2026-12-01')).toBe(7)
+    // Sem período (nunca zera) ou sem saber, as duas reservam.
+    expect(livreParaTrocar(10, [antiga, nova], null)).toBe(3)
+    expect(livreParaTrocar(10, [antiga, nova])).toBe(3)
+  })
+
   it('custo só aceita inteiro', () => {
     expect(leCusto(' 12 ')).toBe(12)
     expect(leCusto('1.5')).toBeNull()

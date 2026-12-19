@@ -155,6 +155,13 @@
       "when": 1797635522556,
       "tag": "0021_ajustes_da_crianca",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797637766865,
+      "tag": "0022_saldo_zera_em_dia_fixo",
+      "breakpoints": true
     }
   ]
 }

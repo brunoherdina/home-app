@@ -238,17 +238,30 @@ function trocaParaContrato(linha: LinhaDaTroca): PedidoDeTroca {
 }
 
 /**
- * O saldo de UMA criança: pontos das conclusões dela menos o custo das trocas
- * liberadas. Pendente não desconta aqui — é reserva, e o app desconta na hora
- * de mostrar o botão.
+ * O saldo de UMA criança no período de hoje (ADR-0032): pontos das conclusões
+ * confirmadas desde a última virada menos o custo das trocas liberadas que
+ * foram pedidas nesse período. Pendente não desconta aqui — é reserva, e o
+ * app desconta na hora de mostrar o botão. O período vem de
+ * `periodo_dos_pontos` (0022), a mesma conta do trigger da troca.
  */
 async function saldoDe(db: CasaDb, criancaId: SQL | string): Promise<Saldo> {
   const { rows } = await db.execute<{ saldo: string | number }>(sql`
+    with periodo as (
+      select p.inicio, p.fim
+        from periodo_dos_pontos(${criancaId}::uuid, (now() at time zone 'America/Sao_Paulo')::date) p
+    )
     select
-      coalesce((select sum(pontos) from conclusoes where morador_id = ${criancaId}::uuid), 0)
+      coalesce((
+        select sum(c.pontos) from conclusoes c, periodo
+        where c.morador_id = ${criancaId}::uuid
+          and (periodo.inicio is null or (c.concluida_em at time zone 'America/Sao_Paulo')::date >= periodo.inicio)
+          and (periodo.fim is null or (c.concluida_em at time zone 'America/Sao_Paulo')::date < periodo.fim)
+      ), 0)
       - coalesce((
-          select sum(custo) from pedidos
-          where crianca_id = ${criancaId}::uuid and tipo = 'trocar_recompensa' and estado = 'aprovado'
+          select sum(p.custo) from pedidos p, periodo
+          where p.crianca_id = ${criancaId}::uuid and p.tipo = 'trocar_recompensa' and p.estado = 'aprovado'
+            and (periodo.inicio is null or (p.criado_em at time zone 'America/Sao_Paulo')::date >= periodo.inicio)
+            and (periodo.fim is null or (p.criado_em at time zone 'America/Sao_Paulo')::date < periodo.fim)
         ), 0) as saldo
   `)
   // O trigger impede liberar além do que ela ganhou; o max é só para um dado

@@ -13,8 +13,16 @@ import { pontosPorExtenso } from '../tarefa/rotulos'
  * "Ver como" do adulto, o saldo daquela criança. Nunca ao lado de outro número
  * de morador (ADR-0022).
  */
-export function CartaoDeSaldo({ pontos, aoTrocar }: { pontos: number; aoTrocar: () => void }) {
-
+export function CartaoDeSaldo({
+  pontos,
+  aoTrocar,
+  aviso,
+}: {
+  pontos: number
+  aoTrocar: () => void
+  /** Quando os pontos zeram, se for logo (ADR-0032). */
+  aviso?: string | null
+}) {
   return (
     <Cartao destaque="amber" tingido style={estilos.cartao}>
       <View
@@ -28,6 +36,7 @@ export function CartaoDeSaldo({ pontos, aoTrocar }: { pontos: number; aoTrocar: 
           <Text style={estilos.legenda}>
             {pontos === 1 ? 'ponto para trocar' : 'pontos para trocar'}
           </Text>
+          {aviso ? <Text style={estilos.aviso}>{aviso}</Text> : null}
         </View>
       </View>
       <Botao
@@ -47,4 +56,5 @@ const estilos = StyleSheet.create({
   textos: { flex: 1 },
   numero: { ...textos.titulo, color: cores.tinta },
   legenda: { ...textos.legenda, color: cores.cinza },
+  aviso: { ...textos.legenda, color: cores.tinta },
 })

@@ -1379,7 +1379,43 @@ trocas daquele dia travam.
 ### Consequências
 
 - O app antigo não conhece as regras: pede a troca e recebe a recusa do servidor com a mensagem dele.
-- **Fatia 3:** o saldo zera num dia fixo do mês ou da semana, configurado nos mesmos ajustes.
+- **Fatia 3:** o saldo zera num dia fixo do mês ou da semana, configurado nos mesmos ajustes ([ADR-0032](#adr-0032--o-saldo-da-criança-zera-num-dia-fixo)).
+
+## ADR-0032 — O saldo da criança zera num dia fixo
+
+**Data:** 2026-12-18 · **Status:** ✅ Aceito (fatia 3 de 3) · Continua o [ADR-0031](#adr-0031--ajustes-por-criança-limite-de-pontos-por-dia-e-obrigatórias-antes-da-troca)
+
+### Contexto
+
+O Bruno escolheu em 2026-12-18 que os pontos da criança não acumulam para sempre: o saldo zera num dia
+fixo do mês ou da semana, que o adulto configura para cada criança. Não é vencimento por lote: no dia
+marcado, tudo volta a zero. O padrão combinado é todo dia 1º.
+
+### Decisão
+
+- **Nos mesmos ajustes** (0022): `zera_em` (`mes`, `semana` ou `nunca`) e `zera_no_dia` (1 a 31 no mês,
+  0 = domingo a 6 = sábado na semana, nulo com `nunca`). Sem linha, o padrão: dia 1º de cada mês.
+- **Zera à meia-noite** do relógio da casa, no dia escolhido. Dia 29, 30 ou 31 em mês mais curto vira o
+  último dia do mês.
+- **Nada é apagado.** O saldo continua calculado na leitura, agora só com o período de hoje: os pontos
+  das conclusões confirmadas desde a última virada, menos as trocas liberadas que foram pedidas nesse
+  período. As funções `inicio_do_periodo`, `proxima_virada` e `periodo_dos_pontos` fazem a conta no
+  banco; `inicioDoPeriodo` e `proximaVirada`, nos contratos, fazem a mesma para o app.
+- **A troca vale pelo período em que foi pedida.** O trigger da troca confere o saldo do período do
+  pedido, no pedido e na liberação. Uma troca pedida antes da virada e liberada depois sai dos pontos
+  daquele período e não tira nada do saldo novo.
+- **O ponto conta no dia em que o adulto confirma** (`concluida_em`). Um "Fiz" da véspera da virada,
+  confirmado no dia seguinte, entra no período novo.
+- **No app:** "Os pontos zeram" nos Ajustes da criança (todo mês com o dia, toda semana com o dia, ou
+  nunca), com a próxima data. A criança vê "Os pontos zeram no domingo" embaixo do saldo, e na véspera
+  "Hoje é o último dia para trocar". No cartão da aba Tarefas o aviso só aparece na última semana.
+
+### Consequências
+
+- A regra vale no servidor assim que for publicada, também para quem está no app antigo: no dia 1º, o
+  saldo de todas as crianças volta a zero. O app antigo só não avisa antes.
+- O app antigo reserva as trocas pendentes de um período que já virou; o botão de trocar pode mostrar
+  menos do que dá. O servidor aceita a troca certa.
 
 ## Decisões ainda em aberto
 

@@ -17,6 +17,7 @@ import { RecompensasDoDia } from '../../componentes/crianca/RecompensasDoDia'
 import { CartaoDeSaldo } from '../../componentes/recompensas/CartaoDeSaldo'
 import { livreHoje, regraDoDia } from '../../componentes/recompensas/regraDoDia'
 import { livreParaTrocar } from '../../componentes/recompensas/rotulos'
+import { avisoPertoDaVirada, inicioDeHoje } from '../../componentes/recompensas/viradaDosPontos'
 import { SemConexao } from '../../componentes/SemConexao'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { cores, espacos, pesos, textos } from '../../design-system/tokens'
@@ -151,7 +152,11 @@ export default function VerComo() {
         tom="nota"
         mensagem={`É assim que ${apelido} vê a aba Tarefas no aparelho dela. Daqui nada é enviado.`}
       />
-      <CartaoDeSaldo pontos={saldo} aoTrocar={() => soParaVer()} />
+      <CartaoDeSaldo
+        pontos={saldo}
+        aoTrocar={() => soParaVer()}
+        aviso={avisoPertoDaVirada(saldo, ajustesQuery.data)}
+      />
       {lista.length === 0 ? <Aviso tom="nota" mensagem={VAZIO_DA_CRIANCA} /> : null}
       {obrigatorias.length > 0 ? (
         <Text accessibilityRole="header" style={estilos.tituloDaSecao}>
@@ -168,7 +173,7 @@ export default function VerComo() {
       <RecompensasDoDia
         recompensas={recompensasDaCrianca(recompensasQuery.data)}
         livre={livreHoje(
-          livreParaTrocar(saldo, pedidos),
+          livreParaTrocar(saldo, pedidos, inicioDeHoje(ajustesQuery.data)),
           regraDoDia(ajustesQuery.data?.limiteDiario ?? null, lista, pedidos),
         )}
         paraGanharHoje={pontosParaGanharHoje(lista, pedidos)}
