@@ -11,18 +11,21 @@ import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import { buscaPedidos, chaveDosPedidos } from '../../lib/api/pedidos'
 import { buscaTarefas, chaveDasTarefas } from '../../lib/api/tarefas'
 import {
+  buscaAjustesDaCrianca,
   buscaMeusAjustes,
   buscaMeuSaldo,
   buscaRecompensas,
+  buscaSaldoDaCrianca,
   chaveDasRecompensas,
   chaveDosAjustes,
   chaveDoSaldo,
   depoisDeMudarRecompensas,
   pedeTroca,
+  pedeTrocaPelaCrianca,
 } from '../../lib/api/recompensas'
 import { mensagemDoErro } from '../../lib/erros'
 import { iconeDaRecompensa } from '../crianca/icones'
-import { tarefasDaCrianca } from '../crianca/listaDaCrianca'
+import { pedidosDaCrianca, tarefasDaCrianca } from '../crianca/listaDaCrianca'
 import { pontosPorExtenso } from '../tarefa/rotulos'
 import { regraDoDia, situacaoDaRecompensa } from './regraDoDia'
 import { livreParaTrocar, nomeDaRecompensa, soTrocas } from './rotulos'
@@ -40,12 +43,20 @@ const LIBERADAS_NA_TELA = 3
  * O botão de trocar já desconta o que está reservado em troca pendente; se
  * mesmo assim o servidor recusar (um adulto liberou outra coisa antes), a
  * mensagem dele aparece.
+ *
+ * Com `criancaId`, é a mesma tela no celular de um adulto, na "Ver como"
+ * (ADR-0033): o saldo e os ajustes daquela criança, e "Trocar" pede em nome
+ * dela. O pedido nasce igual e um adulto libera em "Para confirmar".
  */
-export function MinhasTrocas() {
+export function MinhasTrocas({ criancaId }: { criancaId?: string } = {}) {
   const cores = useCores()
   const estilos = useEstilos()
   const cache = useQueryClient()
-  const saldoQuery = useQuery({ queryKey: [...chaveDoSaldo, 'eu'], queryFn: buscaMeuSaldo })
+  const pelaCrianca = criancaId !== undefined
+  const saldoQuery = useQuery({
+    queryKey: [...chaveDoSaldo, criancaId ?? 'eu'],
+    queryFn: () => (pelaCrianca ? buscaSaldoDaCrianca(criancaId) : buscaMeuSaldo()),
+  })
   const recompensasQuery = useQuery({ queryKey: chaveDasRecompensas, queryFn: buscaRecompensas })
   const pedidosQuery = useQuery({ queryKey: chaveDosPedidos, queryFn: () => buscaPedidos() })
   // As regras de hoje (ADR-0031, ADR-0032): o limite do dia, as obrigatórias e
@@ -54,10 +65,14 @@ export function MinhasTrocas() {
   // continua sendo quem recusa.
   const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
   const tarefasQuery = useQuery({ queryKey: chaveDasTarefas, queryFn: buscaTarefas })
-  const ajustesQuery = useQuery({ queryKey: [...chaveDosAjustes, 'eu'], queryFn: buscaMeusAjustes })
+  const ajustesQuery = useQuery({
+    queryKey: [...chaveDosAjustes, criancaId ?? 'eu'],
+    queryFn: () => (pelaCrianca ? buscaAjustesDaCrianca(criancaId) : buscaMeusAjustes()),
+  })
 
   const troca = useMutation({
-    mutationFn: (recompensa: Recompensa) => pedeTroca(recompensa.id),
+    mutationFn: (recompensa: Recompensa) =>
+      pelaCrianca ? pedeTrocaPelaCrianca(criancaId, recompensa.id) : pedeTroca(recompensa.id),
     onSettled: () => depoisDeMudarRecompensas(cache),
   })
 
@@ -69,15 +84,21 @@ export function MinhasTrocas() {
   }
 
   const { saldo } = saldoQuery.data
-  const livre = livreParaTrocar(saldo, pedidosQuery.data, inicioDeHoje(ajustesQuery.data))
+  const euId = criancaId ?? casaQuery.data?.euId
+  // A criança só recebe os pedidos dela; o adulto recebe os da casa, e aqui
+  // só contam os daquela criança.
+  const pedidos = pelaCrianca ? pedidosDaCrianca(pedidosQuery.data, criancaId) : pedidosQuery.data
+  // O servidor já manda só as ativas para a criança; para o adulto, manda
+  // todas, e aqui ficam só as que ela veria.
+  const vitrine = pelaCrianca ? recompensasQuery.data.filter((r) => r.ativa) : recompensasQuery.data
+  const livre = livreParaTrocar(saldo, pedidos, inicioDeHoje(ajustesQuery.data))
   const virada = avisoDaVirada(saldo, ajustesQuery.data)
-  const trocas = soTrocas(pedidosQuery.data)
+  const trocas = soTrocas(pedidos)
   const esperando = trocas.filter((pedido) => pedido.estado === 'pendente')
-  const euId = casaQuery.data?.euId
   const regra = regraDoDia(
     ajustesQuery.data?.limiteDiario ?? null,
     euId && tarefasQuery.data ? tarefasDaCrianca(tarefasQuery.data, euId) : [],
-    pedidosQuery.data,
+    pedidos,
   )
   const liberadas = trocas
     .filter((pedido) => pedido.estado === 'aprovado')
@@ -138,13 +159,13 @@ export function MinhasTrocas() {
         </Cartao>
       ))}
 
-      {recompensasQuery.data.length === 0 ? (
+      {vitrine.length === 0 ? (
         <Text style={estilos.nota}>Ainda não tem recompensa. Um adulto da casa cria as recompensas.</Text>
       ) : (
         // Em grade de duas, como prateleira: a figura da atividade é o que a
         // criança reconhece primeiro, antes de ler.
         <View style={estilos.grade}>
-          {recompensasQuery.data.map((recompensa) => {
+          {vitrine.map((recompensa) => {
             const situacao = situacaoDaRecompensa(recompensa.custo, livre, regra)
             const falta = recompensa.custo - livre
             const ocupado = troca.isPending && troca.variables?.id === recompensa.id
