@@ -415,8 +415,8 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select count(*) from pg_trigger where tgrelid='usos_da_troca'::regclass and tgname in ('comeca_uso_da_troca','pausa_uso_da_troca')")"
 
   # ── 0024 (ADR-0035): curto e detesto, cada um só com a própria marca.
-  afirma "preferencias: quatro policies (ler, marcar, trocar, apagar)" "4" \
-    "$(como_owner -c "select count(*) from pg_policies where tablename='preferencias'")"
+  afirma "preferencias: quatro policies do casa_app (ler, marcar, trocar, apagar)" "4" \
+    "$(como_owner -c "select count(*) from pg_policies where tablename='preferencias' and roles = '{casa_app}'")"
   afirma "uma marca por pessoa e tarefa" "1" \
     "$(como_owner -c "select count(*) from pg_indexes where indexname='preferencias_uma_por_tarefa'")"
   afirma "só curto ou detesto (CHECK)" "1" \
