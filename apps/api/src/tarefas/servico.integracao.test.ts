@@ -125,8 +125,11 @@ describe('listar tarefas', () => {
   it('cada tarefa é só a tarefa: nenhum contador, nenhum histórico por morador (ADR-0010)', async () => {
     const { dono } = await casaComDois()
     const [tarefa] = await comoApp(dono, (db) => listaTarefas(db))
+    // `bonusAutomatico` é um sim ou não sobre a tarefa (todos os adultos
+    // detestam, ADR-0036), nunca quem detesta nem quantos.
     expect(Object.keys(tarefa!).sort()).toEqual(
       [
+        'bonusAutomatico',
         'bonusDetestada',
         'diasDaSemana',
         'fim',
