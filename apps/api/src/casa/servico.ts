@@ -50,6 +50,10 @@ export const colunasDaTarefa = {
   modo: tarefas.modo,
   responsavelId: tarefas.responsavelId,
   bonusDetestada: tarefas.bonusDetestada,
+  // Todos os adultos marcaram "Detesto" (ADR-0036). Só um sim ou não, e só em
+  // rodízio: fora dele o bônus não existe, e perguntar só ali estreita o que
+  // dá para descobrir sobre a marca dos outros.
+  bonusAutomatico: bonusAutomatico().as('bonus_automatico'),
   recorrencia: tarefas.recorrencia,
   // ISO em UTC, como o `toISOString()` das outras datas do contrato. Formatado
   // no SQL porque esta projeção serve SELECT e RETURNING iguais.
@@ -63,6 +67,16 @@ export const colunasDaTarefa = {
   fim: tarefas.fim,
   valeHoje: valeHoje().as('vale_hoje'),
 } as const
+
+/**
+ * O bônus da tarefa detestada que liga sozinho (ADR-0036): em rodízio, quando
+ * todos os adultos da casa marcaram "Detesto". A conta é da função
+ * `todos_os_adultos_detestam()` (0025), que olha a marca de todos e devolve só
+ * o booleano; a RLS de `preferencias` continua mostrando a cada um só a sua.
+ */
+export function bonusAutomatico() {
+  return sql<boolean>`(${tarefas.modo} = 'rodizio' and todos_os_adultos_detestam(${tarefas.id}))`
+}
 
 /**
  * Se a tarefa é de hoje (ADR-0030). Toda tarefa é, menos a obrigatória fora
