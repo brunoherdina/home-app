@@ -23,6 +23,7 @@ function tarefa(id: string, campos: Partial<Tarefa> = {}): Tarefa {
     responsavelId: LIA,
     bonusDetestada: false,
     bonusAutomatico: false,
+    valorDoBonus: 2,
     recorrencia: 'recorrente',
     prazo: null,
     hoje: 'livre',

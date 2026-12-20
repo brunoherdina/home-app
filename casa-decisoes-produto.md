@@ -1646,6 +1646,70 @@ down.
 - O APK atual não conhece as chaves: quem usa o APK antigo continua vendo só a própria marca, que é o
   padrão.
 
+## ADR-0038 — O bônus da tarefa detestada vira ajuste da casa, e muda só com o sim de todos os adultos
+
+**Data:** 2026-12-20 · **Status:** ✅ Aceito · **Ajusta o** [ADR-0010](#adr-0010--rodízio-com-bônus-de-pontos-para-tarefa-detestada) e o [ADR-0036](#adr-0036--o-bônus-da-tarefa-detestada-liga-sozinho-quando-todos-os-adultos-detestam)
+
+### Contexto
+
+O ADR-0010 deu +2 fixo a quem está da vez numa tarefa de rodízio que todo mundo detesta, e o ADR-0036
+fez esse bônus ligar sozinho quando todos os adultos marcam "Detesto". Em 2026-12-20 o Bruno pediu uma
+configuração para o valor do bônus e para ligar ou desligar. Logo depois pediu duas coisas a mais: uma
+tela de configurações que junte todas as que o Casa já tem, e que mudar o bônus precise da aprovação de
+todos os adultos, para todo mundo ter o registro de quando o valor mudou.
+
+### Decisão
+
+- **Um ajuste da casa**, nas colunas `casas.bonus_ativo` e `casas.bonus_pontos` (0027). A marca manual
+  e a automática usam o mesmo valor.
+- **Padrão: ligado, 2 pontos**, que é o +2 de antes. Nenhuma casa muda com a migration.
+- **Valor de 1 a 5**, o mesmo teto do peso da tarefa. O banco repete o limite nos CHECKs.
+- **Mudar é uma proposta.** Qualquer adulto propõe; quem propõe já conta como aprovado. Vale quando
+  todos os adultos que moram na casa naquele momento aprovaram.
+  - **Casa de um adulto só:** vale na hora, e fica no registro do mesmo jeito.
+  - **Recusa:** basta um adulto recusar para a proposta acabar sem mudar nada. Quem propôs pode
+    cancelar.
+  - **Uma por vez:** enquanto uma proposta espera, não dá para abrir outra.
+  - **Expira em 7 dias** sem decisão, e nada muda.
+  - **Adulto que entra** enquanto a proposta espera também precisa aprovar. **Adulto que sai** deixa de
+    ser esperado.
+  - Criança não propõe, não aprova e não vê o registro; ela vê só o valor de agora, nos pontos das
+    tarefas.
+- **O registro** (`mudancas_do_bonus` e `aprovacoes_do_bonus`) guarda o antes e o depois, quem propôs,
+  quem aprovou, quem recusou ou cancelou e quando. Todos os adultos da casa leem.
+- **A RLS e o banco decidem** (ADR-0002): o `casa_app` não tem UPDATE em `casas` nem escreve no
+  registro. Quatro funções `SECURITY DEFINER` fazem tudo (`propoe_`, `aprova_`, `recusa_` e
+  `confere_mudanca_do_bonus`), e só a última muda o valor, quando todos aprovaram.
+- **Desligado, nenhuma tarefa tem bônus**: nem a marca manual, nem a automática. A marca manual fica
+  guardada e volta a valer quando ligarem de novo. Com o bônus desligado o servidor nem pergunta se
+  todos os adultos detestam, então o sim ou não do ADR-0036 também deixa de sair.
+- **Cada tarefa traz `valorDoBonus`**: os pontos do ajuste, ou 0 com o bônus desligado. Quem grava
+  `conclusoes.pontos` continua sendo o servidor, com o valor do momento da conclusão.
+- **Rotas:** `GET /api/casa/bonus` (todo morador), `GET` e `POST /api/casa/bonus/mudancas`, `POST
+  /api/casa/bonus/mudancas/:id/aprovacao` e `/recusa` (só adulto).
+
+### Tela de configurações
+
+`Configurações`, aberta pela aba Casa, junta o que dá para ajustar:
+
+- **Bônus da tarefa detestada** (adulto): o valor de agora, a proposta que espera (com quem já aprovou e
+  quem falta) e o registro de quando mudou.
+- **Suas marcas de curto e detesto** (adulto): a chave do ADR-0037, que saiu da tela de marcar.
+- **Crianças** (adulto): um botão para os ajustes de cada uma, que continuam na tela dela.
+- **Cor do app** (todo mundo): saiu da aba Casa.
+
+Quando uma proposta espera o sim de um adulto, a aba Casa dele mostra um aviso com o atalho para a tela.
+
+### Consequências
+
+- Mudar o valor não muda pontos já ganhos: cada conclusão guarda os pontos que valeu na hora.
+- O registro mostra quem aprovou e quem recusou. É o que o Bruno pediu ("para todo mundo ter o registro"),
+  e é sobre uma decisão da casa, não sobre o que cada um fez; não fere o ADR-0010.
+- O APK atual não conhece o ajuste e mostra o +2 no cartão. Os pontos gravados são os do servidor, então
+  só o número na tela fica errado até o APK novo, e só numa casa que mudou o padrão.
+- O bônus automático conta só os adultos que deixam ver as marcas (ADR-0037); com o bônus desligado,
+  nem isso é consultado.
+
 ## Decisões ainda em aberto
 
 ### Técnicas

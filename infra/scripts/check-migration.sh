@@ -50,7 +50,7 @@ aplica_down() {
 estrutura() { # asserções que valem depois de todo up
   # ── 0000 + 0001: toda tabela nasce com RLS, FORCE e dono casa_owner.
   local tabela
-  for tabela in moradores casas sessoes revoked_tokens tarefas convites conclusoes pareamentos pedidos recuperacoes_senha listas_de_compra itens_de_compra recompensas verificacoes_email usos_da_troca preferencias; do
+  for tabela in moradores casas sessoes revoked_tokens tarefas convites conclusoes pareamentos pedidos recuperacoes_senha listas_de_compra itens_de_compra recompensas verificacoes_email usos_da_troca preferencias mudancas_do_bonus aprovacoes_do_bonus; do
     afirma "tabela $tabela existe" "1" \
       "$(como_owner -c "select count(*) from pg_tables where schemaname='public' and tablename='$tabela'")"
     afirma "$tabela com RLS habilitada" "t" \
@@ -101,10 +101,12 @@ estrutura() { # asserções que valem depois de todo up
   afirma "casa_app executa casa_atual()" "t" \
     "$(como_owner -c "select has_function_privilege('casa_app','casa_atual()','EXECUTE')")"
 
-  # ── casas: casa_app só lê. A segunda policy é a de INSERT do casa_owner, que
+  # ── casas: casa_app lê. A segunda policy é a de INSERT do casa_owner, que
   # existe só para o INSERT de dentro de cria_casa() passar pelo FORCE RLS
-  # (0003) — casa_app continua sem INSERT, que é o ponto.
-  afirma "duas policies em casas" "2" \
+  # (0003) — casa_app continua sem INSERT, que é o ponto. As outras duas
+  # (0027) deixam as funções do bônus lerem e mudarem a casa; o casa_app
+  # continua só lendo.
+  afirma "quatro policies em casas" "4" \
     "$(como_owner -c "select count(*) from pg_policies where tablename='casas'")"
   afirma "casa_app lê casas" "t" \
     "$(como_owner -c "select has_table_privilege('casa_app','casas','SELECT')")"
@@ -441,6 +443,24 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select qual ilike '%mostra_preferencias%' and qual ilike '%adultos_veem_preferencias%' from pg_policies where policyname='le_a_propria_preferencia'")"
   afirma "o bônus automático conta só quem deixa ver" "t|t" \
     "$(como_owner -c "select prosrc ilike '%mostra_preferencias%', prosecdef from pg_proc where proname='todos_os_adultos_detestam'")"
+
+  # ── 0027 (ADR-0038): o bônus é ajuste da casa e só muda com todos os adultos.
+  afirma "bônus nasce ligado e valendo 2" "true|2" \
+    "$(como_owner -c "select (select column_default from information_schema.columns where table_name='casas' and column_name='bonus_ativo'), (select column_default from information_schema.columns where table_name='casas' and column_name='bonus_pontos')")"
+  afirma "casa_app não muda casas, nem o bônus" "f|f|f" \
+    "$(como_owner -c "select has_column_privilege('casa_app','casas','bonus_ativo','UPDATE'), has_column_privilege('casa_app','casas','bonus_pontos','UPDATE'), has_column_privilege('casa_app','casas','nome','UPDATE')")"
+  afirma "casa_app só lê o registro" "t|f|f|f" \
+    "$(como_owner -c "select has_table_privilege('casa_app','mudancas_do_bonus','SELECT'), has_table_privilege('casa_app','mudancas_do_bonus','INSERT'), has_table_privilege('casa_app','mudancas_do_bonus','UPDATE'), has_table_privilege('casa_app','aprovacoes_do_bonus','INSERT')")"
+  afirma "bônus de 1 a 5 (CHECKs)" "2" \
+    "$(como_owner -c "select count(*) from pg_constraint where conname in ('bonus_de_1_a_5','mudanca_de_1_a_5')")"
+  afirma "uma proposta pendente por casa" "1" \
+    "$(como_owner -c "select count(*) from pg_indexes where indexname='uma_mudanca_pendente_por_casa'")"
+  afirma "as quatro funções do bônus são SECURITY DEFINER" "4" \
+    "$(como_owner -c "select count(*) from pg_proc where prosecdef and proname in ('confere_mudanca_do_bonus','propoe_mudanca_do_bonus','aprova_mudanca_do_bonus','recusa_mudanca_do_bonus')")"
+  afirma "e só o casa_app propõe (nem auth, nem public)" "t|f|f" \
+    "$(como_owner -c "select has_function_privilege('casa_app','propoe_mudanca_do_bonus(boolean,smallint)','EXECUTE'), has_function_privilege('casa_auth','propoe_mudanca_do_bonus(boolean,smallint)','EXECUTE'), has_function_privilege('public','propoe_mudanca_do_bonus(boolean,smallint)','EXECUTE')")"
+  afirma "só adulto lê o registro (policy)" "t" \
+    "$(como_owner -c "select qual ilike '%papel_atual()%adulto%' from pg_policies where policyname='adulto_le_as_mudancas_do_bonus'")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"

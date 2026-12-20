@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { router } from 'expo-router'
 import type { MinhasPreferencias, Preferencia, Tarefa } from '@casa/contracts'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { Aviso } from '../../design-system/componentes/Aviso'
@@ -6,7 +7,7 @@ import { Segmentos } from '../../design-system/componentes/Segmentos'
 import { Tela } from '../../design-system/componentes/Tela'
 import { cores, espacos, pesos, textos } from '../../design-system/tokens'
 import { useCores } from '../../design-system/tema'
-import { ChaveDeCompartilhamento } from '../../componentes/tarefa/ChaveDeCompartilhamento'
+import { Botao } from '../../design-system/componentes/Botao'
 import { tarefasDaCrianca } from '../../componentes/crianca/listaDaCrianca'
 import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
 import {
@@ -17,7 +18,6 @@ import {
   chaveDasMinhasPreferencias,
   chaveDasTarefas,
   chaveDoCompartilhamento,
-  gravaMeuCompartilhamento,
   gravaMinhaPreferencia,
 } from '../../lib/api/tarefas'
 import { mensagemDoErro } from '../../lib/erros'
@@ -44,8 +44,8 @@ function comMudanca(atual: MinhasPreferencias | undefined, { tarefaId, valor }: 
  * Primeiros passos. Só a minha marca, gravada no toque, como na tela da
  * tarefa.
  *
- * Quem vê (ADR-0037): o adulto tem aqui a chave dele, "mostrar o que eu marco
- * aos outros adultos", desligada de início. A criança também marca (fatia 5)
+ * Quem vê (ADR-0037): a chave do adulto, "mostrar o que eu marco aos outros
+ * adultos", mora na tela de Configurações (ADR-0038), com as outras. A criança também marca (fatia 5)
  * e vê só as tarefas dela; quem decide se os adultos veem o que ela marca é um
  * adulto, nos ajustes dela, e a tela só conta a ela como está.
  */
@@ -108,16 +108,12 @@ export default function MinhasPreferenciasTela() {
     <Tela titulo="O que você curte e detesta" legenda={legenda}>
       {gravacao.isError ? <Aviso mensagem={mensagemDoErro(gravacao.error)} /> : null}
       {souCrianca ? null : (
-        <ChaveDeCompartilhamento
-          rotulo="Mostrar o que eu marco aos outros adultos"
-          explicacao={(ligada) =>
-            ligada
-              ? 'Os outros adultos da casa veem o que você marcou, na tela de cada tarefa. Seu detesto também conta para o bônus automático.'
-              : 'Só você vê o que marcou. Ninguém da casa fica sabendo, e o bônus automático não liga.'
-          }
-          chave={[...chaveDoCompartilhamento, 'eu']}
-          busca={buscaMeuCompartilhamento}
-          grava={gravaMeuCompartilhamento}
+        <Botao
+          titulo="Quem vê o que você marca: Configurações"
+          variante="texto"
+          compacto
+          icone="settings-outline"
+          aoTocar={() => router.push('/configuracoes')}
         />
       )}
       {lista.length === 0 ? (

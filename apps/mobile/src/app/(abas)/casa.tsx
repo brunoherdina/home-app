@@ -6,10 +6,10 @@ import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react
 import Animated from 'react-native-reanimated'
 import { AvisoDeEmail } from '../../componentes/AvisoDeEmail'
 import { CriancaNaCasa } from '../../componentes/Criancas'
-import { EscolhaDeTema } from '../../componentes/EscolhaDeTema'
 import { MinhasTrocas } from '../../componentes/recompensas/MinhasTrocas'
 import { Recompensas } from '../../componentes/recompensas/Recompensas'
 import { SemConexao } from '../../componentes/SemConexao'
+import { MudancaDoBonusEsperando } from '../../componentes/tarefa/MudancaDoBonusEsperando'
 import { Avatar } from '../../design-system/componentes/Avatar'
 import { Botao } from '../../design-system/componentes/Botao'
 import { Cartao } from '../../design-system/componentes/Cartao'
@@ -192,6 +192,8 @@ export default function Casa() {
         <>
           {/* Só o adulto tem e-mail; o aviso some quando confirma (ADR-0025). */}
           <AvisoDeEmail />
+          {/* Mudar o bônus espera o sim de todos os adultos (ADR-0038). */}
+          <MudancaDoBonusEsperando euId={euId} />
           {quemMora(0)}
           <Animated.View entering={entradaEmCascata(1)} layout={rearranjo()} style={estilos.secao}>
             <Text style={estilos.rotulo}>Recompensas</Text>
@@ -207,7 +209,6 @@ export default function Casa() {
               icone="heart-outline"
               aoTocar={() => router.push('/casa/preferencias')}
             />
-            <Text style={estilos.nota}>Lá você também escolhe se os outros adultos veem o que você marcou.</Text>
           </View>
         </>
       ) : (
@@ -233,11 +234,17 @@ export default function Casa() {
         </>
       )}
 
-      {/* Adulto e criança escolhem a cor do próprio aparelho. Perto do fim:
-          é ajuste de gosto, feito uma vez, e não o que se abre a aba para ver. */}
+      {/* Configurações num lugar só (ADR-0038): o bônus, quem vê as marcas, os
+          ajustes das crianças e a cor do app. Perto do fim: é ajuste, feito de
+          vez em quando, e não o que se abre a aba para ver. */}
       <View style={estilos.secao}>
-        <Text style={estilos.rotulo}>Cor do app</Text>
-        <EscolhaDeTema />
+        <Botao
+          titulo="Configurações"
+          variante="suave"
+          compacto
+          icone="settings-outline"
+          aoTocar={() => router.push('/configuracoes')}
+        />
       </View>
 
       {/* Variante `texto` e no fim da rolagem de propósito: sair é a ação mais

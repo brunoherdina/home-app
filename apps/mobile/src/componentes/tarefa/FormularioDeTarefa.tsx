@@ -111,6 +111,11 @@ type Props = {
    * vale sem a marca manual. Só na edição; o servidor calcula.
    */
   bonusAutomatico?: boolean
+  /**
+   * Quanto o bônus vale na casa agora (ADR-0038), ou 0 se a casa o desligou.
+   * Sem o valor, o +2 padrão.
+   */
+  valorDoBonus?: number | undefined
 }
 
 /**
@@ -137,6 +142,7 @@ export function FormularioDeTarefa({
   rodapeExtra,
   fimExtra,
   bonusAutomatico = false,
+  valorDoBonus = BONUS_DA_TAREFA_DETESTADA,
 }: Props) {
   const { handleSubmit, setValue, getValues, watch, formState, control } = useForm<
     FormularioDaTarefa,
@@ -356,11 +362,18 @@ export function FormularioDeTarefa({
                   thumbColor={cores.papel}
                 />
               </View>
-              <Text style={estilos.explicacao}>
-                Quem fizer ganha +{pontosPorExtenso(BONUS_DA_TAREFA_DETESTADA)} de bônus. Só existe no
-                rodízio, para a tarefa ruim girar entre todos.
-              </Text>
-              {bonusAutomatico ? (
+              {valorDoBonus > 0 ? (
+                <Text style={estilos.explicacao}>
+                  Quem fizer ganha +{pontosPorExtenso(valorDoBonus)} de bônus. Só existe no rodízio, para a
+                  tarefa ruim girar entre todos.
+                </Text>
+              ) : (
+                <Text style={estilos.explicacao}>
+                  O bônus está desligado nos ajustes da casa, então esta marca não dá pontos agora. Ela fica
+                  guardada para quando ligarem de novo.
+                </Text>
+              )}
+              {bonusAutomatico && valorDoBonus > 0 ? (
                 <Text style={estilos.explicacao}>
                   Todos os adultos da casa deixam ver o que marcam e marcaram que detestam esta tarefa, então o
                   bônus já vale mesmo com isto desligado.

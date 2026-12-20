@@ -440,6 +440,33 @@ afirma "nem ver não deixa a Carla mudar a marca da Ana" "" \
   "$(como_app "begin; set local app.current_user_id = '$CARLA'; update preferencias set valor = 'curto' where morador_id = '$ANA' returning 1; commit;" | tr -d '[:space:]')"
 como_app "begin; set local app.current_user_id = '$ANA'; update moradores set mostra_preferencias = false where id = '$ANA'; delete from preferencias; commit;" >/dev/null
 
+echo "Épico 4 — o bônus da tarefa detestada muda só com o sim de todos os adultos (ADR-0038)"
+
+# 28. Ninguém muda o bônus direto, nem adulto. A Ana propõe pela função; o
+# Bruno, de outra casa, não vê nem aprova; os outros adultos da casa A
+# aprovam, e aí vale.
+contem "adulto não muda o bônus direto" "permission denied" \
+  "$(como_app "begin; set local app.current_user_id = '$ANA'; update casas set bonus_pontos = 4 where id = '$CASA_A'; commit;")"
+MUDANCA_A="$(como_app "begin; set local app.current_user_id = '$ANA'; select propoe_mudanca_do_bonus(true, 4::smallint); commit;" | grep -Eo '[0-9a-f-]{36}' | head -1)"
+afirma "a proposta espera: o bônus continua 2" "2" \
+  "$(como_admin "select bonus_pontos from casas where id = '$CASA_A'" | tr -d '[:space:]')"
+afirma "Bruno não vê a proposta da casa A" "0" \
+  "$(como_app "begin; set local app.current_user_id = '$BRU'; select count(*) from mudancas_do_bonus; commit;" | tr -d '[:space:]')"
+contem "Bruno não aprova a proposta da casa A" "não encontrada" \
+  "$(como_app "begin; set local app.current_user_id = '$BRU'; select aprova_mudanca_do_bonus('$MUDANCA_A'); commit;")"
+# A casa A pode ter mais adultos além da Carla a essa altura: cada um aprova, e
+# só o último sim faz valer.
+ESTADO_A=""
+for ADULTO_A in $(como_admin "select id from moradores where casa_id = '$CASA_A' and papel = 'adulto' and id <> '$ANA' order by id"); do
+  ESTADO_A="$(como_app "begin; set local app.current_user_id = '$ADULTO_A'; select aprova_mudanca_do_bonus('$MUDANCA_A'); commit;" | tr -d '[:space:]')"
+done
+afirma "com o sim de todos os adultos da casa A, vale" "aprovada" "$ESTADO_A"
+afirma "o bônus da casa A agora vale 4" "4" \
+  "$(como_admin "select bonus_pontos from casas where id = '$CASA_A'" | tr -d '[:space:]')"
+contem "o registro não se escreve direto" "permission denied" \
+  "$(como_app "begin; set local app.current_user_id = '$ANA'; update mudancas_do_bonus set estado = 'pendente'; commit;")"
+como_admin "delete from mudancas_do_bonus where casa_id = '$CASA_A'; update casas set bonus_ativo = true, bonus_pontos = 2 where id = '$CASA_A'" >/dev/null
+
 if ((falhas > 0)); then
   echo; echo "$falhas asserção(ões) falharam — a RLS está decorativa."
   exit 1

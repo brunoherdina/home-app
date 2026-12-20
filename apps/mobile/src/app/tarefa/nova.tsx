@@ -4,7 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { FormularioDeTarefa, TAREFA_EM_BRANCO } from '../../componentes/tarefa/FormularioDeTarefa'
 import { Botao } from '../../design-system/componentes/Botao'
 import { cores } from '../../design-system/tokens'
-import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
+import { buscaBonusDaCasa, buscaCasa, chaveDaCasa, chaveDoBonus } from '../../lib/api/casa'
 import { criaTarefa, depoisDeMudarTarefas } from '../../lib/api/tarefas'
 import { mensagemDoErro } from '../../lib/erros'
 import { useCores } from '../../design-system/tema'
@@ -19,6 +19,9 @@ export default function NovaTarefa() {
   const cores = useCores()
   const cache = useQueryClient()
   const casaQuery = useQuery({ queryKey: chaveDaCasa, queryFn: buscaCasa })
+  // Só para o texto do bônus no formulário (ADR-0038); sem ele, o +2 padrão.
+  const bonusQuery = useQuery({ queryKey: chaveDoBonus, queryFn: buscaBonusDaCasa })
+  const bonus = bonusQuery.data
 
   const criacao = useMutation({
     mutationFn: criaTarefa,
@@ -47,6 +50,7 @@ export default function NovaTarefa() {
       aoEnviar={(dados) => criacao.mutate(dados)}
       enviando={criacao.isPending}
       erro={criacao.isError ? mensagemDoErro(criacao.error) : undefined}
+      valorDoBonus={bonus ? (bonus.ativo ? bonus.pontos : 0) : undefined}
       rodapeExtra={<Botao titulo="Cancelar" variante="texto" aoTocar={() => router.back()} />}
     />
   )

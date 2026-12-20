@@ -126,6 +126,7 @@ export default function EditarTarefa() {
         </>
       }
       bonusAutomatico={tarefa.bonusAutomatico}
+      valorDoBonus={tarefa.valorDoBonus}
       rodapeExtra={
         <Botao
           titulo="Apagar tarefa"

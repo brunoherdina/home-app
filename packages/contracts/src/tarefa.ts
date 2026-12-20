@@ -50,8 +50,74 @@ export const situacaoDeHojeSchema = z.enum(['livre', 'esperando', 'feita'])
 
 export type SituacaoDeHoje = z.infer<typeof situacaoDeHojeSchema>
 
-/** O bônus do ADR-0010 para quem está da vez na tarefa detestada. Fixo, não configurável. */
+/**
+ * O bônus do ADR-0010 para quem está da vez na tarefa detestada. Desde o
+ * ADR-0038 é o PADRÃO: cada casa liga, desliga e escolhe o valor
+ * (`bonusDaCasaSchema`), e a tarefa chega com o valor da casa em `valorDoBonus`.
+ */
 export const BONUS_DA_TAREFA_DETESTADA = 2
+export const BONUS_MINIMO = 1
+export const BONUS_MAXIMO = 5
+
+/**
+ * O bônus da tarefa detestada como ajuste da casa (ADR-0038): `GET
+ * /api/casa/bonus` e o corpo de uma proposta de mudança. O valor vai de 1 a 5,
+ * o mesmo teto do peso, e o banco repete o limite no CHECK `bonus_de_1_a_5`.
+ */
+export const bonusDaCasaSchema = z.strictObject({
+  ativo: z.boolean(),
+  pontos: z.number().int().min(BONUS_MINIMO).max(BONUS_MAXIMO),
+})
+
+export type BonusDaCasa = z.infer<typeof bonusDaCasaSchema>
+
+/** Uma proposta sem decisão expira depois disto (ADR-0038). */
+export const PRAZO_DA_MUDANCA_DO_BONUS_EM_DIAS = 7
+
+export const estadoDaMudancaDoBonusSchema = z.enum(['pendente', 'aprovada', 'recusada', 'cancelada', 'expirada'])
+
+export type EstadoDaMudancaDoBonus = z.infer<typeof estadoDaMudancaDoBonusSchema>
+
+/** O bônus como estava ou como fica, lido do registro. Leitura não re-valida o limite. */
+const bonusLidoSchema = z.object({ ativo: z.boolean(), pontos: z.number().int() })
+
+/**
+ * Uma proposta de mudar o bônus e o que aconteceu com ela (ADR-0038). Mudar o
+ * bônus precisa do sim de todos os adultos da casa, e este é o registro que
+ * todos eles veem: quem propôs, quem aprovou, quem recusou e quando.
+ *
+ * `aprovadaPor` é a lista de quem disse sim, na ordem; um id que não está mais
+ * entre os moradores é de quem saiu da casa.
+ */
+export const mudancaDoBonusSchema = z.object({
+  id: uuidSchema,
+  de: bonusLidoSchema,
+  para: bonusLidoSchema,
+  estado: estadoDaMudancaDoBonusSchema,
+  propostaPor: uuidSchema.nullable(),
+  aprovadaPor: z.array(uuidSchema),
+  /** Quem recusou ou cancelou. */
+  decididaPor: uuidSchema.nullable(),
+  criadaEm: z.iso.datetime(),
+  decididaEm: z.iso.datetime().nullable(),
+  /** Até quando a pendente espera; depois expira sem mudar nada. */
+  expiraEm: z.iso.datetime(),
+})
+
+export type MudancaDoBonus = z.infer<typeof mudancaDoBonusSchema>
+
+/**
+ * `GET /api/casa/bonus/mudancas` (só adulto): o bônus de agora, a proposta que
+ * espera aprovação (no máximo uma) e as decididas, das mais novas para as mais
+ * antigas. As rotas de propor, aprovar e recusar devolvem o mesmo.
+ */
+export const mudancasDoBonusSchema = z.object({
+  atual: bonusLidoSchema,
+  pendente: mudancaDoBonusSchema.nullable(),
+  historico: z.array(mudancaDoBonusSchema),
+})
+
+export type MudancasDoBonus = z.infer<typeof mudancasDoBonusSchema>
 
 /**
  * Pontos que uma conclusão desta tarefa vale AGORA.
@@ -67,25 +133,38 @@ export function pontosDaTarefa(tarefa: {
   bonusDetestada: boolean
   /** Todos os adultos marcaram "Detesto" (ADR-0036). Calculado no servidor. */
   bonusAutomatico?: boolean
+  /** O bônus da casa agora (ADR-0038); 0 se desligado. Sem o campo, o padrão. */
+  valorDoBonus?: number
 }): number {
   // Uma estrela, um ponto (ADR-0027): a UI mostra estrelas, e o servidor
   // grava `conclusoes.pontos` a partir DAQUI. O cliente pode calcular para
   // mostrar, mas o que vale é o que o handler calcula ao concluir.
   const base = tarefa.peso
-  return base + (temBonus(tarefa) ? BONUS_DA_TAREFA_DETESTADA : 0)
+  return base + (temBonus(tarefa) ? valorDoBonusDe(tarefa) : 0)
 }
 
 /**
  * Se a tarefa dá o bônus de detestada a quem está da vez: só em Rodízio, com
  * a marca manual (ADR-0010) ou porque todos os adultos detestam (ADR-0036). Os
- * dois são o mesmo +2, nunca somados.
+ * dois são o mesmo bônus, nunca somados. Com o bônus desligado na casa
+ * (ADR-0038), `valorDoBonus` chega 0 e nenhuma tarefa tem bônus.
  */
 export function temBonus(tarefa: {
   modo: ModoDeTarefa
   bonusDetestada: boolean
   bonusAutomatico?: boolean
+  valorDoBonus?: number
 }): boolean {
-  return tarefa.modo === 'rodizio' && (tarefa.bonusDetestada || tarefa.bonusAutomatico === true)
+  return (
+    tarefa.modo === 'rodizio' &&
+    valorDoBonusDe(tarefa) > 0 &&
+    (tarefa.bonusDetestada || tarefa.bonusAutomatico === true)
+  )
+}
+
+/** Quanto o bônus vale na casa da tarefa. Sem o campo (servidor antigo), o padrão. */
+export function valorDoBonusDe(tarefa: { valorDoBonus?: number }): number {
+  return tarefa.valorDoBonus ?? BONUS_DA_TAREFA_DETESTADA
 }
 
 /**
@@ -127,6 +206,12 @@ export const tarefaSchema = z.object({
    * formulário edita. `false` com servidor antigo.
    */
   bonusAutomatico: z.boolean().default(false),
+  /**
+   * Quanto o bônus vale na casa agora (ADR-0038): os pontos do ajuste, ou 0 se
+   * a casa desligou o bônus. Vem em toda tarefa, tenha ela bônus ou não, para o
+   * formulário dizer quanto a marca dá. Servidor antigo não manda: vale o +2.
+   */
+  valorDoBonus: z.number().int().min(0).default(BONUS_DA_TAREFA_DETESTADA),
   recorrencia: recorrenciaDeTarefaSchema,
   /** ISO 8601 com fuso. Só em tarefa única; passar dele não muda nada no servidor. */
   prazo: z.iso.datetime().nullable(),

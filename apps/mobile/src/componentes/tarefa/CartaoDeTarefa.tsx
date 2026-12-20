@@ -1,4 +1,4 @@
-import { BONUS_DA_TAREFA_DETESTADA, pontosDaTarefa, temBonus, type MoradorPublico, type Tarefa } from '@casa/contracts'
+import { pontosDaTarefa, temBonus, valorDoBonusDe, type MoradorPublico, type Tarefa } from '@casa/contracts'
 import { Pressable, Text, View } from 'react-native'
 import { Botao } from '../../design-system/componentes/Botao'
 import { Cartao } from '../../design-system/componentes/Cartao'
@@ -48,7 +48,8 @@ export function CartaoDeTarefa({
   esperandoAdulto = false,
 }: Props) {
   const estilos = useEstilos()
-  // Marca manual ou todos os adultos detestam (ADR-0036): o mesmo +2.
+  // Marca manual ou todos os adultos detestam (ADR-0036): o mesmo bônus, no
+  // valor que a casa ajustou (ADR-0038). Casa com o bônus desligado: nenhum.
   const comBonus = temBonus(tarefa)
   // Feita hoje, ninguém marca de novo até amanhã (ADR-0028): sem botão, mais
   // apagada, e o servidor recusaria de qualquer jeito.
@@ -83,7 +84,7 @@ export function CartaoDeTarefa({
           <View style={estilos.linha}>
             <Icone nome="flame" tamanho={14} cor="coral" />
             <Text style={estilos.bonus}>
-              Todo mundo detesta: +{BONUS_DA_TAREFA_DETESTADA} de bônus para quem fizer
+              Todo mundo detesta: +{valorDoBonusDe(tarefa)} de bônus para quem fizer
             </Text>
           </View>
         ) : null}
