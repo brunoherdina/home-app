@@ -9,6 +9,7 @@ import { criaConvite, entraComConvite } from '../casa/convite.js'
 import { criaCrianca } from '../casa/crianca.js'
 import { criaTarefa, listaTarefas } from './servico.js'
 import { gravaMinhaPreferencia } from './preferencia.js'
+import { gravaMeuCompartilhamento } from './marcasDaCasa.js'
 import { concluiTarefa } from './conclusao.js'
 
 /**
@@ -112,14 +113,20 @@ afterAll(async () => {
   await Promise.all([pool.end(), admin.end()])
 })
 
+/** Os adultos ligam a própria chave de quem vê (ADR-0037): o bônus só conta quem deixa ver. */
+async function deixamVer(...adultos: string[]) {
+  for (const adulto of adultos) await comoApp(adulto, (db) => gravaMeuCompartilhamento(db, { outrosVeem: true }))
+}
+
 async function bonusDe(moradorId: string, tarefaId: string): Promise<boolean | undefined> {
   const lista = await comoApp(moradorId, (db) => listaTarefas(db))
   return lista.find((t) => t.id === tarefaId)?.bonusAutomatico
 }
 
 describe('o bônus liga sozinho quando todos os adultos detestam (ADR-0036)', () => {
-  it('em rodízio, todos os adultos detestam: liga, e concluir vale o +2', async () => {
+  it('em rodízio, todos os adultos deixam ver e detestam: liga, e concluir vale o +2', async () => {
     const { ana, beto, lia } = await casaDeTres()
+    await deixamVer(ana, beto)
     const lixo = await comoApp(ana, (db) =>
       criaTarefa(db, tarefa({ titulo: 'Levar o lixo', peso: 3, modo: 'rodizio', responsavelId: ana })),
     )
@@ -141,6 +148,7 @@ describe('o bônus liga sozinho quando todos os adultos detestam (ADR-0036)', ()
 
   it('basta um adulto não detestar para desligar', async () => {
     const { ana, beto } = await casaDeTres()
+    await deixamVer(ana, beto)
     const lixo = await comoApp(ana, (db) =>
       criaTarefa(db, tarefa({ titulo: 'Levar o lixo', peso: 3, modo: 'rodizio', responsavelId: ana })),
     )
@@ -172,8 +180,25 @@ describe('o bônus liga sozinho quando todos os adultos detestam (ADR-0036)', ()
     expect(await bonusDe(ana, lixo.id)).toBe(false)
   })
 
+  it('todos detestam, mas um adulto não deixa ver: não liga (ADR-0037)', async () => {
+    const { ana, beto } = await casaDeTres()
+    await deixamVer(ana)
+    const lixo = await comoApp(ana, (db) =>
+      criaTarefa(db, tarefa({ titulo: 'Levar o lixo', peso: 3, modo: 'rodizio', responsavelId: ana })),
+    )
+    await comoApp(ana, (db) => gravaMinhaPreferencia(db, lixo.id, { valor: 'detesto' }))
+    await comoApp(beto, (db) => gravaMinhaPreferencia(db, lixo.id, { valor: 'detesto' }))
+    expect(await bonusDe(ana, lixo.id)).toBe(false)
+    expect((await comoApp(ana, (db) => concluiTarefa(db, lixo.id))).pontos).toBe(3)
+
+    // O Beto liga a chave dele: agora todos deixam ver, e o bônus liga.
+    await deixamVer(beto)
+    expect(await bonusDe(ana, lixo.id)).toBe(true)
+  })
+
   it('a marca manual continua valendo sozinha, e as duas juntas são um +2 só', async () => {
     const { ana, beto } = await casaDeTres()
+    await deixamVer(ana, beto)
     const lixo = await comoApp(ana, (db) =>
       criaTarefa(
         db,

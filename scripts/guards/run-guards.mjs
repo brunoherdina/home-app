@@ -221,7 +221,9 @@ const guardas = [
     nome: 'api: preferencias.morador_id entra no WHERE, nunca sai no SELECT, e marca não se conta',
     dirs: [API],
     extensoes: ['.ts'],
-    isento: () => false,
+    // ADR-0037: um arquivo só mostra a marca de alguém, e quem decide o que
+    // volta é a policy de leitura (0026), não ele. Fora dele, a regra segue.
+    isento: (rel) => rel.endsWith(`tarefas${sep}marcasDaCasa.ts`),
     padrao:
       /\bselect\s*\(\s*\{[^}]*preferencias\.moradorId|\bselect\s*\(\s*\)\s*\.from\s*\(\s*preferencias\b|\bquery\.preferencias\b|\bselect\b[^;`]{0,200}?\bmorador_id\b[^;`]{0,200}?\bfrom\s+"?preferencias\b|\b(count|sum)\s*\([^)]*preferencias\.|\bgroupBy\s*\([^)]*preferencias\./i,
     dica: 'leia só a SUA marca (`where morador_id = eu`), projetando o valor; nada de contagem por tarefa (ADR-0035, manifesto §2.2)',

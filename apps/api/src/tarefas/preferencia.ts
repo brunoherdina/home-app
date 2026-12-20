@@ -1,7 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm'
 import type { MinhaPreferencia, MinhasPreferencias, Preferencia } from '@casa/contracts'
 import type { CasaDb } from '../plugins/withUser.js'
-import { exigeAdulto, moradorDaTransacao } from '../db/identidade.js'
+import { moradorDaTransacao } from '../db/identidade.js'
 import { preferencias, tarefas } from '../db/schema.js'
 import { TarefaNaoEncontradaError } from './servico.js'
 
@@ -12,8 +12,8 @@ import { TarefaNaoEncontradaError } from './servico.js'
  * marca de outra pessoa — nem para a fatia do bônus, que vai perguntar ao
  * banco só um sim ou não por tarefa.
  *
- * Por enquanto é coisa de adulto: a criança recebe 403 (`SO_ADULTO`), e a
- * policy de INSERT recusa de qualquer jeito.
+ * Desde a fatia 5 (ADR-0037) a criança também marca. Quem vê a marca de
+ * quem é a policy de leitura de 0026; ver `marcasDaCasa.ts`.
  */
 
 /**
@@ -33,7 +33,6 @@ function comoPreferencia(valor: string | undefined): MinhaPreferencia {
 
 /** `GET /api/tarefas/:id/preferencia` — a minha marca, ou `null` (tanto faz). */
 export async function leMinhaPreferencia(db: CasaDb, tarefaId: string): Promise<MinhaPreferencia> {
-  await exigeAdulto(db)
   await exigeTarefaDaCasa(db, tarefaId)
   const [linha] = await db
     .select({ valor: preferencias.valor })
@@ -52,7 +51,6 @@ export async function gravaMinhaPreferencia(
   tarefaId: string,
   dados: MinhaPreferencia,
 ): Promise<MinhaPreferencia> {
-  await exigeAdulto(db)
   await exigeTarefaDaCasa(db, tarefaId)
 
   if (dados.valor === null) {
@@ -85,7 +83,6 @@ export async function gravaMinhaPreferencia(
  * repete para a leitura dizer o que faz. A projeção não tem `morador_id`.
  */
 export async function leMinhasPreferencias(db: CasaDb): Promise<MinhasPreferencias> {
-  await exigeAdulto(db)
   const linhas = await db
     .select({ tarefaId: preferencias.tarefaId, valor: preferencias.valor })
     .from(preferencias)

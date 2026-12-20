@@ -1553,6 +1553,8 @@ A marca é só guardada. Nas próximas fatias do plano:
 
 ## ADR-0036 — O bônus da tarefa detestada liga sozinho quando todos os adultos detestam
 
+> [!note] Desde o [ADR-0037](#adr-0037--quem-vê-o-curto-e-o-detesto-uma-chave-por-adulto-e-uma-por-criança), conta só quem deixa ver as marcas: liga quando todos os adultos ligaram a chave e detestam.
+
 **Data:** 2026-12-20 · **Status:** ✅ Aceito (fatia 2 de 5 do ADR-0035) · **Completa o** [ADR-0010](#adr-0010--rodízio-com-bônus-de-pontos-para-tarefa-detestada)
 
 ### Contexto
@@ -1594,6 +1596,55 @@ exigir três adultos, desligaria a função na casa do Bruno.
 - O APK antigo ignora `bonusAutomatico`: mostra o cartão sem o bônus automático, mas o servidor dá o
   +2 ao concluir. A tela certa vem com o APK novo.
 - Se um adulto entra na casa, o bônus automático desliga até ele marcar "Detesto" também.
+
+## ADR-0037 — Quem vê o "Curto" e o "Detesto": uma chave por adulto e uma por criança
+
+**Data:** 2026-12-20 · **Status:** ✅ Aceito (fatia 5 do ADR-0035) · **Ajusta o** [ADR-0035](#adr-0035--cada-pessoa-marca-curto-ou-detesto-na-tarefa-e-só-ela-vê)
+
+### Contexto
+
+O plano do ADR-0035 deixava para o Bruno decidir como a criança entra: o que ela marca fica só com ela,
+um adulto vê, ou ela fica de fora. Em 2026-12-20 ele pediu, em vez disso, duas configurações: uma que
+define se os outros adultos podem ver o que foi marcado, e outra para as crianças.
+
+### Decisão
+
+- **As duas nascem desligadas.** Sem mexer em nada, continua valendo o ADR-0035: só quem marcou vê.
+- **Adulto: cada um decide sobre as PRÓPRIAS marcas** (`moradores.mostra_preferencias`, 0026), em
+  "O que você curte e detesta". Ligada, os outros adultos da casa veem o que ele marcou. Uma chave
+  única da casa deixaria um adulto expor a marca do outro sem ele querer, e é por isso que ela é de
+  cada um.
+- **Criança: um adulto decide, por criança** (`ajustes_da_crianca.adultos_veem_preferencias`), nos
+  Ajustes dela. Ligada, os adultos da casa veem o que ela marcou. A criança não muda a chave; a tela
+  dela só conta se os adultos veem.
+- **A criança passa a marcar**, na mesma tela "O que você curte e detesta", aberta pela aba de trocas
+  dela, com as tarefas que aparecem para ela.
+- **Criança nunca vê a marca de ninguém**, nem a de um adulto que ligou a chave.
+- **A RLS decide** (ADR-0002): a policy de leitura de `preferencias` mostra a própria linha ou, para
+  quem é adulto, a de um adulto que ligou a chave ou de uma criança cuja chave está ligada. As de
+  marcar e trocar deixam de exigir adulto e continuam só na própria linha.
+- **Onde aparece:** na tela da tarefa, embaixo do "O que você acha dela?", em "Quem deixa ver o que
+  marcou" (nome e "curte" ou "detesta"). Nunca contagem.
+- **Rotas:** `GET /api/tarefas/:id/marcas` (só adulto), `GET` e `PUT /api/eu/compartilhamento`, `GET`
+  e `PUT /api/casa/criancas/:id/compartilhamento` (só adulto). A chave da criança é rota à parte, e
+  não um campo novo nos ajustes, porque o contrato dos ajustes é estrito e o APK atual quebraria.
+- **A guarda 11 isenta um arquivo só** (`tarefas/marcasDaCasa.ts`), o único que projeta
+  `preferencias.morador_id`, e o que ele devolve é o que a policy deixa.
+
+### E o bônus automático (ADR-0036)
+
+O bônus que liga sozinho passa a contar **só quem deixa ver**: ele liga quando todos os adultos da casa
+ligaram a própria chave e detestam a tarefa. O Bruno escolheu assim em 2026-12-20. Sem isso, numa casa de
+dois adultos, o bônus mostraria se o outro detesta uma tarefa de rodízio mesmo com a chave dele
+desligada. A função `todos_os_adultos_detestam()` é redefinida na 0026; a definição da 0025 volta no
+down.
+
+### Consequências
+
+- Marcas que a criança faz ficam na tabela; se a 0026 for desfeita, a policy volta a ser só de adulto
+  e elas ficam visíveis só para ela.
+- O APK atual não conhece as chaves: quem usa o APK antigo continua vendo só a própria marca, que é o
+  padrão.
 
 ## Decisões ainda em aberto
 

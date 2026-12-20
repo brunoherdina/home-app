@@ -4,9 +4,11 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Chips, type Opcao } from '../../design-system/componentes/Chips'
 import { cores, espacos, textos } from '../../design-system/tokens'
 import {
+  buscaMeuCompartilhamento,
   buscaMinhaPreferencia,
   chaveDaPreferencia,
   chaveDasMinhasPreferencias,
+  chaveDoCompartilhamento,
   gravaMinhaPreferencia,
 } from '../../lib/api/tarefas'
 import { mensagemDoErro } from '../../lib/erros'
@@ -41,6 +43,11 @@ export function MinhaPreferencia({ tarefaId }: { tarefaId: string }) {
   const cache = useQueryClient()
   const chave = [...chaveDaPreferencia, tarefaId]
   const consulta = useQuery({ queryKey: chave, queryFn: () => buscaMinhaPreferencia(tarefaId) })
+  // Quem vê o que eu marco (ADR-0037): a legenda diz a verdade.
+  const compartilhamento = useQuery({
+    queryKey: [...chaveDoCompartilhamento, 'eu'],
+    queryFn: buscaMeuCompartilhamento,
+  })
 
   const gravacao = useMutation({
     mutationFn: (marca: Marca) => gravaMinhaPreferencia(tarefaId, marca),
@@ -71,7 +78,11 @@ export function MinhaPreferencia({ tarefaId }: { tarefaId: string }) {
         aoEscolher={(escolha) => gravacao.mutate(comoMarca(escolha))}
         erro={gravacao.error ? mensagemDoErro(gravacao.error) : undefined}
       />
-      <Text style={estilos.explicacao}>Só você vê o que marcou. Ninguém da casa fica sabendo.</Text>
+      <Text style={estilos.explicacao}>
+        {compartilhamento.data?.outrosVeem
+          ? 'Os outros adultos da casa veem o que você marcou. Isso se muda em "O que você curte e detesta", na aba Casa.'
+          : 'Só você vê o que marcou. Ninguém da casa fica sabendo.'}
+      </Text>
     </View>
   )
 }

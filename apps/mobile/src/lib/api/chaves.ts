@@ -31,6 +31,12 @@ export const chaveDosAjustes = ['ajustes'] as const
 export const chaveDaPreferencia = ['preferencia'] as const
 /** Todas as MINHAS marcas (fatia 3), ao lado das de cada tarefa. */
 export const chaveDasMinhasPreferencias = [...chaveDaPreferencia, 'minhas'] as const
+/**
+ * Se outros veem as marcas de curto e detesto (ADR-0037):
+ * `[...chaveDoCompartilhamento, 'eu']` para a minha, `[..., criancaId]` para a
+ * de uma criança (no aparelho do adulto).
+ */
+export const chaveDoCompartilhamento = ['compartilhamento'] as const
 /** O e-mail da própria conta e se já foi confirmado (ADR-0025). */
 export const chaveDoEmail = ['conta', 'email'] as const
 

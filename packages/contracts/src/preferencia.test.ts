@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { minhaPreferenciaSchema, minhasPreferenciasSchema } from './preferencia'
+import { compartilhamentoSchema, marcasDaCasaSchema, minhaPreferenciaSchema, minhasPreferenciasSchema } from './preferencia'
 
 describe('minha preferência numa tarefa (ADR-0035)', () => {
   it('curto, detesto ou nada (tanto faz)', () => {
@@ -29,5 +29,20 @@ describe('todas as minhas marcas (ADR-0035, fatia 3)', () => {
     expect(
       minhasPreferenciasSchema.safeParse({ preferencias: [{ tarefaId, valor: 'curto', moradorId: tarefaId }] }).success,
     ).toBe(false)
+  })
+})
+
+describe('quem vê as marcas (ADR-0037)', () => {
+  const id = '11111111-1111-4111-8111-111111111111'
+
+  it('a chave é um booleano, e nada mais', () => {
+    expect(compartilhamentoSchema.safeParse({ outrosVeem: true }).success).toBe(true)
+    expect(compartilhamentoSchema.safeParse({ outrosVeem: 'sim' }).success).toBe(false)
+    expect(compartilhamentoSchema.safeParse({ outrosVeem: false, moradorId: id }).success).toBe(false)
+  })
+
+  it('as marcas da casa: pessoa e valor, sem contagem', () => {
+    expect(marcasDaCasaSchema.safeParse({ marcas: [{ moradorId: id, valor: 'detesto' }] }).success).toBe(true)
+    expect(marcasDaCasaSchema.safeParse({ marcas: [], quantosDetestam: 1 }).success).toBe(false)
   })
 })
