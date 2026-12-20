@@ -398,7 +398,8 @@ alternativa maior de propósito:
 
 > [!note] Curto e detesto começaram em 2026-12-20 (ADR-0035)
 > Fatia 1: cada adulto marca "Curto" ou "Detesto" na tela da tarefa, e só ele vê
-> (`preferencias`, migration 0024). Ainda não muda bônus nem lista. Próximas fatias no ADR-0035 e no
+> (`preferencias`, migration 0024). Fatia 2: o bônus do ADR-0010 liga sozinho quando todos os
+> adultos detestam a tarefa em rodízio (ADR-0036, migration 0025). Próximas fatias no ADR-0035 e no
 > Claude Doc "Casa: curte e detesta nas tarefas".
 
 - **DoD:** frustração influencia a distribuição com **zero atribuição**; aspiração "pra mim" nunca

@@ -265,6 +265,7 @@ describe('editar tarefa', () => {
       modo: 'rodizio',
       responsavelId: par,
       bonusDetestada: true,
+      bonusAutomatico: false,
       recorrencia: 'recorrente',
       prazo: null,
       hoje: 'livre',

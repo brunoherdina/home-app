@@ -106,6 +106,11 @@ type Props = {
    * "Salvar".
    */
   fimExtra?: ReactNode
+  /**
+   * Todos os adultos marcaram "Detesto" nesta tarefa (ADR-0036): o bônus já
+   * vale sem a marca manual. Só na edição; o servidor calcula.
+   */
+  bonusAutomatico?: boolean
 }
 
 /**
@@ -131,6 +136,7 @@ export function FormularioDeTarefa({
   erro,
   rodapeExtra,
   fimExtra,
+  bonusAutomatico = false,
 }: Props) {
   const { handleSubmit, setValue, getValues, watch, formState, control } = useForm<
     FormularioDaTarefa,
@@ -354,6 +360,12 @@ export function FormularioDeTarefa({
                 Quem fizer ganha +{pontosPorExtenso(BONUS_DA_TAREFA_DETESTADA)} de bônus. Só existe no
                 rodízio, para a tarefa ruim girar entre todos.
               </Text>
+              {bonusAutomatico ? (
+                <Text style={estilos.explicacao}>
+                  Todos os adultos da casa marcaram que detestam esta tarefa, então o bônus já vale mesmo com
+                  isto desligado.
+                </Text>
+              ) : null}
               {fieldState.error ? <Text style={estilos.erro}>{fieldState.error.message}</Text> : null}
             </View>
           )}
