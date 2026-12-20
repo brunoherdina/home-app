@@ -61,8 +61,8 @@ describe('mudança do bônus (ADR-0038)', () => {
       aprovadaPor: [ANA, BETO],
       decididaEm: '2026-12-19T18:00:00.000Z',
     })
-    expect(linhaDoRegistro(aprovada, moradores)).toBe('sex., 19/12 · de +2 pontos para +4 pontos · aprovada por Ana e Beto')
+    expect(linhaDoRegistro(aprovada, moradores)).toBe('sáb., 19/12 · de +2 pontos para +4 pontos · aprovada por Ana e Beto')
     const recusada = mudanca({ estado: 'recusada', decididaPor: BETO, decididaEm: '2026-12-19T18:00:00.000Z' })
-    expect(linhaDoRegistro(recusada, moradores)).toBe('sex., 19/12 · de +2 pontos para +4 pontos · recusada por Beto')
+    expect(linhaDoRegistro(recusada, moradores)).toBe('sáb., 19/12 · de +2 pontos para +4 pontos · recusada por Beto')
   })
 })
