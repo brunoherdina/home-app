@@ -43,6 +43,14 @@ export const casas = pgTable('casas', {
   nome: text('nome').notNull(),
   tipo: tipoDeCasa('tipo').notNull(),
   criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  /**
+   * O bônus da tarefa detestada (ADR-0010, ADR-0036) como ajuste da casa
+   * (ADR-0038): ligado ou não, e quantos pontos vale. Os padrões são o +2 fixo
+   * de antes. Só estas duas colunas têm UPDATE do casa_app, e só de adulto
+   * (policy em 0027); o CHECK `bonus_de_1_a_5` é escrito à mão.
+   */
+  bonusAtivo: boolean('bonus_ativo').notNull().default(true),
+  bonusPontos: smallint('bonus_pontos').notNull().default(2),
 })
 
 export const moradores = pgTable(

@@ -101,10 +101,11 @@ estrutura() { # asserções que valem depois de todo up
   afirma "casa_app executa casa_atual()" "t" \
     "$(como_owner -c "select has_function_privilege('casa_app','casa_atual()','EXECUTE')")"
 
-  # ── casas: casa_app só lê. A segunda policy é a de INSERT do casa_owner, que
+  # ── casas: casa_app lê. A segunda policy é a de INSERT do casa_owner, que
   # existe só para o INSERT de dentro de cria_casa() passar pelo FORCE RLS
-  # (0003) — casa_app continua sem INSERT, que é o ponto.
-  afirma "duas policies em casas" "2" \
+  # (0003) — casa_app continua sem INSERT, que é o ponto. A terceira é a de
+  # UPDATE do bônus (0027), só nas duas colunas dele.
+  afirma "três policies em casas" "3" \
     "$(como_owner -c "select count(*) from pg_policies where tablename='casas'")"
   afirma "casa_app lê casas" "t" \
     "$(como_owner -c "select has_table_privilege('casa_app','casas','SELECT')")"
@@ -439,6 +440,16 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select has_column_privilege('casa_app','moradores','mostra_preferencias','UPDATE')")"
   afirma "a leitura de preferencias olha as duas chaves" "t" \
     "$(como_owner -c "select qual ilike '%mostra_preferencias%' and qual ilike '%adultos_veem_preferencias%' from pg_policies where policyname='le_a_propria_preferencia'")"
+
+  # ── 0027 (ADR-0038): o bônus é ajuste da casa, ligado e valendo 2 por padrão.
+  afirma "bônus nasce ligado e valendo 2" "true|2" \
+    "$(como_owner -c "select (select column_default from information_schema.columns where table_name='casas' and column_name='bonus_ativo'), (select column_default from information_schema.columns where table_name='casas' and column_name='bonus_pontos')")"
+  afirma "casa_app muda só as colunas do bônus em casas" "t|t|f|f|f" \
+    "$(como_owner -c "select has_column_privilege('casa_app','casas','bonus_ativo','UPDATE'), has_column_privilege('casa_app','casas','bonus_pontos','UPDATE'), has_column_privilege('casa_app','casas','nome','UPDATE'), has_column_privilege('casa_app','casas','tipo','UPDATE'), has_column_privilege('casa_app','casas','id','UPDATE')")"
+  afirma "bônus de 1 a 5 (CHECK)" "1" \
+    "$(como_owner -c "select count(*) from pg_constraint where conname='bonus_de_1_a_5'")"
+  afirma "só adulto muda o bônus (policy)" "t" \
+    "$(como_owner -c "select qual ilike '%papel_atual()%adulto%' from pg_policies where policyname='adulto_ajusta_o_bonus_da_casa'")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"

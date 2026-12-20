@@ -37,6 +37,8 @@ export const chaveDasMinhasPreferencias = [...chaveDaPreferencia, 'minhas'] as c
  * de uma criança (no aparelho do adulto).
  */
 export const chaveDoCompartilhamento = ['compartilhamento'] as const
+/** O bônus da tarefa detestada como ajuste da casa (ADR-0038). */
+export const chaveDoBonus = ['casa', 'bonus'] as const
 /** O e-mail da própria conta e se já foi confirmado (ADR-0025). */
 export const chaveDoEmail = ['conta', 'email'] as const
 

@@ -432,6 +432,20 @@ afirma "nem ver não deixa a Carla mudar a marca da Ana" "" \
   "$(como_app "begin; set local app.current_user_id = '$CARLA'; update preferencias set valor = 'curto' where morador_id = '$ANA' returning 1; commit;" | tr -d '[:space:]')"
 como_app "begin; set local app.current_user_id = '$ANA'; update moradores set mostra_preferencias = false where id = '$ANA'; delete from preferencias; commit;" >/dev/null
 
+echo "Épico 4 — o bônus da tarefa detestada é ajuste da casa (ADR-0038)"
+
+# 28. A Ana muda o bônus da PRÓPRIA casa; o Bruno, de outra casa, não muda o
+# dela; e o UPDATE em casas para nessas duas colunas: o nome continua fora.
+afirma "Ana muda o bônus da casa A" "1" \
+  "$(como_app "begin; set local app.current_user_id = '$ANA'; update casas set bonus_pontos = 4 where id = '$CASA_A' returning 1; commit;" | tr -d '[:space:]')"
+afirma "Bruno não muda o bônus da casa A" "" \
+  "$(como_app "begin; set local app.current_user_id = '$BRU'; update casas set bonus_ativo = false where id = '$CASA_A' returning 1; commit;" | tr -d '[:space:]')"
+contem "o UPDATE em casas não chega ao nome" "permission denied" \
+  "$(como_app "begin; set local app.current_user_id = '$ANA'; update casas set nome = 'x' where id = '$CASA_A'; commit;")"
+contem "bônus fora de 1 a 5 é recusado" "bonus_de_1_a_5" \
+  "$(como_app "begin; set local app.current_user_id = '$ANA'; update casas set bonus_pontos = 6 where id = '$CASA_A'; commit;")"
+como_admin "update casas set bonus_ativo = true, bonus_pontos = 2 where id = '$CASA_A'" >/dev/null
+
 if ((falhas > 0)); then
   echo; echo "$falhas asserção(ões) falharam — a RLS está decorativa."
   exit 1

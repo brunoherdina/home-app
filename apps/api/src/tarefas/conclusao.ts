@@ -6,7 +6,7 @@ import { conclusoes, moradores, tarefas } from '../db/schema.js'
 import { ErroHttp } from '../erros.js'
 import { proximoDaVez } from './rodizio.js'
 import { TarefaNaoEncontradaError } from './servico.js'
-import { bonusAutomatico, situacaoDeHoje } from '../casa/servico.js'
+import { bonusAutomatico, situacaoDeHoje, valorDoBonus } from '../casa/servico.js'
 
 /**
  * `POST /api/tarefas/:id/conclusoes` — alguém da casa fez a tarefa.
@@ -112,6 +112,7 @@ export async function registraConclusao(
       responsavelId: tarefas.responsavelId,
       bonusDetestada: tarefas.bonusDetestada,
       bonusAutomatico: bonusAutomatico(),
+      valorDoBonus: valorDoBonus(),
       recorrencia: tarefas.recorrencia,
     })
     .from(tarefas)

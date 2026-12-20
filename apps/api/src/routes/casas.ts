@@ -2,6 +2,7 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
 import { z } from 'zod'
 import {
+  bonusDaCasaSchema,
   casaPovoadaSchema,
   casaSchema,
   conviteSchema,
@@ -13,6 +14,7 @@ import {
   pareamentoSchema,
   uuidSchema,
 } from '@casa/contracts'
+import { gravaBonusDaCasa, leBonusDaCasa } from '../casa/bonus.js'
 import { cancelaConvite, criaConvite, entraComConvite } from '../casa/convite.js'
 import { criaCrianca, geraPareamento, removeCrianca, revogaSessoesDaCrianca } from '../casa/crianca.js'
 import { criaCasa, leCasaPovoada } from '../casa/servico.js'
@@ -141,6 +143,19 @@ export const rotasCasa: FastifyPluginAsync = async (app) => {
     const { id } = valida(parametrosDeCrianca, request.params)
     await request.withUser((db) => removeCrianca(db, id))
     return reply.status(204).send()
+  })
+
+  /** ADR-0038 — o bônus da tarefa detestada: ligado ou não, e quanto vale. */
+  app.get('/casa/bonus', async (request, reply) => {
+    const bonus = await request.withUser((db) => leBonusDaCasa(db))
+    return reply.send(bonusDaCasaSchema.parse(bonus))
+  })
+
+  /** Só adulto muda (policy de 0027); 1 a 5 pontos, o mesmo teto do peso. */
+  app.put('/casa/bonus', async (request, reply) => {
+    const dados = valida(bonusDaCasaSchema, request.body)
+    const bonus = await request.withUser((db) => gravaBonusDaCasa(db, dados))
+    return reply.send(bonusDaCasaSchema.parse(bonus))
   })
 
   app.get('/casa', async (request, reply) => {

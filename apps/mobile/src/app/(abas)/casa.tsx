@@ -10,6 +10,7 @@ import { EscolhaDeTema } from '../../componentes/EscolhaDeTema'
 import { MinhasTrocas } from '../../componentes/recompensas/MinhasTrocas'
 import { Recompensas } from '../../componentes/recompensas/Recompensas'
 import { SemConexao } from '../../componentes/SemConexao'
+import { BonusDaCasa } from '../../componentes/tarefa/BonusDaCasa'
 import { Avatar } from '../../design-system/componentes/Avatar'
 import { Botao } from '../../design-system/componentes/Botao'
 import { Cartao } from '../../design-system/componentes/Cartao'
@@ -208,6 +209,11 @@ export default function Casa() {
               aoTocar={() => router.push('/casa/preferencias')}
             />
             <Text style={estilos.nota}>Lá você também escolhe se os outros adultos veem o que você marcou.</Text>
+          </View>
+          {/* O bônus da tarefa detestada é ajuste da casa (ADR-0038). */}
+          <View style={estilos.secao}>
+            <Text style={estilos.rotulo}>Bônus</Text>
+            <BonusDaCasa />
           </View>
         </>
       ) : (

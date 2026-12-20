@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
   BONUS_DA_TAREFA_DETESTADA,
+  BONUS_MAXIMO,
+  BONUS_MINIMO,
+  bonusDaCasaSchema,
   criarTarefaSchema,
   editarTarefaSchema,
   pesoDeTarefaSchema,
   pontosDaTarefa,
   tarefaSchema,
+  temBonus,
 } from './tarefa'
 
 const RESPONSAVEL = '6f1d2a3c-1111-4aaa-8bbb-000000000001'
@@ -126,6 +130,7 @@ describe('tarefa obrigatória (ADR-0030)', () => {
       prazo: null,
     })
     expect(lida).toMatchObject({ obrigatoria: false, diasDaSemana: null, inicio: null, fim: null, valeHoje: true })
+    expect(lida.valorDoBonus).toBe(BONUS_DA_TAREFA_DETESTADA)
   })
 })
 
@@ -155,6 +160,30 @@ describe('pontos', () => {
     )
     expect(pontosDaTarefa({ peso: 2, modo: 'fixo', bonusDetestada: false, bonusAutomatico: true })).toBe(2)
   })
+
+  it('o bônus vale o que a casa ajustou, e some com a casa desligada (ADR-0038)', () => {
+    const detestada = { peso: 2, modo: 'rodizio', bonusDetestada: true } as const
+    expect(pontosDaTarefa({ ...detestada, valorDoBonus: 4 })).toBe(6)
+    expect(pontosDaTarefa({ ...detestada, bonusAutomatico: true, valorDoBonus: 1 })).toBe(3)
+    expect(pontosDaTarefa({ ...detestada, valorDoBonus: 0 })).toBe(2)
+    expect(temBonus({ ...detestada, valorDoBonus: 0 })).toBe(false)
+    expect(temBonus({ ...detestada, valorDoBonus: 3 })).toBe(true)
+    expect(pontosDaTarefa({ peso: 2, modo: 'fixo', bonusDetestada: false, valorDoBonus: 5 })).toBe(2)
+  })
+})
+
+describe('bônus da casa', () => {
+  it('liga ou desliga, e vale de 1 a 5 pontos', () => {
+    for (const pontos of [BONUS_MINIMO, 2, BONUS_MAXIMO]) {
+      expect(bonusDaCasaSchema.safeParse({ ativo: true, pontos }).success).toBe(true)
+    }
+    for (const pontos of [0, 6, 2.5, '2']) {
+      expect(bonusDaCasaSchema.safeParse({ ativo: true, pontos }).success).toBe(false)
+    }
+    expect(bonusDaCasaSchema.safeParse({ ativo: false, pontos: 2 }).success).toBe(true)
+    expect(bonusDaCasaSchema.safeParse({ ativo: true }).success).toBe(false)
+    expect(bonusDaCasaSchema.safeParse({ ativo: true, pontos: 2, casaId: 'x' }).success).toBe(false)
+  })
 })
 
 describe('tarefa lida', () => {
@@ -170,6 +199,7 @@ describe('tarefa lida', () => {
       'responsavelId',
       'bonusDetestada',
       'bonusAutomatico',
+      'valorDoBonus',
       'recorrencia',
       'prazo',
       'hoje',

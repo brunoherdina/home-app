@@ -1,6 +1,8 @@
 import {
+  bonusDaCasaSchema,
   casaPovoadaSchema,
   casaSchema,
+  type BonusDaCasa,
   type Casa,
   type CasaPovoada,
   type CriarCasa,
@@ -8,7 +10,7 @@ import {
 import { ErroDaApi, requisita } from './cliente'
 
 /** Chave única da casa no cache — a tela e o boot leem a MESMA entrada. */
-export { chaveDaCasa } from './chaves'
+export { chaveDaCasa, chaveDoBonus } from './chaves'
 
 /**
  * `null` = a conta existe e ainda não tem casa.
@@ -44,5 +46,19 @@ export function criaCasa(dados: CriarCasa): Promise<Casa> {
     method: 'POST',
     body: JSON.stringify(dados),
     valida: (dado) => casaSchema.parse(dado),
+  })
+}
+
+/** O bônus da tarefa detestada (ADR-0038): ligado ou não, e quanto vale. */
+export function buscaBonusDaCasa(): Promise<BonusDaCasa> {
+  return requisita('/api/casa/bonus', { valida: (dado) => bonusDaCasaSchema.parse(dado) })
+}
+
+/** Só adulto grava; o servidor devolve o 403 para a criança. */
+export function gravaBonusDaCasa(dados: BonusDaCasa): Promise<BonusDaCasa> {
+  return requisita('/api/casa/bonus', {
+    method: 'PUT',
+    body: JSON.stringify(dados),
+    valida: (dado) => bonusDaCasaSchema.parse(dado),
   })
 }

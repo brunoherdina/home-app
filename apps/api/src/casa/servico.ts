@@ -54,6 +54,7 @@ export const colunasDaTarefa = {
   // rodízio: fora dele o bônus não existe, e perguntar só ali estreita o que
   // dá para descobrir sobre a marca dos outros.
   bonusAutomatico: bonusAutomatico().as('bonus_automatico'),
+  valorDoBonus: valorDoBonus().as('valor_do_bonus'),
   recorrencia: tarefas.recorrencia,
   // ISO em UTC, como o `toISOString()` das outras datas do contrato. Formatado
   // no SQL porque esta projeção serve SELECT e RETURNING iguais.
@@ -75,7 +76,21 @@ export const colunasDaTarefa = {
  * o booleano; a RLS de `preferencias` continua mostrando a cada um só a sua.
  */
 export function bonusAutomatico() {
-  return sql<boolean>`(${tarefas.modo} = 'rodizio' and todos_os_adultos_detestam(${tarefas.id}))`
+  // Com o bônus desligado na casa (ADR-0038) não há bônus para ligar, e a
+  // função nem é chamada: o sim ou não sobre as marcas dos adultos não sai.
+  return sql<boolean>`(${tarefas.modo} = 'rodizio'
+    and exists (select 1 from ${casas} where ${casas.id} = ${tarefas.casaId} and ${casas.bonusAtivo})
+    and todos_os_adultos_detestam(${tarefas.id}))`
+}
+
+/**
+ * Quanto o bônus vale na casa da tarefa (ADR-0038): os pontos do ajuste, ou 0
+ * com o bônus desligado. Lido sob a RLS de `casas`, que mostra a cada morador
+ * só a própria casa — a mesma da tarefa.
+ */
+export function valorDoBonus() {
+  return sql<number>`coalesce((select case when ${casas.bonusAtivo} then ${casas.bonusPontos} else 0 end
+    from ${casas} where ${casas.id} = ${tarefas.casaId}), 0)::int`
 }
 
 /**
