@@ -100,6 +100,12 @@ type Props = {
   erro?: string
   /** Ações a mais no rodapé — apagar, na edição. */
   rodapeExtra?: ReactNode
+  /**
+   * Depois dos campos, fora do formulário: o que é só de quem está olhando,
+   * como a marca de curto/detesto (ADR-0035), que grava sozinha e não vai no
+   * "Salvar".
+   */
+  fimExtra?: ReactNode
 }
 
 /**
@@ -124,6 +130,7 @@ export function FormularioDeTarefa({
   enviando,
   erro,
   rodapeExtra,
+  fimExtra,
 }: Props) {
   const { handleSubmit, setValue, getValues, watch, formState, control } = useForm<
     FormularioDaTarefa,
@@ -352,6 +359,8 @@ export function FormularioDeTarefa({
           )}
         />
       ) : null}
+
+      {fimExtra}
     </Tela>
   )
 }

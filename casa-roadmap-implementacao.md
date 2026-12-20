@@ -395,6 +395,12 @@ alternativa maior de propósito:
   **incômodos → peso agregado sem atribuição**; **pulso semanal → termômetro anônimo, só humor** (ADR-0011);
   **sobrecarga inferida** do peso de tarefas concluídas vs. distribuição, sem coluna sensível nova;
   detecção automática de tarefa universalmente detestada, ligando o bônus do ADR-0010.
+
+> [!note] Curto e detesto começaram em 2026-12-20 (ADR-0035)
+> Fatia 1: cada adulto marca "Curto" ou "Detesto" na tela da tarefa, e só ele vê
+> (`preferencias`, migration 0024). Ainda não muda bônus nem lista. Próximas fatias no ADR-0035 e no
+> Claude Doc "Casa: curte e detesta nas tarefas".
+
 - **DoD:** frustração influencia a distribuição com **zero atribuição**; aspiração "pra mim" nunca
   aparece pra outros; pulso é anônimo e agregado, **e o agregado só é exibido acima do piso mínimo de
   respostas** — numa casa que não atinge o piso, a pergunta não é feita (ADR-0011).

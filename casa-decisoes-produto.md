@@ -1496,6 +1496,56 @@ como usada), ele escolheu o cronômetro.
   devolve tempo; aviso de fim com o app aberto; notificação com o app fechado (biblioteca nativa, APK
   novo); validade do que sobra.
 
+## ADR-0035 — Cada pessoa marca "Curto" ou "Detesto" na tarefa, e só ela vê
+
+**Data:** 2026-12-20 · **Status:** ✅ Aceito (fatia 1 de 5) · Começa a captura de preferência do Épico 4 · Plano: Claude Doc "Casa: curte e detesta nas tarefas"
+
+### Contexto
+
+Até aqui só existia a marca manual "todo mundo detesta" (ADR-0010), que quem cria a tarefa liga. O
+Épico 4 pede que cada pessoa diga o que curte e o que detesta, sem que isso apareça para os outros
+(manifesto §2.2), e que a tarefa detestada por todos ligue o bônus sozinha. O Bruno escolheu em
+2026-12-20 começar pelo menor passo: marcar na própria tarefa.
+
+### Decisão
+
+- **Três estados por pessoa e tarefa:** `curto`, `detesto` e "tanto faz". Tanto faz é não ter linha:
+  tarefa sem marca nunca conta como detestada.
+- **Tabela `preferencias` (0024)** com `casa_id`, `morador_id`, `tarefa_id` e `valor` (CHECK
+  `valor_curto_ou_detesto`), uma linha por pessoa e tarefa (`preferencias_uma_por_tarefa`). Cascade
+  nas três FKs: a marca sai com a tarefa, com a pessoa e com a casa.
+- **Cada um só com a própria linha, no banco.** As quatro policies (ler, marcar, trocar, apagar)
+  exigem `morador_id` = quem pergunta. Nem quem mora junto lê a marca de alguém, nem pela tabela
+  crua com `SET ROLE casa_app` (provado no `smoke-rls.sh` e no teste de integração). O casa_app só
+  troca o `valor`; de quem é e de que tarefa não mudam.
+- **É a primeira tabela com dado de uma pessoa sobre a casa.** `morador_id` existe para o `WHERE`,
+  nunca para sair numa resposta. A guarda 11 reprova a coluna num SELECT e qualquer contagem de
+  marcas por tarefa: numa casa de dois, "1 detesta" já diz quem foi.
+- **Só adulto, por enquanto.** A policy de INSERT exige `papel_atual() = 'adulto'`, e o serviço
+  responde `SO_ADULTO` para a criança. Como a criança entra (marca só para ela, ou um adulto vê) é
+  decisão do Bruno numa fatia própria.
+- **Rotas:** `GET` e `PUT /api/tarefas/:id/preferencia`, com `{ valor: 'curto' | 'detesto' | null }`.
+  `null` apaga a linha. Tarefa de outra casa é o mesmo 404 de tarefa apagada.
+- **No app:** "O que você acha dela?" na tela da tarefa, com Curto / Tanto faz / Detesto, gravado no
+  toque. Embaixo: "Só você vê o que marcou."
+
+### O que esta fatia ainda não faz
+
+A marca é só guardada. Nas próximas fatias do plano:
+
+1. **Bônus sozinho:** uma função do banco diz, por tarefa, se todos os adultos do rodízio marcaram
+   "Detesto" (só sim ou não, sem contagem), e o bônus vale com a marca manual ou com ela.
+2. **Minha lista ordenada:** Livres com as que eu curto primeiro, só na minha tela.
+3. **Tela "Minhas preferências"** e o passo nos Primeiros passos.
+4. **A criança**, pelo caminho que o Bruno escolher.
+
+### Consequências
+
+- Numa casa de dois adultos, o bônus automático (fatia seguinte) deixa cada um deduzir se o outro
+  também detesta a tarefa: é o próprio ADR-0010 ("todos marcaram") funcionando. Não revela o "Curto"
+  de ninguém. Vai ser registrado no ADR daquela fatia.
+- O app antigo não conhece as rotas novas e só não mostra a marca. O APK novo é o que traz a tela.
+
 ## Decisões ainda em aberto
 
 ### Técnicas

@@ -1,19 +1,27 @@
 import {
   conclusaoSchema,
   listaDeTarefasSchema,
+  minhaPreferenciaSchema,
   pedidoSchema,
   pontosDaCasaSchema,
   tarefaSchema,
   type Conclusao,
   type CriarTarefa,
   type EditarTarefa,
+  type MinhaPreferencia,
   type Pedido,
   type PontosDaCasa,
   type Tarefa,
 } from '@casa/contracts'
 import { requisita } from './cliente'
 
-export { chaveDasTarefas, chaveDosPedidos, chaveDosPontos, depoisDeMudarTarefas } from './chaves'
+export {
+  chaveDaPreferencia,
+  chaveDasTarefas,
+  chaveDosPedidos,
+  chaveDosPontos,
+  depoisDeMudarTarefas,
+} from './chaves'
 
 /**
  * Todas as tarefas da casa. Os filtros Todas / Minhas / Livres são recortes
@@ -87,4 +95,24 @@ export function pedeConclusaoPelaCrianca(criancaId: string, tarefaId: string): P
 
 export function buscaPontos(): Promise<PontosDaCasa> {
   return requisita('/api/casa/pontos', { valida: (dado) => pontosDaCasaSchema.parse(dado) })
+}
+
+/**
+ * A MINHA marca numa tarefa: "curto", "detesto" ou `null` (tanto faz) —
+ * ADR-0035. Só quem marcou lê; o servidor não tem rota para a marca de outra
+ * pessoa.
+ */
+export function buscaMinhaPreferencia(tarefaId: string): Promise<MinhaPreferencia> {
+  return requisita(`/api/tarefas/${tarefaId}/preferencia`, {
+    valida: (dado) => minhaPreferenciaSchema.parse(dado),
+  })
+}
+
+/** `null` volta para "tanto faz" (o servidor apaga a marca). */
+export function gravaMinhaPreferencia(tarefaId: string, dados: MinhaPreferencia): Promise<MinhaPreferencia> {
+  return requisita(`/api/tarefas/${tarefaId}/preferencia`, {
+    method: 'PUT',
+    body: JSON.stringify(dados),
+    valida: (dado) => minhaPreferenciaSchema.parse(dado),
+  })
 }

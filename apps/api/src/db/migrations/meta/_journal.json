@@ -169,6 +169,13 @@
       "when": 1797780587586,
       "tag": "0023_usos_da_troca",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797782339285,
+      "tag": "0024_preferencias_de_tarefa",
+      "breakpoints": true
     }
   ]
 }

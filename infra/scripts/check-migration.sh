@@ -50,7 +50,7 @@ aplica_down() {
 estrutura() { # asserções que valem depois de todo up
   # ── 0000 + 0001: toda tabela nasce com RLS, FORCE e dono casa_owner.
   local tabela
-  for tabela in moradores casas sessoes revoked_tokens tarefas convites conclusoes pareamentos pedidos recuperacoes_senha listas_de_compra itens_de_compra recompensas verificacoes_email usos_da_troca; do
+  for tabela in moradores casas sessoes revoked_tokens tarefas convites conclusoes pareamentos pedidos recuperacoes_senha listas_de_compra itens_de_compra recompensas verificacoes_email usos_da_troca preferencias; do
     afirma "tabela $tabela existe" "1" \
       "$(como_owner -c "select count(*) from pg_tables where schemaname='public' and tablename='$tabela'")"
     afirma "$tabela com RLS habilitada" "t" \
@@ -413,6 +413,16 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select has_table_privilege('casa_app','usos_da_troca','DELETE')")"
   afirma "começar e pausar passam pelos triggers" "2" \
     "$(como_owner -c "select count(*) from pg_trigger where tgrelid='usos_da_troca'::regclass and tgname in ('comeca_uso_da_troca','pausa_uso_da_troca')")"
+
+  # ── 0024 (ADR-0035): curto e detesto, cada um só com a própria marca.
+  afirma "preferencias: quatro policies (ler, marcar, trocar, apagar)" "4" \
+    "$(como_owner -c "select count(*) from pg_policies where tablename='preferencias'")"
+  afirma "uma marca por pessoa e tarefa" "1" \
+    "$(como_owner -c "select count(*) from pg_indexes where indexname='preferencias_uma_por_tarefa'")"
+  afirma "só curto ou detesto (CHECK)" "1" \
+    "$(como_owner -c "select count(*) from pg_constraint where conname='valor_curto_ou_detesto'")"
+  afirma "casa_app não troca de quem é a marca" "f|f" \
+    "$(como_owner -c "select has_column_privilege('casa_app','preferencias','morador_id','UPDATE'), has_column_privilege('casa_app','preferencias','tarefa_id','UPDATE')")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"

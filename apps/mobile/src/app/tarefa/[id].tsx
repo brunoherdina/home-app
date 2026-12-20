@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native'
 import { FormularioDeTarefa } from '../../componentes/tarefa/FormularioDeTarefa'
+import { MinhaPreferencia } from '../../componentes/tarefa/MinhaPreferencia'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { Botao } from '../../design-system/componentes/Botao'
 import { cores, espacos } from '../../design-system/tokens'
@@ -117,6 +118,7 @@ export default function EditarTarefa() {
       aoEnviar={(dados) => edicao.mutate(dados)}
       enviando={edicao.isPending}
       erro={falha ? mensagemDoErro(falha) : undefined}
+      fimExtra={<MinhaPreferencia tarefaId={tarefa.id} />}
       rodapeExtra={
         <Botao
           titulo="Apagar tarefa"
