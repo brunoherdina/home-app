@@ -190,6 +190,13 @@
       "when": 1797800805260,
       "tag": "0026_quem_ve_as_marcas",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797801256885,
+      "tag": "0027_ajuste_do_bonus",
+      "breakpoints": true
     }
   ]
 }

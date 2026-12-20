@@ -126,7 +126,8 @@ describe('listar tarefas', () => {
     const { dono } = await casaComDois()
     const [tarefa] = await comoApp(dono, (db) => listaTarefas(db))
     // `bonusAutomatico` é um sim ou não sobre a tarefa (todos os adultos
-    // detestam, ADR-0036), nunca quem detesta nem quantos.
+    // detestam, ADR-0036), nunca quem detesta nem quantos. `valorDoBonus` é o
+    // ajuste da casa (ADR-0038), igual em toda tarefa.
     expect(Object.keys(tarefa!).sort()).toEqual(
       [
         'bonusAutomatico',
@@ -144,6 +145,7 @@ describe('listar tarefas', () => {
         'responsavelId',
         'titulo',
         'valeHoje',
+        'valorDoBonus',
       ],
     )
   })
@@ -269,6 +271,7 @@ describe('editar tarefa', () => {
       responsavelId: par,
       bonusDetestada: true,
       bonusAutomatico: false,
+      valorDoBonus: 2,
       recorrencia: 'recorrente',
       prazo: null,
       hoje: 'livre',
