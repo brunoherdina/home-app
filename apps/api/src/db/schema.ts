@@ -497,6 +497,40 @@ export const pedidos = pgTable(
 )
 
 /**
+ * O tempo de uma troca liberada, usado em pedaços (ADR-0034): cada linha é um
+ * "Começar" até o "Pausar". O que resta é sempre os minutos do pedido menos a
+ * soma dos pedaços — não há coluna de tempo restante para divergir.
+ *
+ * Quem conta o tempo é o relógio do banco: `inicio`, `ate` e `fim` são
+ * escritos pelo trigger de 0023, nunca pelo app. `ate` é quando o pedaço acaba
+ * sozinho (o começo mais o que restava), então uma troca que ninguém pausou
+ * para de contar no fim do tempo sem precisar de job. `fim` nulo: rodando.
+ *
+ * Recompensa sem tempo ("andar de bicicleta") tem um pedaço só, de duração
+ * zero: é o "Usei".
+ */
+export const usosDaTroca = pgTable(
+  'usos_da_troca',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    casaId: uuid('casa_id')
+      .notNull()
+      .references(() => casas.id, { onDelete: 'cascade' }),
+    /** Cascade: a troca sai com a criança (remover criança, 0015), e o uso junto. */
+    pedidoId: uuid('pedido_id')
+      .notNull()
+      .references(() => pedidos.id, { onDelete: 'cascade' }),
+    inicio: timestamp('inicio', { withTimezone: true }).notNull().defaultNow(),
+    ate: timestamp('ate', { withTimezone: true }).notNull().defaultNow(),
+    fim: timestamp('fim', { withTimezone: true }),
+  },
+  (tabela) => [
+    index('usos_da_troca_pedido_id_idx').on(tabela.pedidoId),
+    uniqueIndex('usos_da_troca_um_rodando').on(tabela.pedidoId).where(sql`"fim" IS NULL`),
+  ],
+)
+
+/**
  * Código de uso único que liga o aparelho da criança à conta dela (ADR-0019).
  * Quem gera é um adulto da casa; quem usa é o aparelho, sem e-mail nem senha.
  *

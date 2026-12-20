@@ -1452,6 +1452,50 @@ menor), e sem isso não há como usar nem testar o fluxo da criança de ponta a 
 - O pedido não guarda quem tocou em "Fiz": no "Para confirmar" ele aparece como da criança. Se um dia
   for preciso distinguir, é uma coluna nova em `pedidos`.
 
+## ADR-0034 — O tempo da troca liberada, com Começar e Pausar
+
+**Data:** 2026-12-20 · **Status:** ✅ Aceito · Fatia 1 do controle de tempo das recompensas
+
+### Contexto
+
+O Bruno pediu em 2026-12-20 uma forma de saber se a criança já usou o tempo completo de uma troca
+(ex.: 1 h de TV) ou quanto ainda resta. Até aqui a troca liberada só aparecia em "Liberadas", sem
+registro de uso. Das três opções (adulto marca começo e fim, cronômetro com tempo restante, só marcar
+como usada), ele escolheu o cronômetro.
+
+### Decisão
+
+- **A troca liberada vira um banco de minutos, usado em pedaços.** Começar abre um pedaço, Pausar
+  fecha. O que resta é os minutos do pedido menos a soma dos pedaços. Pode usar em vários pedaços,
+  no mesmo dia ou depois: o que sobra **não expira** nesta fatia.
+- **O relógio é o do banco.** Tabela `usos_da_troca` (0023): o app manda só qual troca, e o trigger
+  escreve `inicio`, `ate` (começo + o que restava) e `fim`. casa_app só tem INSERT em
+  `casa_id, pedido_id` e UPDATE em `fim`, e o valor de `fim` é do trigger. Mudar a hora do celular
+  não dá tempo a mais.
+- **Sem job para o fim do tempo.** Um pedaço que ninguém pausou para de contar sozinho em `ate`; a
+  conta usa `least(coalesce(fim, now()), ate)`.
+- **Quem pode:** a criança, nas trocas dela; o adulto, em qualquer troca da casa (no "Ver como" do
+  ADR-0033). A policy olha `pedidos` pela RLS dele, então quem enxerga a troca é quem mexe nela.
+- **Recompensa sem tempo** ("andar de bicicleta") ganha "Usei": um pedaço de duração zero, uma vez.
+- **Contrato:** a troca liberada traz `uso: { segundosRestantes, rodandoAte, usada }`, calculado na
+  resposta. O app conta para trás a partir de `segundosRestantes` e do momento em que a resposta
+  chegou, sem comparar a hora do aparelho com `rodandoAte`. Rotas novas:
+  `POST /api/trocas/:id/usos` (Começar ou Usei) e `POST /api/trocas/:id/pausa`.
+- **Na tela da criança**, "Liberadas" vira "Para usar" (Começar, Pausar e a contagem) e "Já usadas".
+
+### Alternativas descartadas
+
+- **Coluna de minutos restantes em `pedidos`:** uma segunda verdade que pode divergir dos pedaços, e
+  daria à criança UPDATE em `pedidos`.
+- **O app mandar as horas:** a criança acertaria o relógio do aparelho para ganhar tempo.
+- **Job que fecha o pedaço no fim:** `ate` resolve sem processo a mais rodando.
+
+### Consequências
+
+- Próximas fatias (no doc do plano): o adulto acompanha o que cada criança tem em uso e encerra ou
+  devolve tempo; aviso de fim com o app aberto; notificação com o app fechado (biblioteca nativa, APK
+  novo); validade do que sobra.
+
 ## Decisões ainda em aberto
 
 ### Técnicas

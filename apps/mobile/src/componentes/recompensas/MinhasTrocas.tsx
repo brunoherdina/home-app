@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { Recompensa } from '@casa/contracts'
+import type { PedidoDeTroca, Recompensa } from '@casa/contracts'
+import { useCallback } from 'react'
 import { Alert, ActivityIndicator, Text, View } from 'react-native'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { Botao } from '../../design-system/componentes/Botao'
@@ -19,7 +20,9 @@ import {
   chaveDasRecompensas,
   chaveDosAjustes,
   chaveDoSaldo,
+  comecaUsoDaTroca,
   depoisDeMudarRecompensas,
+  pausaUsoDaTroca,
   pedeTroca,
   pedeTrocaPelaCrianca,
 } from '../../lib/api/recompensas'
@@ -29,11 +32,13 @@ import { pedidosDaCrianca, tarefasDaCrianca } from '../crianca/listaDaCrianca'
 import { pontosPorExtenso } from '../tarefa/rotulos'
 import { regraDoDia, situacaoDaRecompensa } from './regraDoDia'
 import { livreParaTrocar, nomeDaRecompensa, soTrocas } from './rotulos'
+import { paraUsar, rodando, usada } from './tempoDaTroca'
+import { TrocaParaUsar } from './TrocaParaUsar'
 import { avisoDaVirada, inicioDeHoje } from './viradaDosPontos'
 import { criaEstilos, useCores } from '../../design-system/tema'
 
-/** Quantas trocas liberadas aparecem: as últimas, para lembrar o que já usou. */
-const LIBERADAS_NA_TELA = 3
+/** Quantas trocas já usadas aparecem: as últimas, para lembrar o que já usou. */
+const USADAS_NA_TELA = 3
 
 /**
  * O que a CRIANÇA vê na aba Casa (ADR-0022): o saldo dela, o que dá para
@@ -47,6 +52,10 @@ const LIBERADAS_NA_TELA = 3
  * Com `criancaId`, é a mesma tela no celular de um adulto, na "Ver como"
  * (ADR-0033): o saldo e os ajustes daquela criança, e "Trocar" pede em nome
  * dela. O pedido nasce igual e um adulto libera em "Para confirmar".
+ *
+ * Troca liberada vira "Para usar" (ADR-0034): Começar, Pausar e a contagem do
+ * que resta, quantas vezes sobrar tempo. Quando acaba, vai para "Já usadas".
+ * Na "Ver como", o adulto começa e pausa pela criança.
  */
 export function MinhasTrocas({ criancaId }: { criancaId?: string } = {}) {
   const cores = useCores()
@@ -76,6 +85,18 @@ export function MinhasTrocas({ criancaId }: { criancaId?: string } = {}) {
     onSettled: () => depoisDeMudarRecompensas(cache),
   })
 
+  // Começar e Pausar (ADR-0034). A resposta já traz o tempo novo, mas a lista
+  // inteira é refeita: é dela que a tela lê, e o momento da resposta é o ponto
+  // de partida da contagem.
+  const uso = useMutation({
+    mutationFn: ({ troca, acao }: { troca: PedidoDeTroca; acao: 'comecar' | 'pausar' }) =>
+      acao === 'comecar' ? comecaUsoDaTroca(troca.id) : pausaUsoDaTroca(troca.id),
+    onSettled: () => cache.invalidateQueries({ queryKey: chaveDosPedidos }),
+  })
+  const aoAcabarOTempo = useCallback(() => {
+    void cache.invalidateQueries({ queryKey: chaveDosPedidos })
+  }, [cache])
+
   const consultas = [saldoQuery, recompensasQuery, pedidosQuery]
   const comErro = consultas.find((consulta) => consulta.isError)
   if (comErro) return <Aviso mensagem={mensagemDoErro(comErro.error)} />
@@ -100,9 +121,13 @@ export function MinhasTrocas({ criancaId }: { criancaId?: string } = {}) {
     euId && tarefasQuery.data ? tarefasDaCrianca(tarefasQuery.data, euId) : [],
     pedidos,
   )
-  const liberadas = trocas
-    .filter((pedido) => pedido.estado === 'aprovado')
-    .slice(-LIBERADAS_NA_TELA)
+  // A que está contando vem primeiro; depois, da liberada há mais tempo.
+  const praUsar = trocas.filter(paraUsar).sort((a, b) => Number(rodando(b)) - Number(rodando(a)))
+  const usadas = trocas.filter(usada).slice(-USADAS_NA_TELA).reverse()
+  // Servidor sem o tempo da troca (anterior ao ADR-0034): a lista de antes.
+  const liberadasSemTempo = trocas
+    .filter((pedido) => pedido.estado === 'aprovado' && !pedido.uso)
+    .slice(-USADAS_NA_TELA)
     .reverse()
 
   function confirmaTroca(recompensa: Recompensa) {
@@ -159,6 +184,26 @@ export function MinhasTrocas({ criancaId }: { criancaId?: string } = {}) {
         </Cartao>
       ))}
 
+      {uso.isError ? <Aviso mensagem={mensagemDoErro(uso.error)} /> : null}
+
+      {praUsar.length > 0 ? (
+        <View style={estilos.liberadas}>
+          <Text style={estilos.rotulo}>Para usar</Text>
+          {praUsar.map((pedido) => (
+            <TrocaParaUsar
+              key={pedido.id}
+              troca={pedido}
+              recebidoEm={pedidosQuery.dataUpdatedAt}
+              aoComecar={() => uso.mutate({ troca: pedido, acao: 'comecar' })}
+              aoPausar={() => uso.mutate({ troca: pedido, acao: 'pausar' })}
+              aoAcabar={aoAcabarOTempo}
+              ocupado={uso.isPending && uso.variables?.troca.id === pedido.id}
+              desabilitado={uso.isPending}
+            />
+          ))}
+        </View>
+      ) : null}
+
       {vitrine.length === 0 ? (
         <Text style={estilos.nota}>Ainda não tem recompensa. Um adulto da casa cria as recompensas.</Text>
       ) : (
@@ -206,10 +251,24 @@ export function MinhasTrocas({ criancaId }: { criancaId?: string } = {}) {
         </View>
       )}
 
-      {liberadas.length > 0 ? (
+      {usadas.length > 0 ? (
+        <View style={estilos.liberadas}>
+          <Text style={estilos.rotulo}>Já usadas</Text>
+          {usadas.map((pedido) => (
+            <View key={pedido.id} style={estilos.liberada}>
+              <Icone nome="checkmark-circle" tamanho={20} cor="lime" />
+              <Text style={estilos.corpoDaLinha}>
+                {nomeDaRecompensa(pedido.titulo, pedido.minutos)}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {liberadasSemTempo.length > 0 ? (
         <View style={estilos.liberadas}>
           <Text style={estilos.rotulo}>Liberadas</Text>
-          {liberadas.map((pedido) => (
+          {liberadasSemTempo.map((pedido) => (
             <View key={pedido.id} style={estilos.liberada}>
               <Icone nome="checkmark-circle" tamanho={20} cor="lime" />
               <Text style={estilos.corpoDaLinha}>

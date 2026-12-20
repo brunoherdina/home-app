@@ -234,6 +234,8 @@ function trocaParaContrato(linha: LinhaDaTroca): PedidoDeTroca {
     estado: linha.estado,
     criadoEm: new Date(linha.criado_em).toISOString(),
     decididoEm: linha.decidido_em === null ? null : new Date(linha.decidido_em).toISOString(),
+    // Pedido recém-nascido é pendente: ainda não há tempo para usar (ADR-0034).
+    uso: null,
   }
 }
 

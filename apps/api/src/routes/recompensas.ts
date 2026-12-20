@@ -23,6 +23,8 @@ import {
   pedeTroca,
   removeRecompensa,
 } from '../recompensas/servico.js'
+import { comecaUso, pausaUso } from '../recompensas/uso.js'
+import { leTroca } from '../tarefas/pedido.js'
 import { valida } from './valida.js'
 
 const parametrosComId = z.object({ id: uuidSchema })
@@ -79,6 +81,30 @@ export const rotasRecompensas: FastifyPluginAsync = async (app) => {
     const { id, recompensaId } = valida(parametrosPelaCrianca, request.params)
     const pedido = await request.withUser((db) => pedeTrocaPelaCrianca(db, id, recompensaId))
     return reply.status(201).send(pedidoDeTrocaSchema.parse(pedido))
+  })
+
+  /**
+   * O tempo da troca liberada (ADR-0034): Começar e Pausar, quantas vezes
+   * sobrar tempo. A criança, nas trocas dela; o adulto, em qualquer troca da
+   * casa. Na troca sem tempo, Começar é o "Usei". A resposta é a troca com o
+   * `uso` atualizado, calculado com o relógio do banco.
+   */
+  app.post('/trocas/:id/usos', async (request, reply) => {
+    const { id } = valida(parametrosComId, request.params)
+    const troca = await request.withUser(async (db) => {
+      await comecaUso(db, id)
+      return leTroca(db, id)
+    })
+    return reply.status(201).send(pedidoDeTrocaSchema.parse(troca))
+  })
+
+  app.post('/trocas/:id/pausa', async (request, reply) => {
+    const { id } = valida(parametrosComId, request.params)
+    const troca = await request.withUser(async (db) => {
+      await pausaUso(db, id)
+      return leTroca(db, id)
+    })
+    return reply.send(pedidoDeTrocaSchema.parse(troca))
   })
 
   app.get('/eu/saldo', async (request, reply) => {
