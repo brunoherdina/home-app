@@ -1553,6 +1553,8 @@ A marca é só guardada. Nas próximas fatias do plano:
 
 ## ADR-0036 — O bônus da tarefa detestada liga sozinho quando todos os adultos detestam
 
+> [!note] Desde o [ADR-0037](#adr-0037--quem-vê-o-curto-e-o-detesto-uma-chave-por-adulto-e-uma-por-criança), conta só quem deixa ver as marcas: liga quando todos os adultos ligaram a chave e detestam.
+
 **Data:** 2026-12-20 · **Status:** ✅ Aceito (fatia 2 de 5 do ADR-0035) · **Completa o** [ADR-0010](#adr-0010--rodízio-com-bônus-de-pontos-para-tarefa-detestada)
 
 ### Contexto
@@ -1631,10 +1633,11 @@ define se os outros adultos podem ver o que foi marcado, e outra para as crianç
 
 ### E o bônus automático (ADR-0036)
 
-O bônus que liga sozinho olha a marca de todos os adultos, com a chave ligada ou não. Numa casa de dois
-adultos, ele continua deixando cada um deduzir se o outro detesta uma tarefa de rodízio. A chave não
-muda isso. Se o Bruno quiser, o bônus pode passar a contar só quem deixa ver; aí ele só liga quando
-todos os adultos ligaram a chave e detestam.
+O bônus que liga sozinho passa a contar **só quem deixa ver**: ele liga quando todos os adultos da casa
+ligaram a própria chave e detestam a tarefa. O Bruno escolheu assim em 2026-12-20. Sem isso, numa casa de
+dois adultos, o bônus mostraria se o outro detesta uma tarefa de rodízio mesmo com a chave dele
+desligada. A função `todos_os_adultos_detestam()` é redefinida na 0026; a definição da 0025 volta no
+down.
 
 ### Consequências
 

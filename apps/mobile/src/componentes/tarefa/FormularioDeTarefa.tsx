@@ -362,8 +362,8 @@ export function FormularioDeTarefa({
               </Text>
               {bonusAutomatico ? (
                 <Text style={estilos.explicacao}>
-                  Todos os adultos da casa marcaram que detestam esta tarefa, então o bônus já vale mesmo com
-                  isto desligado.
+                  Todos os adultos da casa deixam ver o que marcam e marcaram que detestam esta tarefa, então o
+                  bônus já vale mesmo com isto desligado.
                 </Text>
               ) : null}
               {fieldState.error ? <Text style={estilos.erro}>{fieldState.error.message}</Text> : null}
