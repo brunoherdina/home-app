@@ -66,6 +66,8 @@ CREATE POLICY "apaga_a_propria_preferencia" ON "preferencias"
   );--> statement-breakpoint
 
 -- Quem é e de que tarefa não mudam depois de marcar: UPDATE só no valor.
+-- `id` e `atualizado_em` entram no INSERT porque o Drizzle lista toda coluna
+-- (com `default`) no insert que monta.
 GRANT SELECT, DELETE ON TABLE "preferencias" TO casa_app;--> statement-breakpoint
-GRANT INSERT ("casa_id", "morador_id", "tarefa_id", "valor") ON "preferencias" TO casa_app;--> statement-breakpoint
+GRANT INSERT ("id", "casa_id", "morador_id", "tarefa_id", "valor", "atualizado_em") ON "preferencias" TO casa_app;--> statement-breakpoint
 GRANT UPDATE ("valor", "atualizado_em") ON "preferencias" TO casa_app;
