@@ -62,7 +62,7 @@ estrutura() { # asserções que valem depois de todo up
   done
 
   # ── moradores (0000 + as policies novas de 0001)
-  afirma "sete policies em moradores (2 de 0000 + mesma_casa + casa_auth + cria_crianca + as 2 de remove_crianca)" "7" \
+  afirma "oito policies em moradores (2 de 0000 + mesma_casa + casa_auth + cria_crianca + as 2 de remove_crianca + a de 0025)" "8" \
     "$(como_owner -c "select count(*) from pg_policies where tablename='moradores'")"
   afirma "as policies de identidade leem com nullif" "2" \
     "$(como_owner -c "select count(*) from pg_policies where tablename='moradores' and qual ilike '%nullif%'")"
@@ -415,14 +415,22 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select count(*) from pg_trigger where tgrelid='usos_da_troca'::regclass and tgname in ('comeca_uso_da_troca','pausa_uso_da_troca')")"
 
   # ── 0024 (ADR-0035): curto e detesto, cada um só com a própria marca.
-  afirma "preferencias: quatro policies (ler, marcar, trocar, apagar)" "4" \
-    "$(como_owner -c "select count(*) from pg_policies where tablename='preferencias'")"
+  afirma "preferencias: quatro policies do casa_app (ler, marcar, trocar, apagar)" "4" \
+    "$(como_owner -c "select count(*) from pg_policies where tablename='preferencias' and roles = '{casa_app}'")"
   afirma "uma marca por pessoa e tarefa" "1" \
     "$(como_owner -c "select count(*) from pg_indexes where indexname='preferencias_uma_por_tarefa'")"
   afirma "só curto ou detesto (CHECK)" "1" \
     "$(como_owner -c "select count(*) from pg_constraint where conname='valor_curto_ou_detesto'")"
   afirma "casa_app não troca de quem é a marca" "f|f" \
     "$(como_owner -c "select has_column_privilege('casa_app','preferencias','morador_id','UPDATE'), has_column_privilege('casa_app','preferencias','tarefa_id','UPDATE')")"
+
+  # ── 0025 (ADR-0036): o bônus liga sozinho, e só um sim ou não sai da função.
+  afirma "todos_os_adultos_detestam é SECURITY DEFINER e devolve boolean" "t|boolean" \
+    "$(como_owner -c "select prosecdef, prorettype::regtype from pg_proc where proname='todos_os_adultos_detestam'")"
+  afirma "e só o casa_app a executa" "t|f|f" \
+    "$(como_owner -c "select has_function_privilege('casa_app','todos_os_adultos_detestam(uuid)','EXECUTE'), has_function_privilege('casa_auth','todos_os_adultos_detestam(uuid)','EXECUTE'), has_function_privilege('public','todos_os_adultos_detestam(uuid)','EXECUTE')")"
+  afirma "as leituras da função são do casa_owner" "2" \
+    "$(como_owner -c "select count(*) from pg_policies where policyname in ('funcoes_leem_as_preferencias','funcoes_leem_os_adultos') and roles = '{casa_owner}'")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"

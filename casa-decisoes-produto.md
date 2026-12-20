@@ -1548,6 +1548,50 @@ A marca é só guardada. Nas próximas fatias do plano:
   de ninguém. Vai ser registrado no ADR daquela fatia.
 - O app antigo não conhece as rotas novas e só não mostra a marca. O APK novo é o que traz a tela.
 
+## ADR-0036 — O bônus da tarefa detestada liga sozinho quando todos os adultos detestam
+
+**Data:** 2026-12-20 · **Status:** ✅ Aceito (fatia 2 de 5 do ADR-0035) · **Completa o** [ADR-0010](#adr-0010--rodízio-com-bônus-de-pontos-para-tarefa-detestada)
+
+### Contexto
+
+O ADR-0010 previa que a marca manual "todo mundo detesta" fosse trocada, no Épico 4, pela detecção a
+partir das preferências de cada um. Com o "Curto" e o "Detesto" do ADR-0035 no ar, o Bruno pediu em
+2026-12-20 para seguir com as próximas fatias do plano.
+
+### Decisão
+
+- **O bônus vale quando a tarefa está em rodízio e todos os adultos da casa marcaram "Detesto"**, ou
+  quando a marca manual está ligada. Os dois são o mesmo +2, nunca somados (`temBonus`, nos
+  contratos). A marca manual continua para a casa onde alguém não marca nada.
+- **Pelo menos dois adultos.** Numa casa de um adulto só, "todos detestam" seria bônus para si
+  mesmo, e não há injustiça a compensar.
+- **A criança não conta** (não entra no rodízio, ADR-0019) e não marca nesta fatia.
+- **Só um sim ou não sai do banco.** `todos_os_adultos_detestam(tarefa)` (0025) é SECURITY DEFINER:
+  olha a marca de todos e devolve o booleano, sem contagem nem nomes. A RLS de `preferencias`
+  continua mostrando a cada um só a sua. Duas policies `TO casa_owner` deixam a função ler
+  `preferencias` e os adultos em `moradores` (a armadilha do FORCE RLS, como em 0005, 0010 e 0015).
+- **Só em rodízio.** A tarefa traz `bonusAutomatico`, calculado só quando o modo é rodízio. Fora dele
+  o bônus não existe, e perguntar só ali estreita o que dá para descobrir sobre a marca dos outros.
+- **Concluir usa a mesma conta.** `registraConclusao` lê `bonusAutomatico` com a tarefa travada, e os
+  pontos saem de `pontosDaTarefa`, como sempre.
+- **No app:** o cartão mostra "Todo mundo detesta: +2" nos dois casos. No formulário, quando o bônus
+  ligou sozinho, uma linha embaixo da chave diz que todos os adultos marcaram que detestam e que o
+  bônus já vale.
+
+### O que a casa de dois adultos revela
+
+Numa casa de dois adultos, quem marcou "Detesto" vê o bônus ligar ou não e sabe se o outro também
+detesta aquela tarefa. Quem quiser pode marcar "Detesto" em toda tarefa de rodízio e descobrir quais o
+outro detesta. É o próprio ADR-0010 funcionando ("todos marcaram"), e o plano do ADR-0035 propôs
+aceitar. Fica limitado ao rodízio e ao "Detesto": o "Curto" de ninguém aparece. A alternativa,
+exigir três adultos, desligaria a função na casa do Bruno.
+
+### Consequências
+
+- O APK antigo ignora `bonusAutomatico`: mostra o cartão sem o bônus automático, mas o servidor dá o
+  +2 ao concluir. A tela certa vem com o APK novo.
+- Se um adulto entra na casa, o bônus automático desliga até ele marcar "Detesto" também.
+
 ## Decisões ainda em aberto
 
 ### Técnicas

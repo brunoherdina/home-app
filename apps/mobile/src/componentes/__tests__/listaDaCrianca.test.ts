@@ -14,7 +14,7 @@ const LEO = '00000000-0000-4000-8000-000000000004'
 const ADULTO = '00000000-0000-4000-8000-000000000001'
 
 function tarefa(id: string, modo: Tarefa['modo'], responsavelId: string | null, peso = 2): Tarefa {
-  return { id, titulo: id, peso, modo, responsavelId, bonusDetestada: false, recorrencia: 'recorrente', prazo: null, hoje: 'livre', obrigatoria: false, diasDaSemana: null, inicio: null, fim: null, valeHoje: true }
+  return { id, titulo: id, peso, modo, responsavelId, bonusDetestada: false, bonusAutomatico: false, recorrencia: 'recorrente', prazo: null, hoje: 'livre', obrigatoria: false, diasDaSemana: null, inicio: null, fim: null, valeHoje: true }
 }
 
 function pedido(tarefaId: string, criancaId: string, criadoEm: string): Pedido {

@@ -65,13 +65,27 @@ export function pontosDaTarefa(tarefa: {
   peso: PesoDeTarefa
   modo: ModoDeTarefa
   bonusDetestada: boolean
+  /** Todos os adultos marcaram "Detesto" (ADR-0036). Calculado no servidor. */
+  bonusAutomatico?: boolean
 }): number {
   // Uma estrela, um ponto (ADR-0027): a UI mostra estrelas, e o servidor
   // grava `conclusoes.pontos` a partir DAQUI. O cliente pode calcular para
   // mostrar, mas o que vale é o que o handler calcula ao concluir.
   const base = tarefa.peso
-  const bonus = tarefa.bonusDetestada && tarefa.modo === 'rodizio' ? BONUS_DA_TAREFA_DETESTADA : 0
-  return base + bonus
+  return base + (temBonus(tarefa) ? BONUS_DA_TAREFA_DETESTADA : 0)
+}
+
+/**
+ * Se a tarefa dá o bônus de detestada a quem está da vez: só em Rodízio, com
+ * a marca manual (ADR-0010) ou porque todos os adultos detestam (ADR-0036). Os
+ * dois são o mesmo +2, nunca somados.
+ */
+export function temBonus(tarefa: {
+  modo: ModoDeTarefa
+  bonusDetestada: boolean
+  bonusAutomatico?: boolean
+}): boolean {
+  return tarefa.modo === 'rodizio' && (tarefa.bonusDetestada || tarefa.bonusAutomatico === true)
 }
 
 /**
@@ -106,6 +120,13 @@ export const tarefaSchema = z.object({
   modo: modoDeTarefaSchema,
   responsavelId: uuidSchema.nullable(),
   bonusDetestada: z.boolean(),
+  /**
+   * O bônus ligou sozinho porque todos os adultos da casa marcaram "Detesto"
+   * (ADR-0036). Só em Rodízio, e só um sim ou não: quantos detestam e quem
+   * nunca vem. Separado de `bonusDetestada` porque esse é a marca manual que o
+   * formulário edita. `false` com servidor antigo.
+   */
+  bonusAutomatico: z.boolean().default(false),
   recorrencia: recorrenciaDeTarefaSchema,
   /** ISO 8601 com fuso. Só em tarefa única; passar dele não muda nada no servidor. */
   prazo: z.iso.datetime().nullable(),

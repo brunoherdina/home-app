@@ -145,6 +145,16 @@ describe('pontos', () => {
     expect(pontosDaTarefa({ ...detestada, modo: 'aberta' })).toBe(3)
     expect(pontosDaTarefa({ peso: 1, modo: 'rodizio', bonusDetestada: false })).toBe(1)
   })
+
+  it('o bônus automático (todos detestam) é o mesmo +2, sem somar com o manual (ADR-0036)', () => {
+    expect(pontosDaTarefa({ peso: 2, modo: 'rodizio', bonusDetestada: false, bonusAutomatico: true })).toBe(
+      2 + BONUS_DA_TAREFA_DETESTADA,
+    )
+    expect(pontosDaTarefa({ peso: 2, modo: 'rodizio', bonusDetestada: true, bonusAutomatico: true })).toBe(
+      2 + BONUS_DA_TAREFA_DETESTADA,
+    )
+    expect(pontosDaTarefa({ peso: 2, modo: 'fixo', bonusDetestada: false, bonusAutomatico: true })).toBe(2)
+  })
 })
 
 describe('tarefa lida', () => {
@@ -159,6 +169,7 @@ describe('tarefa lida', () => {
       'modo',
       'responsavelId',
       'bonusDetestada',
+      'bonusAutomatico',
       'recorrencia',
       'prazo',
       'hoje',
