@@ -15,6 +15,12 @@ import { DIAS_POR_EXTENSO, diaDoMesPorExtenso, viradaDeHoje } from '../../../com
 import { ORDEM_DA_SEMANA } from '../../../componentes/tarefa/obrigatoria'
 import { buscaCasa, chaveDaCasa } from '../../../lib/api/casa'
 import { buscaAjustesDaCrianca, chaveDosAjustes, gravaAjustesDaCrianca } from '../../../lib/api/recompensas'
+import { ChaveDeCompartilhamento } from '../../../componentes/tarefa/ChaveDeCompartilhamento'
+import {
+  buscaCompartilhamentoDaCrianca,
+  chaveDoCompartilhamento,
+  gravaCompartilhamentoDaCrianca,
+} from '../../../lib/api/tarefas'
 import { mensagemDoErro } from '../../../lib/erros'
 
 /** O limite que a chave sugere ao ser ligada: um ponto de partida, um toque para mudar. */
@@ -191,6 +197,18 @@ export default function AjustesDaCrianca() {
           {zeraEm === 'mes' && diaDoMes !== null && diaDoMes > 28 ? ' Em mês mais curto, zera no último dia.' : ''}
         </Text>
       </View>
+
+      <ChaveDeCompartilhamento
+        rotulo="Os adultos veem o que ela marca"
+        explicacao={(ligada) =>
+          ligada
+            ? `Os adultos da casa veem o que ${crianca.apelido} marca como curte e detesta, na tela de cada tarefa. Muda na hora, sem o Salvar.`
+            : `Só ${crianca.apelido} vê o que marca como curte e detesta. Muda na hora, sem o Salvar.`
+        }
+        chave={[...chaveDoCompartilhamento, id]}
+        busca={() => buscaCompartilhamentoDaCrianca(id)}
+        grava={(dados) => gravaCompartilhamentoDaCrianca(id, dados)}
+      />
 
       <View style={estilos.grupo}>
         <Text style={estilos.rotulo}>Obrigatórias antes das trocas</Text>

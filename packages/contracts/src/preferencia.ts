@@ -28,6 +28,24 @@ export const minhasPreferenciasSchema = z.strictObject({
   preferencias: z.array(z.strictObject({ tarefaId: uuidSchema, valor: preferenciaSchema })),
 })
 
+/**
+ * Se outras pessoas veem as MINHAS marcas (ADR-0037). Adulto: a chave dele
+ * (`PUT /api/eu/compartilhamento`). Criança: a que um adulto ligou nos ajustes
+ * dela (só leitura para ela). Serve para a tela dizer a verdade sobre quem vê.
+ */
+export const compartilhamentoSchema = z.strictObject({ outrosVeem: z.boolean() })
+
+/**
+ * As marcas de OUTRAS pessoas numa tarefa que eu posso ver (ADR-0037): de
+ * adulto que ligou "mostrar", e de criança cujo adulto ligou nos ajustes dela.
+ * Quem recorta é a RLS. Só adulto recebe.
+ */
+export const marcasDaCasaSchema = z.strictObject({
+  marcas: z.array(z.strictObject({ moradorId: uuidSchema, valor: preferenciaSchema })),
+})
+
 export type Preferencia = z.infer<typeof preferenciaSchema>
 export type MinhaPreferencia = z.infer<typeof minhaPreferenciaSchema>
 export type MinhasPreferencias = z.infer<typeof minhasPreferenciasSchema>
+export type Compartilhamento = z.infer<typeof compartilhamentoSchema>
+export type MarcasDaCasa = z.infer<typeof marcasDaCasaSchema>

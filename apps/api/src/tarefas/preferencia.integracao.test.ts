@@ -185,22 +185,22 @@ describe('curto e detesto na tarefa (ADR-0035)', () => {
     expect(await comoApp(ana, (db) => leMinhaPreferencia(db, louca.id))).toEqual({ valor: 'detesto' })
   })
 
-  it('a criança fica de fora por enquanto', async () => {
-    const { lia, louca } = await casaDeTres()
-    expect(await erroDe(comoApp(lia, (db) => gravaMinhaPreferencia(db, louca.id, { valor: 'curto' })))).toMatchObject({
-      status: 403,
-      codigo: 'SO_ADULTO',
-    })
-    expect(await erroDe(comoApp(lia, (db) => leMinhaPreferencia(db, louca.id)))).toMatchObject({ status: 403 })
-    // Mesmo sem o serviço, a policy recusa.
-    const cru = await erroDe(
+  it('a criança marca a própria (fatia 5), e sem a chave ninguém vê', async () => {
+    const { ana, lia, louca } = await casaDeTres()
+    expect(await comoApp(lia, (db) => gravaMinhaPreferencia(db, louca.id, { valor: 'curto' }))).toEqual({ valor: 'curto' })
+    expect(await comoApp(lia, (db) => leMinhaPreferencia(db, louca.id))).toEqual({ valor: 'curto' })
+    // A chave da criança nasce desligada: o adulto não vê a linha dela.
+    const daAna = await comoApp(ana, (db) => db.execute<{ n: number }>(sql`select count(*)::int as n from preferencias`))
+    expect(daAna.rows[0]?.n).toBe(0)
+    // E a criança não marca em nome de ninguém.
+    const emNomeDaAna = await erroDe(
       comoApp(lia, (db) =>
         db.execute(
-          sql`insert into preferencias (casa_id, morador_id, tarefa_id, valor) values (casa_atual(), ${lia}, ${louca.id}, 'curto')`,
+          sql`insert into preferencias (casa_id, morador_id, tarefa_id, valor) values (casa_atual(), ${ana}, ${louca.id}, 'curto')`,
         ),
       ),
     )
-    expect(codigoPg(cru)).toBe(RECUSADO_PELA_POLICY)
+    expect(codigoPg(emNomeDaAna)).toBe(RECUSADO_PELA_POLICY)
   })
 
   it('tarefa de outra casa é 404, e a policy recusa a linha crua', async () => {
@@ -244,6 +244,7 @@ describe('curto e detesto na tarefa (ADR-0035)', () => {
     expect(await comoApp(beto, (db) => leMinhasPreferencias(db))).toEqual({
       preferencias: [{ tarefaId: louca.id, valor: 'detesto' }],
     })
-    expect(await erroDe(comoApp(lia, (db) => leMinhasPreferencias(db)))).toMatchObject({ status: 403 })
+    // A criança lê as dela, que aqui são nenhuma.
+    expect(await comoApp(lia, (db) => leMinhasPreferencias(db))).toEqual({ preferencias: [] })
   })
 })

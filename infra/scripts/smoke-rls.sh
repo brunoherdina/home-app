@@ -413,6 +413,25 @@ contem "a função não é assunto do auth" "permission denied" \
   "$(como_auth "select todos_os_adultos_detestam('$TAREFA_A')")"
 como_admin "delete from preferencias where tarefa_id = '$TAREFA_A'" >/dev/null
 
+echo "Épico 4 — quem vê as marcas: a chave é de quem marcou (ADR-0037)"
+
+# 27. A Ana marca e, com a chave desligada (o padrão), a Carla não vê. A Ana
+# liga a PRÓPRIA chave e a Carla passa a ver; a Carla não liga a chave da Ana.
+como_app "begin; set local app.current_user_id = '$ANA'; insert into preferencias (casa_id, morador_id, tarefa_id, valor) values (casa_atual(), '$ANA', '$TAREFA_A', 'detesto') on conflict (morador_id, tarefa_id) do update set valor = 'detesto'; commit;" >/dev/null
+afirma "chave desligada: Carla não vê a marca da Ana" "0" \
+  "$(como_app "begin; set local app.current_user_id = '$CARLA'; select count(*) from preferencias; commit;" | tr -d '[:space:]')"
+afirma "Carla não liga a chave da Ana" "" \
+  "$(como_app "begin; set local app.current_user_id = '$CARLA'; update moradores set mostra_preferencias = true where id = '$ANA' returning 1; commit;" | tr -d '[:space:]')"
+afirma "Ana liga a própria chave" "1" \
+  "$(como_app "begin; set local app.current_user_id = '$ANA'; update moradores set mostra_preferencias = true where id = '$ANA' returning 1; commit;" | tr -d '[:space:]')"
+afirma "chave ligada: Carla vê a marca da Ana" "1" \
+  "$(como_app "begin; set local app.current_user_id = '$CARLA'; select count(*) from preferencias where morador_id = '$ANA'; commit;" | tr -d '[:space:]')"
+afirma "e o Bruno, de outra casa, continua sem ver" "0" \
+  "$(como_app "begin; set local app.current_user_id = '$BRU'; select count(*) from preferencias; commit;" | tr -d '[:space:]')"
+afirma "nem ver não deixa a Carla mudar a marca da Ana" "" \
+  "$(como_app "begin; set local app.current_user_id = '$CARLA'; update preferencias set valor = 'curto' where morador_id = '$ANA' returning 1; commit;" | tr -d '[:space:]')"
+como_app "begin; set local app.current_user_id = '$ANA'; update moradores set mostra_preferencias = false where id = '$ANA'; delete from preferencias; commit;" >/dev/null
+
 if ((falhas > 0)); then
   echo; echo "$falhas asserção(ões) falharam — a RLS está decorativa."
   exit 1

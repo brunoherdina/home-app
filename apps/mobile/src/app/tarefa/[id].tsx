@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native'
 import { FormularioDeTarefa } from '../../componentes/tarefa/FormularioDeTarefa'
+import { MarcasDaCasa } from '../../componentes/tarefa/MarcasDaCasa'
 import { MinhaPreferencia } from '../../componentes/tarefa/MinhaPreferencia'
 import { Aviso } from '../../design-system/componentes/Aviso'
 import { Botao } from '../../design-system/componentes/Botao'
@@ -118,7 +119,12 @@ export default function EditarTarefa() {
       aoEnviar={(dados) => edicao.mutate(dados)}
       enviando={edicao.isPending}
       erro={falha ? mensagemDoErro(falha) : undefined}
-      fimExtra={<MinhaPreferencia tarefaId={tarefa.id} />}
+      fimExtra={
+        <>
+          <MinhaPreferencia tarefaId={tarefa.id} />
+          <MarcasDaCasa tarefaId={tarefa.id} moradores={casaQuery.data.moradores} />
+        </>
+      }
       bonusAutomatico={tarefa.bonusAutomatico}
       rodapeExtra={
         <Botao

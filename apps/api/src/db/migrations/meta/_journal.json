@@ -183,6 +183,13 @@
       "when": 1797799995473,
       "tag": "0025_bonus_sozinho",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797800805260,
+      "tag": "0026_quem_ve_as_marcas",
+      "breakpoints": true
     }
   ]
 }

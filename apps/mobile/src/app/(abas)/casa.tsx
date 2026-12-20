@@ -207,7 +207,7 @@ export default function Casa() {
               icone="heart-outline"
               aoTocar={() => router.push('/casa/preferencias')}
             />
-            <Text style={estilos.nota}>Só você vê o que marcou.</Text>
+            <Text style={estilos.nota}>Lá você também escolhe se os outros adultos veem o que você marcou.</Text>
           </View>
         </>
       ) : (
@@ -218,6 +218,17 @@ export default function Casa() {
             <Text style={estilos.rotulo}>Trocar pontos</Text>
             <MinhasTrocas />
           </Animated.View>
+          {/* A criança também marca o que curte e detesta (ADR-0037). */}
+          <View style={estilos.secao}>
+            <Text style={estilos.rotulo}>Suas tarefas</Text>
+            <Botao
+              titulo="O que você curte e detesta"
+              variante="suave"
+              compacto
+              icone="heart-outline"
+              aoTocar={() => router.push('/casa/preferencias')}
+            />
+          </View>
           {quemMora(1)}
         </>
       )}

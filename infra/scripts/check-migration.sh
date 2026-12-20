@@ -431,6 +431,14 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select has_function_privilege('casa_app','todos_os_adultos_detestam(uuid)','EXECUTE'), has_function_privilege('casa_auth','todos_os_adultos_detestam(uuid)','EXECUTE'), has_function_privilege('public','todos_os_adultos_detestam(uuid)','EXECUTE')")"
   afirma "as leituras da função são do casa_owner" "2" \
     "$(como_owner -c "select count(*) from pg_policies where policyname in ('funcoes_leem_as_preferencias','funcoes_leem_os_adultos') and roles = '{casa_owner}'")"
+
+  # ── 0026 (ADR-0037): as duas chaves de quem vê as marcas nascem desligadas.
+  afirma "chave do adulto e da criança, desligadas por padrão" "false|false" \
+    "$(como_owner -c "select (select column_default from information_schema.columns where table_name='moradores' and column_name='mostra_preferencias'), (select column_default from information_schema.columns where table_name='ajustes_da_crianca' and column_name='adultos_veem_preferencias')")"
+  afirma "casa_app muda a própria chave (UPDATE na coluna)" "t" \
+    "$(como_owner -c "select has_column_privilege('casa_app','moradores','mostra_preferencias','UPDATE')")"
+  afirma "a leitura de preferencias olha as duas chaves" "t" \
+    "$(como_owner -c "select qual ilike '%mostra_preferencias%' and qual ilike '%adultos_veem_preferencias%' from pg_policies where policyname='le_a_propria_preferencia'")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"

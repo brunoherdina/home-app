@@ -1,11 +1,13 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import {
+  compartilhamentoSchema,
   conclusaoSchema,
   concluirTarefaSchema,
   criarTarefaSchema,
   editarTarefaSchema,
   listaDeTarefasSchema,
+  marcasDaCasaSchema,
   minhaPreferenciaSchema,
   minhasPreferenciasSchema,
   pedidoSchema,
@@ -19,6 +21,13 @@ import { exigeIdentidade } from '../plugins/exigeIdentidade.js'
 import { pedeConclusao } from '../tarefas/pedido.js'
 import { concluiTarefa, lePontosDaCasa } from '../tarefas/conclusao.js'
 import { gravaMinhaPreferencia, leMinhaPreferencia, leMinhasPreferencias } from '../tarefas/preferencia.js'
+import {
+  gravaCompartilhamentoDaCrianca,
+  gravaMeuCompartilhamento,
+  leCompartilhamentoDaCrianca,
+  leMarcasDaCasa,
+  leMeuCompartilhamento,
+} from '../tarefas/marcasDaCasa.js'
 import { apagaTarefa, criaTarefa, editaTarefa, listaTarefas } from '../tarefas/servico.js'
 import { valida } from './valida.js'
 
@@ -82,6 +91,41 @@ export const rotasTarefas: FastifyPluginAsync = async (app) => {
   app.get('/eu/preferencias', async (request, reply) => {
     const minhas = await request.withUser((db) => leMinhasPreferencias(db))
     return reply.send(minhasPreferenciasSchema.parse(minhas))
+  })
+
+  /**
+   * Quem vê as marcas (ADR-0037). As marcas de outras pessoas numa tarefa, só
+   * as que a RLS deixa um adulto ver; a minha chave; e a chave de uma criança,
+   * que um adulto liga.
+   */
+  app.get('/tarefas/:id/marcas', async (request, reply) => {
+    const { id } = valida(parametrosDeTarefa, request.params)
+    const marcas = await request.withUser((db) => leMarcasDaCasa(db, id))
+    return reply.send(marcasDaCasaSchema.parse(marcas))
+  })
+
+  app.get('/eu/compartilhamento', async (request, reply) => {
+    const compartilhamento = await request.withUser((db) => leMeuCompartilhamento(db))
+    return reply.send(compartilhamentoSchema.parse(compartilhamento))
+  })
+
+  app.put('/eu/compartilhamento', async (request, reply) => {
+    const dados = valida(compartilhamentoSchema, request.body)
+    const compartilhamento = await request.withUser((db) => gravaMeuCompartilhamento(db, dados))
+    return reply.send(compartilhamentoSchema.parse(compartilhamento))
+  })
+
+  app.get('/casa/criancas/:id/compartilhamento', async (request, reply) => {
+    const { id } = valida(parametrosDeTarefa, request.params)
+    const compartilhamento = await request.withUser((db) => leCompartilhamentoDaCrianca(db, id))
+    return reply.send(compartilhamentoSchema.parse(compartilhamento))
+  })
+
+  app.put('/casa/criancas/:id/compartilhamento', async (request, reply) => {
+    const { id } = valida(parametrosDeTarefa, request.params)
+    const dados = valida(compartilhamentoSchema, request.body)
+    const compartilhamento = await request.withUser((db) => gravaCompartilhamentoDaCrianca(db, id, dados))
+    return reply.send(compartilhamentoSchema.parse(compartilhamento))
   })
 
   /**

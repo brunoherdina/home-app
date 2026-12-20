@@ -1,14 +1,18 @@
 import {
+  compartilhamentoSchema,
   conclusaoSchema,
   listaDeTarefasSchema,
+  marcasDaCasaSchema,
   minhaPreferenciaSchema,
   minhasPreferenciasSchema,
   pedidoSchema,
   pontosDaCasaSchema,
   tarefaSchema,
+  type Compartilhamento,
   type Conclusao,
   type CriarTarefa,
   type EditarTarefa,
+  type MarcasDaCasa,
   type MinhaPreferencia,
   type MinhasPreferencias,
   type Pedido,
@@ -19,6 +23,7 @@ import { requisita } from './cliente'
 
 export {
   chaveDaPreferencia,
+  chaveDoCompartilhamento,
   chaveDasMinhasPreferencias,
   chaveDasTarefas,
   chaveDosPedidos,
@@ -126,4 +131,41 @@ export function gravaMinhaPreferencia(tarefaId: string, dados: MinhaPreferencia)
  */
 export function buscaMinhasPreferencias(): Promise<MinhasPreferencias> {
   return requisita('/api/eu/preferencias', { valida: (dado) => minhasPreferenciasSchema.parse(dado) })
+}
+
+/**
+ * As marcas de OUTRAS pessoas nesta tarefa que eu posso ver (ADR-0037): de
+ * adulto que mostra as dele e de criança cuja chave um adulto ligou. Só adulto.
+ */
+export function buscaMarcasDaCasa(tarefaId: string): Promise<MarcasDaCasa> {
+  return requisita(`/api/tarefas/${tarefaId}/marcas`, { valida: (dado) => marcasDaCasaSchema.parse(dado) })
+}
+
+/** Se outros veem as MINHAS marcas (adulto: a minha chave; criança: a que um adulto ligou). */
+export function buscaMeuCompartilhamento(): Promise<Compartilhamento> {
+  return requisita('/api/eu/compartilhamento', { valida: (dado) => compartilhamentoSchema.parse(dado) })
+}
+
+/** O adulto liga ou desliga a própria chave. */
+export function gravaMeuCompartilhamento(dados: Compartilhamento): Promise<Compartilhamento> {
+  return requisita('/api/eu/compartilhamento', {
+    method: 'PUT',
+    body: JSON.stringify(dados),
+    valida: (dado) => compartilhamentoSchema.parse(dado),
+  })
+}
+
+/** A chave de UMA criança: os adultos veem o que ela marca. */
+export function buscaCompartilhamentoDaCrianca(criancaId: string): Promise<Compartilhamento> {
+  return requisita(`/api/casa/criancas/${criancaId}/compartilhamento`, {
+    valida: (dado) => compartilhamentoSchema.parse(dado),
+  })
+}
+
+export function gravaCompartilhamentoDaCrianca(criancaId: string, dados: Compartilhamento): Promise<Compartilhamento> {
+  return requisita(`/api/casa/criancas/${criancaId}/compartilhamento`, {
+    method: 'PUT',
+    body: JSON.stringify(dados),
+    valida: (dado) => compartilhamentoSchema.parse(dado),
+  })
 }

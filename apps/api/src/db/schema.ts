@@ -79,6 +79,11 @@ export const moradores = pgTable(
     /** Default `adulto`: toda conta que já existe é de adulto, e o register continua criando adulto. */
     papel: papelMorador('papel').notNull().default('adulto'),
     /**
+     * O adulto mostra o próprio "Curto" e "Detesto" aos outros adultos da casa
+     * (ADR-0037). Cada um decide sobre as próprias marcas; nasce desligado.
+     */
+    mostraPreferencias: boolean('mostra_preferencias').notNull().default(false),
+    /**
      * O adulto que cadastrou a criança (`cria_crianca()`, 0009). NULL em conta
      * de adulto. `set null`: apagar a conta de quem cadastrou não apaga a criança.
      */
@@ -438,6 +443,8 @@ export const ajustesDaCrianca = pgTable('ajustes_da_crianca', {
   zeraEm: text('zera_em').notNull().default('mes'),
   /** Dia do mês (1 a 31) ou da semana (0 = domingo); nulo com 'nunca'. */
   zeraNoDia: smallint('zera_no_dia').default(1),
+  /** ADR-0037: os adultos veem o curto e detesto da criança. Um adulto decide; nasce desligado. */
+  adultosVeemPreferencias: boolean('adultos_veem_preferencias').notNull().default(false),
   atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
 })
 
