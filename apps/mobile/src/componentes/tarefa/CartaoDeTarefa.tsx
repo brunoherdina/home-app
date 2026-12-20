@@ -1,4 +1,4 @@
-import { BONUS_DA_TAREFA_DETESTADA, pontosDaTarefa, type MoradorPublico, type Tarefa } from '@casa/contracts'
+import { BONUS_DA_TAREFA_DETESTADA, pontosDaTarefa, temBonus, type MoradorPublico, type Tarefa } from '@casa/contracts'
 import { Pressable, Text, View } from 'react-native'
 import { Botao } from '../../design-system/componentes/Botao'
 import { Cartao } from '../../design-system/componentes/Cartao'
@@ -48,7 +48,8 @@ export function CartaoDeTarefa({
   esperandoAdulto = false,
 }: Props) {
   const estilos = useEstilos()
-  const comBonus = tarefa.modo === 'rodizio' && tarefa.bonusDetestada
+  // Marca manual ou todos os adultos detestam (ADR-0036): o mesmo +2.
+  const comBonus = temBonus(tarefa)
   // Feita hoje, ninguém marca de novo até amanhã (ADR-0028): sem botão, mais
   // apagada, e o servidor recusaria de qualquer jeito.
   const feitaHoje = tarefa.hoje === 'feita'
