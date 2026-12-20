@@ -50,7 +50,7 @@ aplica_down() {
 estrutura() { # asserções que valem depois de todo up
   # ── 0000 + 0001: toda tabela nasce com RLS, FORCE e dono casa_owner.
   local tabela
-  for tabela in moradores casas sessoes revoked_tokens tarefas convites conclusoes pareamentos pedidos recuperacoes_senha listas_de_compra itens_de_compra recompensas verificacoes_email; do
+  for tabela in moradores casas sessoes revoked_tokens tarefas convites conclusoes pareamentos pedidos recuperacoes_senha listas_de_compra itens_de_compra recompensas verificacoes_email usos_da_troca; do
     afirma "tabela $tabela existe" "1" \
       "$(como_owner -c "select count(*) from pg_tables where schemaname='public' and tablename='$tabela'")"
     afirma "$tabela com RLS habilitada" "t" \
@@ -401,6 +401,18 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select proxima_virada('2027-02-10', 'mes', 31::smallint), inicio_do_periodo('2027-02-10', 'mes', 31::smallint)")"
   afirma "a troca confere o saldo do período" "t" \
     "$(como_owner -c "select prosrc ilike '%periodo_dos_pontos%' and prosrc ilike '%limite_do_dia%' from pg_proc where proname='confere_saldo_da_troca'")"
+
+  # ── 0023 (ADR-0034): o tempo da troca, contado pelo relógio do banco.
+  afirma "usos_da_troca com RLS forçada" "t|t" \
+    "$(como_owner -c "select relrowsecurity, relforcerowsecurity from pg_class where relname='usos_da_troca'")"
+  afirma "usos_da_troca: três policies (ler, começar, pausar)" "3" \
+    "$(como_owner -c "select count(*) from pg_policies where tablename='usos_da_troca'")"
+  afirma "casa_app não escreve as horas do começo" "f|f" \
+    "$(como_owner -c "select has_column_privilege('casa_app','usos_da_troca','inicio','INSERT'), has_column_privilege('casa_app','usos_da_troca','ate','UPDATE')")"
+  afirma "casa_app não apaga pedaço usado" "f" \
+    "$(como_owner -c "select has_table_privilege('casa_app','usos_da_troca','DELETE')")"
+  afirma "começar e pausar passam pelos triggers" "2" \
+    "$(como_owner -c "select count(*) from pg_trigger where tgrelid='usos_da_troca'::regclass and tgname in ('comeca_uso_da_troca','pausa_uso_da_troca')")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"

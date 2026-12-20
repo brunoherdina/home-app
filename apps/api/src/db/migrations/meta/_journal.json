@@ -162,6 +162,13 @@
       "when": 1797637766865,
       "tag": "0022_saldo_zera_em_dia_fixo",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797780587586,
+      "tag": "0023_usos_da_troca",
+      "breakpoints": true
     }
   ]
 }

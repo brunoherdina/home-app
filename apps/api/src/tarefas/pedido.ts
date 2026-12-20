@@ -1,11 +1,12 @@
 import { and, asc, eq, sql } from 'drizzle-orm'
-import type { EstadoDePedido, Pedido } from '@casa/contracts'
+import type { EstadoDePedido, Pedido, PedidoDeTroca } from '@casa/contracts'
 import type { CasaDb } from '../plugins/withUser.js'
 import { codigoPg } from '../db/erros.js'
 import { exigeAdulto } from '../db/identidade.js'
 import { pedidos, recompensas, tarefas } from '../db/schema.js'
 import { ErroHttp } from '../erros.js'
 import { erroDaTroca, travaTrocasDaCrianca } from '../recompensas/servico.js'
+import { somaDosUsos, TrocaNaoEncontradaError, usoParaContrato } from '../recompensas/uso.js'
 import {
   leSituacaoDeHoje,
   recusaUnicaJaFeita,
@@ -55,7 +56,13 @@ type LinhaDoPedido = {
   decididoEm: Date | null
 }
 
-function paraContrato(linha: LinhaDoPedido): Pedido {
+type SomaDoUso = Parameters<typeof usoParaContrato>[1]
+
+/**
+ * `soma`: o tempo já usado da troca (ADR-0034). Só a liberada leva `uso`; sem
+ * soma, nada foi usado ainda.
+ */
+function paraContrato(linha: LinhaDoPedido, soma?: SomaDoUso): Pedido {
   const base = {
     id: linha.id,
     criancaId: linha.criancaId,
@@ -77,6 +84,7 @@ function paraContrato(linha: LinhaDoPedido): Pedido {
       titulo: linha.titulo ?? '',
       custo: linha.custo,
       minutos: linha.minutos,
+      uso: linha.estado === 'aprovado' ? usoParaContrato(linha.minutos, soma) : null,
     }
   }
   throw new Error(`pedido ${linha.id} sem o alvo do tipo ${linha.tipo}`)
@@ -174,7 +182,28 @@ export async function listaPedidos(db: CasaDb, estado?: EstadoDePedido): Promise
     .leftJoin(recompensas, eq(recompensas.id, pedidos.recompensaId))
     .where(estado ? eq(pedidos.estado, estado) : undefined)
     .orderBy(asc(pedidos.criadoEm), asc(pedidos.id))
-  return linhas.map(paraContrato)
+  const liberadas = linhas
+    .filter((linha) => linha.tipo === 'trocar_recompensa' && linha.estado === 'aprovado')
+    .map((linha) => linha.id)
+  const somas = await somaDosUsos(db, liberadas)
+  return linhas.map((linha) => paraContrato(linha, somas.get(linha.id)))
+}
+
+/**
+ * Uma troca, com o tempo dela (ADR-0034) — a resposta de Começar e Pausar.
+ * A RLS de `pedidos` decide quem enxerga: a criança, só as dela.
+ */
+export async function leTroca(db: CasaDb, id: string): Promise<PedidoDeTroca> {
+  const [linha] = await db
+    .select({ ...colunasDoPedido, titulo: recompensas.titulo })
+    .from(pedidos)
+    .leftJoin(recompensas, eq(recompensas.id, pedidos.recompensaId))
+    .where(and(eq(pedidos.id, id), eq(pedidos.tipo, 'trocar_recompensa')))
+  if (!linha) throw new TrocaNaoEncontradaError()
+  const somas = await somaDosUsos(db, [linha.id])
+  const troca = paraContrato(linha, somas.get(linha.id))
+  if (troca.tipo !== 'trocar_recompensa') throw new Error(`pedido ${id} não é troca`)
+  return troca
 }
 
 /**

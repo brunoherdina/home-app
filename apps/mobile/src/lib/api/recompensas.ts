@@ -65,6 +65,27 @@ export function pedeTrocaPelaCrianca(criancaId: string, recompensaId: string): P
   })
 }
 
+/**
+ * Começar a usar o tempo de uma troca liberada (ADR-0034). Na troca sem tempo,
+ * é o "Usei". A criança, nas dela; o adulto, em qualquer troca da casa.
+ */
+export function comecaUsoDaTroca(trocaId: string): Promise<PedidoDeTroca> {
+  return requisita(`/api/trocas/${trocaId}/usos`, {
+    method: 'POST',
+    body: '{}',
+    valida: (dado) => pedidoDeTrocaSchema.parse(dado),
+  })
+}
+
+/** Pausar: o que sobrar fica para depois. */
+export function pausaUsoDaTroca(trocaId: string): Promise<PedidoDeTroca> {
+  return requisita(`/api/trocas/${trocaId}/pausa`, {
+    method: 'POST',
+    body: '{}',
+    valida: (dado) => pedidoDeTrocaSchema.parse(dado),
+  })
+}
+
 /** O saldo da própria criança. */
 export function buscaMeuSaldo(): Promise<Saldo> {
   return requisita('/api/eu/saldo', { valida: (dado) => saldoSchema.parse(dado) })
