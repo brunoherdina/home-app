@@ -401,7 +401,8 @@ alternativa maior de propósito:
 > (`preferencias`, migration 0024). Fatia 2: o bônus do ADR-0010 liga sozinho quando todos os
 > adultos detestam a tarefa em rodízio (ADR-0036, migration 0025). Próximas fatias no ADR-0035 e no
 > Claude Doc "Casa: curte e detesta nas tarefas". O bônus virou ajuste da casa: liga, desliga e vale
-> de 1 a 5 pontos (ADR-0038, migration 0027).
+> de 1 a 5 pontos, e só muda com o sim de todos os adultos, com registro; a tela de Configurações junta
+> os ajustes (ADR-0038, migration 0027).
 
 - **DoD:** frustração influencia a distribuição com **zero atribuição**; aspiração "pra mim" nunca
   aparece pra outros; pulso é anônimo e agregado, **e o agregado só é exibido acima do piso mínimo de

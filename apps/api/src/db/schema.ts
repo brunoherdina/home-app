@@ -46,8 +46,8 @@ export const casas = pgTable('casas', {
   /**
    * O bônus da tarefa detestada (ADR-0010, ADR-0036) como ajuste da casa
    * (ADR-0038): ligado ou não, e quantos pontos vale. Os padrões são o +2 fixo
-   * de antes. Só estas duas colunas têm UPDATE do casa_app, e só de adulto
-   * (policy em 0027); o CHECK `bonus_de_1_a_5` é escrito à mão.
+   * de antes. O casa_app não muda estas colunas: só `confere_mudanca_do_bonus()`
+   * (0027), quando todos os adultos aprovaram. O CHECK `bonus_de_1_a_5` é à mão.
    */
   bonusAtivo: boolean('bonus_ativo').notNull().default(true),
   bonusPontos: smallint('bonus_pontos').notNull().default(2),
@@ -735,6 +735,54 @@ export const preferencias = pgTable(
     atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
   },
   (tabela) => [uniqueIndex('preferencias_uma_por_tarefa').on(tabela.moradorId, tabela.tarefaId)],
+)
+
+/**
+ * Cada proposta de mudar o bônus da casa (ADR-0038), com o antes e o depois.
+ * Mudar o bônus precisa do sim de todos os adultos, e esta tabela é o registro
+ * de quando e como mudou. Ninguém escreve direto: as funções de 0027
+ * (`propoe_`, `aprova_`, `recusa_` e `confere_mudanca_do_bonus`) fazem tudo, e
+ * a policy deixa só os adultos da casa lerem. CHECKs, a policy e o índice de
+ * uma pendente por casa são escritos à mão.
+ */
+export const mudancasDoBonus = pgTable(
+  'mudancas_do_bonus',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    casaId: uuid('casa_id')
+      .notNull()
+      .references(() => casas.id, { onDelete: 'cascade' }),
+    propostaPor: uuid('proposta_por').references(() => moradores.id, { onDelete: 'set null' }),
+    deAtivo: boolean('de_ativo').notNull(),
+    dePontos: smallint('de_pontos').notNull(),
+    ativo: boolean('ativo').notNull(),
+    pontos: smallint('pontos').notNull(),
+    /** pendente, aprovada, recusada, cancelada ou expirada (CHECK `estado_da_mudanca`). */
+    estado: text('estado').notNull().default('pendente'),
+    criadaEm: timestamp('criada_em', { withTimezone: true }).notNull().defaultNow(),
+    decididaEm: timestamp('decidida_em', { withTimezone: true }),
+    decididaPor: uuid('decidida_por').references(() => moradores.id, { onDelete: 'set null' }),
+  },
+  (tabela) => [index('mudancas_do_bonus_casa_id_idx').on(tabela.casaId)],
+)
+
+/** O sim de cada adulto a uma mudança do bônus (ADR-0038). Um por adulto e mudança. */
+export const aprovacoesDoBonus = pgTable(
+  'aprovacoes_do_bonus',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    mudancaId: uuid('mudanca_id')
+      .notNull()
+      .references(() => mudancasDoBonus.id, { onDelete: 'cascade' }),
+    casaId: uuid('casa_id')
+      .notNull()
+      .references(() => casas.id, { onDelete: 'cascade' }),
+    moradorId: uuid('morador_id')
+      .notNull()
+      .references(() => moradores.id, { onDelete: 'cascade' }),
+    aprovadaEm: timestamp('aprovada_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabela) => [uniqueIndex('aprovacoes_do_bonus_uma_por_adulto').on(tabela.mudancaId, tabela.moradorId)],
 )
 
 export type Casa = typeof casas.$inferSelect

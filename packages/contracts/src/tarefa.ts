@@ -60,9 +60,9 @@ export const BONUS_MINIMO = 1
 export const BONUS_MAXIMO = 5
 
 /**
- * `GET` e `PUT /api/casa/bonus` (ADR-0038): o bônus da tarefa detestada como
- * ajuste da casa. Qualquer adulto muda; o valor vai de 1 a 5, o mesmo teto do
- * peso, e o banco repete o limite no CHECK `bonus_de_1_a_5` (0027).
+ * O bônus da tarefa detestada como ajuste da casa (ADR-0038): `GET
+ * /api/casa/bonus` e o corpo de uma proposta de mudança. O valor vai de 1 a 5,
+ * o mesmo teto do peso, e o banco repete o limite no CHECK `bonus_de_1_a_5`.
  */
 export const bonusDaCasaSchema = z.strictObject({
   ativo: z.boolean(),
@@ -70,6 +70,54 @@ export const bonusDaCasaSchema = z.strictObject({
 })
 
 export type BonusDaCasa = z.infer<typeof bonusDaCasaSchema>
+
+/** Uma proposta sem decisão expira depois disto (ADR-0038). */
+export const PRAZO_DA_MUDANCA_DO_BONUS_EM_DIAS = 7
+
+export const estadoDaMudancaDoBonusSchema = z.enum(['pendente', 'aprovada', 'recusada', 'cancelada', 'expirada'])
+
+export type EstadoDaMudancaDoBonus = z.infer<typeof estadoDaMudancaDoBonusSchema>
+
+/** O bônus como estava ou como fica, lido do registro. Leitura não re-valida o limite. */
+const bonusLidoSchema = z.object({ ativo: z.boolean(), pontos: z.number().int() })
+
+/**
+ * Uma proposta de mudar o bônus e o que aconteceu com ela (ADR-0038). Mudar o
+ * bônus precisa do sim de todos os adultos da casa, e este é o registro que
+ * todos eles veem: quem propôs, quem aprovou, quem recusou e quando.
+ *
+ * `aprovadaPor` é a lista de quem disse sim, na ordem; um id que não está mais
+ * entre os moradores é de quem saiu da casa.
+ */
+export const mudancaDoBonusSchema = z.object({
+  id: uuidSchema,
+  de: bonusLidoSchema,
+  para: bonusLidoSchema,
+  estado: estadoDaMudancaDoBonusSchema,
+  propostaPor: uuidSchema.nullable(),
+  aprovadaPor: z.array(uuidSchema),
+  /** Quem recusou ou cancelou. */
+  decididaPor: uuidSchema.nullable(),
+  criadaEm: z.iso.datetime(),
+  decididaEm: z.iso.datetime().nullable(),
+  /** Até quando a pendente espera; depois expira sem mudar nada. */
+  expiraEm: z.iso.datetime(),
+})
+
+export type MudancaDoBonus = z.infer<typeof mudancaDoBonusSchema>
+
+/**
+ * `GET /api/casa/bonus/mudancas` (só adulto): o bônus de agora, a proposta que
+ * espera aprovação (no máximo uma) e as decididas, das mais novas para as mais
+ * antigas. As rotas de propor, aprovar e recusar devolvem o mesmo.
+ */
+export const mudancasDoBonusSchema = z.object({
+  atual: bonusLidoSchema,
+  pendente: mudancaDoBonusSchema.nullable(),
+  historico: z.array(mudancaDoBonusSchema),
+})
+
+export type MudancasDoBonus = z.infer<typeof mudancasDoBonusSchema>
 
 /**
  * Pontos que uma conclusão desta tarefa vale AGORA.

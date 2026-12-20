@@ -4,6 +4,7 @@ import { z } from 'zod'
 import {
   bonusDaCasaSchema,
   casaPovoadaSchema,
+  mudancasDoBonusSchema,
   casaSchema,
   conviteSchema,
   criarCasaSchema,
@@ -14,7 +15,13 @@ import {
   pareamentoSchema,
   uuidSchema,
 } from '@casa/contracts'
-import { gravaBonusDaCasa, leBonusDaCasa } from '../casa/bonus.js'
+import {
+  aprovaMudancaDoBonus,
+  leBonusDaCasa,
+  leMudancasDoBonus,
+  propoeMudancaDoBonus,
+  recusaMudancaDoBonus,
+} from '../casa/bonus.js'
 import { cancelaConvite, criaConvite, entraComConvite } from '../casa/convite.js'
 import { criaCrianca, geraPareamento, removeCrianca, revogaSessoesDaCrianca } from '../casa/crianca.js'
 import { criaCasa, leCasaPovoada } from '../casa/servico.js'
@@ -23,6 +30,7 @@ import { exigeIdentidade } from '../plugins/exigeIdentidade.js'
 import { valida } from './valida.js'
 
 const parametrosDeCrianca = z.object({ id: uuidSchema })
+const parametrosDeMudanca = z.object({ id: uuidSchema })
 
 /**
  * A cota é por conta. `exigeIdentidade` já rodou (é `onRequest`, e o rate limit
@@ -151,11 +159,32 @@ export const rotasCasa: FastifyPluginAsync = async (app) => {
     return reply.send(bonusDaCasaSchema.parse(bonus))
   })
 
-  /** Só adulto muda (policy de 0027); 1 a 5 pontos, o mesmo teto do peso. */
-  app.put('/casa/bonus', async (request, reply) => {
+  /**
+   * O registro das mudanças do bônus e a proposta que espera (só adulto).
+   * Mudar o bônus precisa do sim de todos os adultos; as regras são do banco
+   * (funções de 0027), e as quatro rotas devolvem o registro inteiro.
+   */
+  app.get('/casa/bonus/mudancas', async (request, reply) => {
+    const mudancas = await request.withUser((db) => leMudancasDoBonus(db))
+    return reply.send(mudancasDoBonusSchema.parse(mudancas))
+  })
+
+  app.post('/casa/bonus/mudancas', async (request, reply) => {
     const dados = valida(bonusDaCasaSchema, request.body)
-    const bonus = await request.withUser((db) => gravaBonusDaCasa(db, dados))
-    return reply.send(bonusDaCasaSchema.parse(bonus))
+    const mudancas = await request.withUser((db) => propoeMudancaDoBonus(db, dados))
+    return reply.status(201).send(mudancasDoBonusSchema.parse(mudancas))
+  })
+
+  app.post('/casa/bonus/mudancas/:id/aprovacao', async (request, reply) => {
+    const { id } = valida(parametrosDeMudanca, request.params)
+    const mudancas = await request.withUser((db) => aprovaMudancaDoBonus(db, id))
+    return reply.send(mudancasDoBonusSchema.parse(mudancas))
+  })
+
+  app.post('/casa/bonus/mudancas/:id/recusa', async (request, reply) => {
+    const { id } = valida(parametrosDeMudanca, request.params)
+    const mudancas = await request.withUser((db) => recusaMudancaDoBonus(db, id))
+    return reply.send(mudancasDoBonusSchema.parse(mudancas))
   })
 
   app.get('/casa', async (request, reply) => {

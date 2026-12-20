@@ -9,14 +9,21 @@ import { codigoPg } from '../db/erros.js'
 import { criaCasa } from './servico.js'
 import { criaConvite, entraComConvite } from './convite.js'
 import { criaCrianca } from './crianca.js'
-import { gravaBonusDaCasa, leBonusDaCasa } from './bonus.js'
+import {
+  aprovaMudancaDoBonus,
+  leBonusDaCasa,
+  leMudancasDoBonus,
+  propoeMudancaDoBonus,
+  recusaMudancaDoBonus,
+} from './bonus.js'
 import { criaTarefa, listaTarefas } from '../tarefas/servico.js'
 import { gravaMinhaPreferencia } from '../tarefas/preferencia.js'
 import { concluiTarefa } from '../tarefas/conclusao.js'
 
 /**
  * O bônus da tarefa detestada como ajuste da casa (ADR-0038), contra o
- * Postgres de verdade: ligado ou não, de 1 a 5 pontos, e só adulto muda.
+ * Postgres de verdade: ligado ou não, de 1 a 5 pontos, e mudar precisa do sim
+ * de todos os adultos, com registro.
  */
 const URL_APP = process.env.DATABASE_URL
 if (!URL_APP) {
@@ -132,26 +139,113 @@ function rodizio(responsavelId: string, campos: Partial<CriarTarefa> = {}) {
   return tarefa({ titulo: 'Levar o lixo', peso: 3, modo: 'rodizio', responsavelId, bonusDetestada: true, ...campos })
 }
 
+async function adultoNovo(casaDe: string, apelido: string): Promise<string> {
+  const id = await novaConta(apelido)
+  const { codigo } = await comoApp(casaDe, (db) => criaConvite(db))
+  await comoApp(id, (db) => entraComConvite(db, codigo))
+  return id
+}
+
 describe('o bônus da tarefa detestada é ajuste da casa (ADR-0038)', () => {
-  it('nasce ligado e valendo 2, como o +2 de antes', async () => {
+  it('nasce ligado e valendo 2, como o +2 de antes, e sem nada no registro', async () => {
     const { ana, lia, louca } = await casaDeTres()
     expect(await comoApp(ana, (db) => leBonusDaCasa(db))).toEqual({ ativo: true, pontos: 2 })
-    // A criança lê também: o ajuste não é dado de ninguém.
+    // A criança lê o valor: não é dado de ninguém.
     expect(await comoApp(lia, (db) => leBonusDaCasa(db))).toEqual({ ativo: true, pontos: 2 })
     expect(louca.valorDoBonus).toBe(2)
-    const lixo = await comoApp(ana, (db) => criaTarefa(db, rodizio(ana)))
-    expect((await comoApp(ana, (db) => concluiTarefa(db, lixo.id))).pontos).toBe(3 + 2)
+    expect(await comoApp(ana, (db) => leMudancasDoBonus(db))).toEqual({
+      atual: { ativo: true, pontos: 2 },
+      pendente: null,
+      historico: [],
+    })
   })
 
-  it('um adulto muda o valor, e a conclusão passa a valer o novo', async () => {
-    const { ana, beto, lia } = await casaDeTres()
+  it('a proposta espera o sim de todos os adultos, e aí vale', async () => {
+    const { ana, beto } = await casaDeTres()
     const lixo = await comoApp(ana, (db) => criaTarefa(db, rodizio(ana)))
-    expect(await comoApp(beto, (db) => gravaBonusDaCasa(db, { ativo: true, pontos: 4 }))).toEqual({
-      ativo: true,
-      pontos: 4,
+
+    const proposta = await comoApp(ana, (db) => propoeMudancaDoBonus(db, { ativo: true, pontos: 4 }))
+    expect(proposta.atual).toEqual({ ativo: true, pontos: 2 })
+    expect(proposta.pendente).toMatchObject({
+      de: { ativo: true, pontos: 2 },
+      para: { ativo: true, pontos: 4 },
+      estado: 'pendente',
+      propostaPor: ana,
+      aprovadaPor: [ana],
     })
-    expect((await daLista(lia, lixo.id))?.valorDoBonus).toBe(4)
+    // Enquanto espera, nada muda.
+    expect((await daLista(ana, lixo.id))?.valorDoBonus).toBe(2)
+
+    const depois = await comoApp(beto, (db) => aprovaMudancaDoBonus(db, proposta.pendente!.id))
+    expect(depois.atual).toEqual({ ativo: true, pontos: 4 })
+    expect(depois.pendente).toBeNull()
+    expect(depois.historico[0]).toMatchObject({ estado: 'aprovada', aprovadaPor: [ana, beto] })
+    expect(depois.historico[0]!.decididaEm).not.toBeNull()
     expect((await comoApp(ana, (db) => concluiTarefa(db, lixo.id))).pontos).toBe(3 + 4)
+  })
+
+  it('numa casa de um adulto só, a proposta vale na hora e fica no registro', async () => {
+    const ana = await novaConta('Ana')
+    await comoApp(ana, (db) => criaCasa(db, { nome: 'Casa da Ana', tipo: 'familia' }))
+    const depois = await comoApp(ana, (db) => propoeMudancaDoBonus(db, { ativo: true, pontos: 3 }))
+    expect(depois.atual).toEqual({ ativo: true, pontos: 3 })
+    expect(depois.pendente).toBeNull()
+    expect(depois.historico).toHaveLength(1)
+    expect(depois.historico[0]).toMatchObject({ estado: 'aprovada', propostaPor: ana, aprovadaPor: [ana] })
+  })
+
+  it('um adulto recusa e nada muda; quem propôs pode cancelar', async () => {
+    const { ana, beto } = await casaDeTres()
+    const primeira = await comoApp(ana, (db) => propoeMudancaDoBonus(db, { ativo: false, pontos: 2 }))
+    const recusada = await comoApp(beto, (db) => recusaMudancaDoBonus(db, primeira.pendente!.id))
+    expect(recusada.atual).toEqual({ ativo: true, pontos: 2 })
+    expect(recusada.historico[0]).toMatchObject({ estado: 'recusada', decididaPor: beto })
+
+    const segunda = await comoApp(ana, (db) => propoeMudancaDoBonus(db, { ativo: true, pontos: 5 }))
+    const cancelada = await comoApp(ana, (db) => recusaMudancaDoBonus(db, segunda.pendente!.id))
+    expect(cancelada.historico[0]).toMatchObject({ estado: 'cancelada', decididaPor: ana })
+    expect(cancelada.atual).toEqual({ ativo: true, pontos: 2 })
+
+    // Decidida não volta: nem aprovar, nem recusar de novo.
+    expect(await erroDe(comoApp(beto, (db) => aprovaMudancaDoBonus(db, segunda.pendente!.id)))).toMatchObject({
+      codigo: 'MUDANCA_DECIDIDA',
+    })
+  })
+
+  it('uma proposta por vez, e propor o que já está não vale', async () => {
+    const { ana, beto } = await casaDeTres()
+    expect(await erroDe(comoApp(ana, (db) => propoeMudancaDoBonus(db, { ativo: true, pontos: 2 })))).toMatchObject({
+      codigo: 'NADA_MUDA',
+    })
+    await comoApp(ana, (db) => propoeMudancaDoBonus(db, { ativo: true, pontos: 4 }))
+    expect(await erroDe(comoApp(beto, (db) => propoeMudancaDoBonus(db, { ativo: true, pontos: 1 })))).toMatchObject({
+      codigo: 'MUDANCA_PENDENTE',
+    })
+  })
+
+  it('adulto que entra enquanto a proposta espera também precisa aprovar', async () => {
+    const { ana, beto } = await casaDeTres()
+    const proposta = await comoApp(ana, (db) => propoeMudancaDoBonus(db, { ativo: true, pontos: 3 }))
+    const carla = await adultoNovo(ana, 'Carla')
+    const comBeto = await comoApp(beto, (db) => aprovaMudancaDoBonus(db, proposta.pendente!.id))
+    expect(comBeto.pendente?.aprovadaPor).toEqual([ana, beto])
+    expect(comBeto.atual.pontos).toBe(2)
+    const comCarla = await comoApp(carla, (db) => aprovaMudancaDoBonus(db, proposta.pendente!.id))
+    expect(comCarla.atual.pontos).toBe(3)
+  })
+
+  it('sem decisão em 7 dias, a proposta expira e nada muda', async () => {
+    const { ana, beto } = await casaDeTres()
+    const proposta = await comoApp(ana, (db) => propoeMudancaDoBonus(db, { ativo: true, pontos: 5 }))
+    await admin.query(`update mudancas_do_bonus set criada_em = now() - interval '8 days' where id = $1`, [
+      proposta.pendente!.id,
+    ])
+    const lido = await comoApp(beto, (db) => leMudancasDoBonus(db))
+    expect(lido.pendente).toBeNull()
+    expect(lido.historico[0]).toMatchObject({ id: proposta.pendente!.id, estado: 'expirada' })
+    expect(lido.atual.pontos).toBe(2)
+    // Expirada abre espaço para outra.
+    await comoApp(beto, (db) => propoeMudancaDoBonus(db, { ativo: true, pontos: 1 }))
   })
 
   it('desligado, nenhuma tarefa tem bônus: nem a marca manual, nem a automática', async () => {
@@ -162,51 +256,62 @@ describe('o bônus da tarefa detestada é ajuste da casa (ADR-0038)', () => {
     await comoApp(beto, (db) => gravaMinhaPreferencia(db, automatica.id, { valor: 'detesto' }))
     expect((await daLista(ana, automatica.id))?.bonusAutomatico).toBe(true)
 
-    await comoApp(ana, (db) => gravaBonusDaCasa(db, { ativo: false, pontos: 2 }))
-    const lida = await daLista(ana, automatica.id)
-    expect(lida).toMatchObject({ valorDoBonus: 0, bonusAutomatico: false })
+    const proposta = await comoApp(ana, (db) => propoeMudancaDoBonus(db, { ativo: false, pontos: 2 }))
+    await comoApp(beto, (db) => aprovaMudancaDoBonus(db, proposta.pendente!.id))
+    expect(await daLista(ana, automatica.id)).toMatchObject({ valorDoBonus: 0, bonusAutomatico: false })
     expect((await comoApp(ana, (db) => concluiTarefa(db, manual.id))).pontos).toBe(3)
     expect((await comoApp(ana, (db) => concluiTarefa(db, automatica.id))).pontos).toBe(3)
-
-    // Ligar de novo devolve o bônus, com o valor que ficou guardado.
-    await comoApp(ana, (db) => gravaBonusDaCasa(db, { ativo: true, pontos: 2 }))
-    expect((await daLista(ana, automatica.id))?.bonusAutomatico).toBe(true)
   })
 
-  it('criança não muda o bônus, nem pelo serviço nem direto no banco', async () => {
-    const { lia, casa } = await casaDeTres()
-    expect(await erroDe(comoApp(lia, (db) => gravaBonusDaCasa(db, { ativo: false, pontos: 1 })))).toMatchObject({
-      codigo: 'SO_ADULTO',
-    })
-    const linhas = await comoApp(lia, (db) =>
-      db.execute(sql`update casas set bonus_ativo = false where id = ${casa.id} returning id`),
+  it('criança não propõe, não aprova e não lê o registro', async () => {
+    const { ana, lia } = await casaDeTres()
+    const proposta = await comoApp(ana, (db) => propoeMudancaDoBonus(db, { ativo: true, pontos: 4 }))
+    const tentativas = [
+      () => comoApp(lia, (db) => propoeMudancaDoBonus(db, { ativo: false, pontos: 1 })),
+      () => comoApp(lia, (db) => aprovaMudancaDoBonus(db, proposta.pendente!.id)),
+      () => comoApp(lia, (db) => leMudancasDoBonus(db)),
+    ]
+    for (const tentativa of tentativas) {
+      expect(await erroDe(tentativa())).toMatchObject({ codigo: 'SO_ADULTO' })
+    }
+    // Direto no banco: a função recusa, e a policy esconde o registro.
+    const direto = await erroDe(
+      comoApp(lia, (db) => db.execute(sql`select aprova_mudanca_do_bonus(${proposta.pendente!.id}::uuid)`)),
     )
-    expect(linhas.rows).toHaveLength(0)
-    expect(await comoApp(lia, (db) => leBonusDaCasa(db))).toEqual({ ativo: true, pontos: 2 })
+    expect(codigoPg(direto)).toBe('C0008')
+    const lidas = await comoApp(lia, (db) => db.execute(sql`select id from mudancas_do_bonus`))
+    expect(lidas.rows).toHaveLength(0)
   })
 
-  it('o adulto muda só o bônus da própria casa, e só essas duas colunas', async () => {
+  it('ninguém muda o bônus direto no banco, nem adulto', async () => {
     const { ana, casa } = await casaDeTres()
-    const outra = await casaDeTres()
-    const alheia = await comoApp(ana, (db) =>
-      db.execute(sql`update casas set bonus_pontos = 5 where id = ${outra.casa.id} returning id`),
+    const erro = await erroDe(
+      comoApp(ana, (db) => db.execute(sql`update casas set bonus_pontos = 5 where id = ${casa.id}`)),
     )
-    expect(alheia.rows).toHaveLength(0)
-    expect(await comoApp(outra.ana, (db) => leBonusDaCasa(db))).toEqual({ ativo: true, pontos: 2 })
+    expect(codigoPg(erro)).toBe('42501')
+    const escrita = await erroDe(
+      comoApp(ana, (db) =>
+        db.execute(
+          sql`insert into mudancas_do_bonus (casa_id, de_ativo, de_pontos, ativo, pontos) values (${casa.id}, true, 2, true, 5)`,
+        ),
+      ),
+    )
+    expect(codigoPg(escrita)).toBe('42501')
+  })
 
-    const nome = await erroDe(
-      comoApp(ana, (db) => db.execute(sql`update casas set nome = 'Outra' where id = ${casa.id}`)),
-    )
-    expect(codigoPg(nome)).toBe('42501')
+  it('o adulto não aprova nem lê a mudança de outra casa', async () => {
+    const { ana } = await casaDeTres()
+    const outra = await casaDeTres()
+    const alheia = await comoApp(outra.ana, (db) => propoeMudancaDoBonus(db, { ativo: true, pontos: 4 }))
+    expect(await erroDe(comoApp(ana, (db) => aprovaMudancaDoBonus(db, alheia.pendente!.id)))).toMatchObject({
+      codigo: 'MUDANCA_NAO_ENCONTRADA',
+    })
+    expect((await comoApp(ana, (db) => leMudancasDoBonus(db))).pendente).toBeNull()
   })
 
   it('o banco recusa valor fora de 1 a 5', async () => {
-    const { ana, casa } = await casaDeTres()
-    for (const pontos of [0, 6]) {
-      const erro = await erroDe(
-        comoApp(ana, (db) => db.execute(sql`update casas set bonus_pontos = ${pontos} where id = ${casa.id}`)),
-      )
-      expect(codigoPg(erro)).toBe('23514')
-    }
+    const { ana } = await casaDeTres()
+    const erro = await erroDe(comoApp(ana, (db) => db.execute(sql`select propoe_mudanca_do_bonus(true, 6::smallint)`)))
+    expect(codigoPg(erro)).toBe('23514')
   })
 })

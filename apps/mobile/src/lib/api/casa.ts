@@ -1,16 +1,18 @@
 import {
   bonusDaCasaSchema,
   casaPovoadaSchema,
+  mudancasDoBonusSchema,
   casaSchema,
   type BonusDaCasa,
   type Casa,
   type CasaPovoada,
   type CriarCasa,
+  type MudancasDoBonus,
 } from '@casa/contracts'
 import { ErroDaApi, requisita } from './cliente'
 
 /** Chave única da casa no cache — a tela e o boot leem a MESMA entrada. */
-export { chaveDaCasa, chaveDoBonus } from './chaves'
+export { chaveDaCasa, chaveDasMudancasDoBonus, chaveDoBonus } from './chaves'
 
 /**
  * `null` = a conta existe e ainda não tem casa.
@@ -54,11 +56,33 @@ export function buscaBonusDaCasa(): Promise<BonusDaCasa> {
   return requisita('/api/casa/bonus', { valida: (dado) => bonusDaCasaSchema.parse(dado) })
 }
 
-/** Só adulto grava; o servidor devolve o 403 para a criança. */
-export function gravaBonusDaCasa(dados: BonusDaCasa): Promise<BonusDaCasa> {
-  return requisita('/api/casa/bonus', {
-    method: 'PUT',
+/** O registro das mudanças do bônus e a proposta que espera. Só adulto. */
+export function buscaMudancasDoBonus(): Promise<MudancasDoBonus> {
+  return requisita('/api/casa/bonus/mudancas', { valida: (dado) => mudancasDoBonusSchema.parse(dado) })
+}
+
+/** Propõe mudar o bônus; vale quando todos os adultos aprovarem. */
+export function propoeMudancaDoBonus(dados: BonusDaCasa): Promise<MudancasDoBonus> {
+  return requisita('/api/casa/bonus/mudancas', {
+    method: 'POST',
     body: JSON.stringify(dados),
-    valida: (dado) => bonusDaCasaSchema.parse(dado),
+    valida: (dado) => mudancasDoBonusSchema.parse(dado),
+  })
+}
+
+export function aprovaMudancaDoBonus(id: string): Promise<MudancasDoBonus> {
+  return requisita(`/api/casa/bonus/mudancas/${id}/aprovacao`, {
+    method: 'POST',
+    body: '{}',
+    valida: (dado) => mudancasDoBonusSchema.parse(dado),
+  })
+}
+
+/** Recusa; quando é de quem propôs, cancela. */
+export function recusaMudancaDoBonus(id: string): Promise<MudancasDoBonus> {
+  return requisita(`/api/casa/bonus/mudancas/${id}/recusa`, {
+    method: 'POST',
+    body: '{}',
+    valida: (dado) => mudancasDoBonusSchema.parse(dado),
   })
 }
