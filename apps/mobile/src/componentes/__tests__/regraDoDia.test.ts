@@ -15,6 +15,7 @@ function tarefa(id: string, campos: Partial<Tarefa> = {}): Tarefa {
     modo: 'fixo',
     responsavelId: LIA,
     bonusDetestada: false,
+    bonusAutomatico: false,
     recorrencia: 'recorrente',
     prazo: null,
     hoje: 'livre',

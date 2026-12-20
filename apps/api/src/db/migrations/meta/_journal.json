@@ -176,6 +176,13 @@
       "when": 1797782339285,
       "tag": "0024_preferencias_de_tarefa",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797799995473,
+      "tag": "0025_bonus_sozinho",
+      "breakpoints": true
     }
   ]
 }

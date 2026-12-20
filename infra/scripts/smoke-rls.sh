@@ -390,6 +390,29 @@ contem "só curto ou detesto" "valor_curto_ou_detesto" \
 contem "preferências não são assunto do auth" "permission denied" \
   "$(como_auth "select count(*) from preferencias")"
 
+echo "Épico 4 — o bônus liga sozinho quando todos os adultos detestam (ADR-0036)"
+
+# 26. A função olha a marca de todos e devolve só sim ou não. Todos os adultos
+# da casa A detestam a TAREFA_A (semeado pelo superusuário, como as fixtures):
+# a resposta é sim. Basta um adulto mudar para não. Da casa B, a mesma tarefa é
+# sempre não, e a função não existe para o auth.
+como_admin "insert into preferencias (casa_id, morador_id, tarefa_id, valor)
+            select casa_id, id, '$TAREFA_A', 'detesto' from moradores where casa_id = '$CASA_A' and papel = 'adulto'
+            on conflict (morador_id, tarefa_id) do update set valor = 'detesto'" >/dev/null
+afirma "todos os adultos da casa A detestam: sim" "t" \
+  "$(como_app "begin; set local app.current_user_id = '$ANA'; select todos_os_adultos_detestam('$TAREFA_A'); commit;" | tr -d '[:space:]')"
+afirma "Ana continua vendo só a própria marca" "1" \
+  "$(como_app "begin; set local app.current_user_id = '$ANA'; select count(*) from preferencias; commit;" | tr -d '[:space:]')"
+como_admin "update preferencias set valor = 'curto' where morador_id = '$CARLA' and tarefa_id = '$TAREFA_A'" >/dev/null
+afirma "Carla passa a curtir: não" "f" \
+  "$(como_app "begin; set local app.current_user_id = '$ANA'; select todos_os_adultos_detestam('$TAREFA_A'); commit;" | tr -d '[:space:]')"
+como_admin "update preferencias set valor = 'detesto' where morador_id = '$CARLA' and tarefa_id = '$TAREFA_A'" >/dev/null
+afirma "Bruno (casa B) pergunta da tarefa da casa A: não" "f" \
+  "$(como_app "begin; set local app.current_user_id = '$BRU'; select todos_os_adultos_detestam('$TAREFA_A'); commit;" | tr -d '[:space:]')"
+contem "a função não é assunto do auth" "permission denied" \
+  "$(como_auth "select todos_os_adultos_detestam('$TAREFA_A')")"
+como_admin "delete from preferencias where tarefa_id = '$TAREFA_A'" >/dev/null
+
 if ((falhas > 0)); then
   echo; echo "$falhas asserção(ões) falharam — a RLS está decorativa."
   exit 1

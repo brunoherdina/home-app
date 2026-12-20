@@ -119,6 +119,7 @@ export default function EditarTarefa() {
       enviando={edicao.isPending}
       erro={falha ? mensagemDoErro(falha) : undefined}
       fimExtra={<MinhaPreferencia tarefaId={tarefa.id} />}
+      bonusAutomatico={tarefa.bonusAutomatico}
       rodapeExtra={
         <Botao
           titulo="Apagar tarefa"
