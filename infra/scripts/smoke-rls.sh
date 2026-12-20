@@ -366,6 +366,30 @@ contem "nem apaga" "permission denied" \
 contem "conclusoes não são assunto do auth" "permission denied" \
   "$(como_auth "select count(*) from conclusoes")"
 
+echo "Épico 4 — curto e detesto: a marca de cada um é só dele (ADR-0035)"
+
+# 25. A preferência de uma pessoa nunca aparece para os outros (manifesto
+# §2.2). Ana marca; Carla, da MESMA casa, não enxerga a linha nem pela tabela
+# crua, e ninguém marca em nome de outra pessoa nem numa tarefa de outra casa.
+afirma "Ana marca que detesta a tarefa da casa A" "1" \
+  "$(como_app "begin; set local app.current_user_id = '$ANA'; insert into preferencias (casa_id, morador_id, tarefa_id, valor) values (casa_atual(), '$ANA', '$TAREFA_A', 'detesto') returning 1; commit;" | tr -d '[:space:]')"
+afirma "e lê a própria marca" "detesto" \
+  "$(como_app "begin; set local app.current_user_id = '$ANA'; select valor from preferencias; commit;" | tr -d '[:space:]')"
+afirma "Carla (mesma casa) não vê a marca da Ana" "0" \
+  "$(como_app "begin; set local app.current_user_id = '$CARLA'; select count(*) from preferencias; commit;" | tr -d '[:space:]')"
+afirma "nem consegue trocá-la" "" \
+  "$(como_app "begin; set local app.current_user_id = '$CARLA'; update preferencias set valor = 'curto' returning 1; commit;" | tr -d '[:space:]')"
+afirma "nem apagá-la" "" \
+  "$(como_app "begin; set local app.current_user_id = '$CARLA'; delete from preferencias returning 1; commit;" | tr -d '[:space:]')"
+contem "Carla não marca em nome da Ana" "violates row-level security policy" \
+  "$(como_app "begin; set local app.current_user_id = '$CARLA'; insert into preferencias (casa_id, morador_id, tarefa_id, valor) values (casa_atual(), '$ANA', '$TAREFA_A', 'curto'); commit;")"
+contem "Ana não marca tarefa da casa B" "violates row-level security policy" \
+  "$(como_app "begin; set local app.current_user_id = '$ANA'; insert into preferencias (casa_id, morador_id, tarefa_id, valor) values (casa_atual(), '$ANA', '$TAREFA_B', 'curto'); commit;")"
+contem "só curto ou detesto" "valor_curto_ou_detesto" \
+  "$(como_app "begin; set local app.current_user_id = '$CARLA'; insert into preferencias (casa_id, morador_id, tarefa_id, valor) values (casa_atual(), '$CARLA', '$TAREFA_A', 'odeio'); commit;")"
+contem "preferências não são assunto do auth" "permission denied" \
+  "$(como_auth "select count(*) from preferencias")"
+
 if ((falhas > 0)); then
   echo; echo "$falhas asserção(ões) falharam — a RLS está decorativa."
   exit 1

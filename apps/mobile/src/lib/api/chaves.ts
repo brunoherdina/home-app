@@ -24,6 +24,11 @@ export const chaveDoSaldo = ['saldo'] as const
  * aparelho dela, `[...chaveDosAjustes, criancaId]` no do adulto.
  */
 export const chaveDosAjustes = ['ajustes'] as const
+/**
+ * A MINHA marca numa tarefa (ADR-0035): `[...chaveDaPreferencia, tarefaId]`.
+ * É só de quem marcou; não existe entrada com a marca de outra pessoa.
+ */
+export const chaveDaPreferencia = ['preferencia'] as const
 /** O e-mail da própria conta e se já foi confirmado (ADR-0025). */
 export const chaveDoEmail = ['conta', 'email'] as const
 

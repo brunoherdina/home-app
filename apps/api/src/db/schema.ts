@@ -687,6 +687,41 @@ export const itensDeCompra = pgTable(
   (tabela) => [index('itens_de_compra_lista_id_idx').on(tabela.listaId)],
 )
 
+/**
+ * O que cada pessoa acha de uma tarefa (Épico 4, fatia 1 do plano "curte e
+ * detesta"): `curto` ou `detesto`. "Tanto faz" é não ter linha — tarefa sem
+ * marca nunca conta como detestada.
+ *
+ * Esta é a primeira tabela com dado de uma pessoa sobre a casa, e por isso a
+ * regra mora na policy (0024), não no handler: cada um lê, grava e apaga SÓ a
+ * própria linha. `morador_id` existe para o `WHERE`, nunca para sair numa
+ * resposta — nem para quem mora junto (manifesto §2.2). O que o resto do app
+ * vai saber, na fatia do bônus, é um sim ou não por tarefa, sem contagem.
+ *
+ * Por enquanto só adulto marca (a policy de INSERT exige `papel_atual()`).
+ * Cascade nas três FKs: a marca sai com a tarefa, com a pessoa (remover
+ * criança, apagar conta) e com a casa.
+ */
+export const preferencias = pgTable(
+  'preferencias',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    casaId: uuid('casa_id')
+      .notNull()
+      .references(() => casas.id, { onDelete: 'cascade' }),
+    moradorId: uuid('morador_id')
+      .notNull()
+      .references(() => moradores.id, { onDelete: 'cascade' }),
+    tarefaId: uuid('tarefa_id')
+      .notNull()
+      .references(() => tarefas.id, { onDelete: 'cascade' }),
+    /** 'curto' ou 'detesto' (CHECK `valor_curto_ou_detesto`, 0024). */
+    valor: text('valor').notNull(),
+    atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabela) => [uniqueIndex('preferencias_uma_por_tarefa').on(tabela.moradorId, tabela.tarefaId)],
+)
+
 export type Casa = typeof casas.$inferSelect
 export type NovaCasa = typeof casas.$inferInsert
 export type Morador = typeof moradores.$inferSelect

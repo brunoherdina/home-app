@@ -6,6 +6,7 @@ import {
   criarTarefaSchema,
   editarTarefaSchema,
   listaDeTarefasSchema,
+  minhaPreferenciaSchema,
   pedidoSchema,
   pontosDaCasaSchema,
   tarefaSchema,
@@ -16,6 +17,7 @@ import { papelDaTransacao } from '../db/identidade.js'
 import { exigeIdentidade } from '../plugins/exigeIdentidade.js'
 import { pedeConclusao } from '../tarefas/pedido.js'
 import { concluiTarefa, lePontosDaCasa } from '../tarefas/conclusao.js'
+import { gravaMinhaPreferencia, leMinhaPreferencia } from '../tarefas/preferencia.js'
 import { apagaTarefa, criaTarefa, editaTarefa, listaTarefas } from '../tarefas/servico.js'
 import { valida } from './valida.js'
 
@@ -55,6 +57,24 @@ export const rotasTarefas: FastifyPluginAsync = async (app) => {
     const { id } = valida(parametrosDeTarefa, request.params)
     await request.withUser((db) => apagaTarefa(db, id))
     return reply.status(204).send()
+  })
+
+  /**
+   * A MINHA marca numa tarefa: "curto", "detesto" ou `null` (ADR-0035). Não
+   * existe rota que leia a marca de outra pessoa, nem uma contagem por
+   * tarefa — e a policy de `preferencias` (0024) recusaria de qualquer jeito.
+   */
+  app.get('/tarefas/:id/preferencia', async (request, reply) => {
+    const { id } = valida(parametrosDeTarefa, request.params)
+    const preferencia = await request.withUser((db) => leMinhaPreferencia(db, id))
+    return reply.send(minhaPreferenciaSchema.parse(preferencia))
+  })
+
+  app.put('/tarefas/:id/preferencia', async (request, reply) => {
+    const { id } = valida(parametrosDeTarefa, request.params)
+    const dados = valida(minhaPreferenciaSchema, request.body)
+    const preferencia = await request.withUser((db) => gravaMinhaPreferencia(db, id, dados))
+    return reply.send(minhaPreferenciaSchema.parse(preferencia))
   })
 
   /**

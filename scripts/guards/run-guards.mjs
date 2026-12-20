@@ -15,6 +15,7 @@
  *   8. saldo em lista ou agrupado por criança       → saldo vira placar entre irmãos (ADR-0022)
  *   9. rota de saldo além das duas portas           → uma resposta com o saldo de várias crianças
  *  10. `cores.moss` como acento de interface        → a tela ignora a cor que a pessoa escolheu
+ *  11. `preferencias.morador_id` saindo num SELECT  → a marca de uma pessoa na resposta de outra (ADR-0035)
  *
  * Cada guarda carrega os próprios exemplos (`reprova` / `aceita`) e é conferida
  * contra eles ANTES de ler o repositório: guarda que não reprova o exemplo
@@ -205,6 +206,37 @@ const guardas = [
       'db.select({ id: tarefas.id, responsavelId: tarefas.responsavelId }).from(tarefas)',
       'sql`select coalesce(sum(pontos), 0) from conclusoes where morador_id = ${eu}`',
       'sql`select id from moradores where casa_id = casa_atual()`',
+    ],
+  },
+  {
+    /**
+     * ADR-0035: o "curto" e o "detesto" de uma pessoa nunca aparecem para os
+     * outros (manifesto §2.2). `preferencias.morador_id` existe para UM
+     * predicado, `where morador_id = eu`; saindo num SELECT, vira "quem
+     * detesta o quê". Contar ou agrupar as marcas por tarefa também não: numa
+     * casa de dois, "1 detesta" já diz quem foi. O que o resto do app vai
+     * saber (o bônus automático) sai de uma função do banco que devolve só um
+     * sim ou não.
+     */
+    nome: 'api: preferencias.morador_id entra no WHERE, nunca sai no SELECT, e marca não se conta',
+    dirs: [API],
+    extensoes: ['.ts'],
+    isento: () => false,
+    padrao:
+      /\bselect\s*\(\s*\{[^}]*preferencias\.moradorId|\bselect\s*\(\s*\)\s*\.from\s*\(\s*preferencias\b|\bquery\.preferencias\b|\bselect\b[^;`]{0,200}?\bmorador_id\b[^;`]{0,200}?\bfrom\s+"?preferencias\b|\b(count|sum)\s*\([^)]*preferencias\.|\bgroupBy\s*\([^)]*preferencias\./i,
+    dica: 'leia só a SUA marca (`where morador_id = eu`), projetando o valor; nada de contagem por tarefa (ADR-0035, manifesto §2.2)',
+    reprova: [
+      'db.select({ quem: preferencias.moradorId, valor: preferencias.valor }).from(preferencias)',
+      'db.select().from(preferencias)',
+      'db.query.preferencias.findMany()',
+      'sql`select morador_id, valor from preferencias where tarefa_id = ${id}`',
+      'db.select({ n: count(preferencias.id) }).from(preferencias)',
+      '.groupBy(preferencias.tarefaId)',
+    ],
+    aceita: [
+      'db.select({ valor: preferencias.valor }).from(preferencias).where(eq(preferencias.moradorId, eu))',
+      '.where(and(eq(preferencias.tarefaId, id), eq(preferencias.moradorId, moradorDaTransacao())))',
+      'sql`select valor from preferencias where morador_id = ${eu}`',
     ],
   },
   {
