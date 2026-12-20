@@ -2,6 +2,7 @@ import {
   conclusaoSchema,
   listaDeTarefasSchema,
   minhaPreferenciaSchema,
+  minhasPreferenciasSchema,
   pedidoSchema,
   pontosDaCasaSchema,
   tarefaSchema,
@@ -9,6 +10,7 @@ import {
   type CriarTarefa,
   type EditarTarefa,
   type MinhaPreferencia,
+  type MinhasPreferencias,
   type Pedido,
   type PontosDaCasa,
   type Tarefa,
@@ -17,6 +19,7 @@ import { requisita } from './cliente'
 
 export {
   chaveDaPreferencia,
+  chaveDasMinhasPreferencias,
   chaveDasTarefas,
   chaveDosPedidos,
   chaveDosPontos,
@@ -115,4 +118,12 @@ export function gravaMinhaPreferencia(tarefaId: string, dados: MinhaPreferencia)
     body: JSON.stringify(dados),
     valida: (dado) => minhaPreferenciaSchema.parse(dado),
   })
+}
+
+/**
+ * Todas as MINHAS marcas (ADR-0035, fatia 3), para as Livres que eu curto
+ * subirem na aba Tarefas. Nunca as de outra pessoa.
+ */
+export function buscaMinhasPreferencias(): Promise<MinhasPreferencias> {
+  return requisita('/api/eu/preferencias', { valida: (dado) => minhasPreferenciasSchema.parse(dado) })
 }

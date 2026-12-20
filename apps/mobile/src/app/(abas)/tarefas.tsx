@@ -28,6 +28,7 @@ import {
   filtraTarefas,
   filtroValido,
   opcoesDeFiltro,
+  pelasMinhasMarcas,
   vazioDoFiltro,
   type Filtro,
 } from '../../componentes/tarefa/filtro'
@@ -56,8 +57,10 @@ import {
   chaveDoSaldo,
 } from '../../lib/api/recompensas'
 import {
+  buscaMinhasPreferencias,
   buscaPontos,
   buscaTarefas,
+  chaveDasMinhasPreferencias,
   chaveDasTarefas,
   chaveDosPontos,
   concluiTarefa,
@@ -162,6 +165,17 @@ export default function Tarefas() {
     enabled: criancaId !== null,
     refetchInterval: intervalo,
   })
+  // As MINHAS marcas de curto e detesto (ADR-0035, fatia 3): só no aparelho do
+  // adulto, só para ordenar as Livres. Erro aqui deixa a ordem de sempre.
+  const marcasQuery = useQuery({
+    queryKey: chaveDasMinhasPreferencias,
+    queryFn: buscaMinhasPreferencias,
+    enabled: euDaCasa !== undefined && criancaId === null,
+  })
+  const minhasMarcas = useMemo(
+    () => new Map((marcasQuery.data?.preferencias ?? []).map((marca) => [marca.tarefaId, marca.valor])),
+    [marcasQuery.data],
+  )
   const recompensasQuery = useQuery({
     queryKey: chaveDasRecompensas,
     queryFn: buscaRecompensas,
@@ -268,8 +282,9 @@ export default function Tarefas() {
   const { moradores: listaDeMoradores } = casaQuery.data
   // Uma pessoa que saiu da casa não deixa o filtro preso numa lista vazia.
   const filtroAtual = filtroValido(filtro, listaDeMoradores)
+  const filtradas = souCrianca ? tarefasDaCrianca(tarefasQuery.data, euId) : filtraTarefas(tarefasQuery.data, filtroAtual)
   const lista = feitasPorUltimo(
-    souCrianca ? tarefasDaCrianca(tarefasQuery.data, euId) : filtraTarefas(tarefasQuery.data, filtroAtual),
+    !souCrianca && filtroAtual === 'livres' ? pelasMinhasMarcas(filtradas, minhasMarcas) : filtradas,
   )
   const opcoes = opcoesDeFiltro(listaDeMoradores, euId).map((opcao) => ({
     valor: opcao.valor,

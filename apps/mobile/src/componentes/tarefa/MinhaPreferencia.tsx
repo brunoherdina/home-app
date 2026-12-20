@@ -3,7 +3,12 @@ import type { MinhaPreferencia as Marca } from '@casa/contracts'
 import { StyleSheet, Text, View } from 'react-native'
 import { Chips, type Opcao } from '../../design-system/componentes/Chips'
 import { cores, espacos, textos } from '../../design-system/tokens'
-import { buscaMinhaPreferencia, chaveDaPreferencia, gravaMinhaPreferencia } from '../../lib/api/tarefas'
+import {
+  buscaMinhaPreferencia,
+  chaveDaPreferencia,
+  chaveDasMinhasPreferencias,
+  gravaMinhaPreferencia,
+} from '../../lib/api/tarefas'
 import { mensagemDoErro } from '../../lib/erros'
 
 type Escolha = 'curto' | 'tanto_faz' | 'detesto'
@@ -48,7 +53,11 @@ export function MinhaPreferencia({ tarefaId }: { tarefaId: string }) {
     onError: (_erro, _marca, contexto) => {
       if (contexto?.anterior) cache.setQueryData(chave, contexto.anterior)
     },
-    onSuccess: (marca) => cache.setQueryData(chave, marca),
+    onSuccess: (marca) => {
+      cache.setQueryData(chave, marca)
+      // A aba Tarefas ordena as Livres pelas minhas marcas.
+      void cache.invalidateQueries({ queryKey: chaveDasMinhasPreferencias, exact: true })
+    },
   })
 
   if (consulta.isError) return null

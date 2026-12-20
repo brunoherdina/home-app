@@ -6,6 +6,7 @@ import {
   filtroDaPessoa,
   filtroValido,
   opcoesDeFiltro,
+  pelasMinhasMarcas,
   vazioDoFiltro,
 } from '../tarefa/filtro'
 
@@ -77,5 +78,22 @@ describe('filtro da aba Tarefas', () => {
   it('o vazio fala o nome da pessoa', () => {
     expect(vazioDoFiltro(filtroDaPessoa(EU), moradores, EU)).toBe('Nada com você agora.')
     expect(vazioDoFiltro(filtroDaPessoa(CRIANCA), moradores, EU)).toBe('Nada com Lia agora.')
+  })
+})
+
+describe('Livres pelas minhas marcas (ADR-0035, fatia 3)', () => {
+  it('curto em cima, detesto embaixo, sem marca no meio, cada grupo na ordem em que veio', () => {
+    const lista = ['a', 'b', 'c', 'd', 'e'].map((id) => tarefa(id, 'aberta', null))
+    const marcas = new Map([
+      ['a', 'detesto'],
+      ['c', 'curto'],
+      ['e', 'curto'],
+    ] as const)
+    expect(pelasMinhasMarcas(lista, marcas).map((t) => t.id)).toEqual(['c', 'e', 'b', 'd', 'a'])
+  })
+
+  it('sem marcas, a ordem não muda', () => {
+    const lista = ['a', 'b', 'c'].map((id) => tarefa(id, 'aberta', null))
+    expect(pelasMinhasMarcas(lista, new Map()).map((t) => t.id)).toEqual(['a', 'b', 'c'])
   })
 })

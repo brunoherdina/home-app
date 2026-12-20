@@ -7,6 +7,7 @@ import {
   editarTarefaSchema,
   listaDeTarefasSchema,
   minhaPreferenciaSchema,
+  minhasPreferenciasSchema,
   pedidoSchema,
   pontosDaCasaSchema,
   tarefaSchema,
@@ -17,7 +18,7 @@ import { papelDaTransacao } from '../db/identidade.js'
 import { exigeIdentidade } from '../plugins/exigeIdentidade.js'
 import { pedeConclusao } from '../tarefas/pedido.js'
 import { concluiTarefa, lePontosDaCasa } from '../tarefas/conclusao.js'
-import { gravaMinhaPreferencia, leMinhaPreferencia } from '../tarefas/preferencia.js'
+import { gravaMinhaPreferencia, leMinhaPreferencia, leMinhasPreferencias } from '../tarefas/preferencia.js'
 import { apagaTarefa, criaTarefa, editaTarefa, listaTarefas } from '../tarefas/servico.js'
 import { valida } from './valida.js'
 
@@ -75,6 +76,12 @@ export const rotasTarefas: FastifyPluginAsync = async (app) => {
     const dados = valida(minhaPreferenciaSchema, request.body)
     const preferencia = await request.withUser((db) => gravaMinhaPreferencia(db, id, dados))
     return reply.send(minhaPreferenciaSchema.parse(preferencia))
+  })
+
+  /** Todas as MINHAS marcas, para ordenar as Livres (ADR-0035, fatia 3). */
+  app.get('/eu/preferencias', async (request, reply) => {
+    const minhas = await request.withUser((db) => leMinhasPreferencias(db))
+    return reply.send(minhasPreferenciasSchema.parse(minhas))
   })
 
   /**

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { uuidSchema } from './comum'
 
 /**
  * O que uma pessoa acha de uma tarefa (ADR-0035): "curto" ou "detesto".
@@ -17,5 +18,16 @@ export const minhaPreferenciaSchema = z.strictObject({
   valor: preferenciaSchema.nullable(),
 })
 
+/**
+ * `GET /api/eu/preferencias` — TODAS as minhas marcas, para a aba Tarefas pôr
+ * as Livres que eu curto em cima (fatia 3 do ADR-0035). Só as de quem pede:
+ * cada item é uma tarefa e um valor, sem `moradorId`, e `strictObject` derruba
+ * o parse se um dia vier mais que isso.
+ */
+export const minhasPreferenciasSchema = z.strictObject({
+  preferencias: z.array(z.strictObject({ tarefaId: uuidSchema, valor: preferenciaSchema })),
+})
+
 export type Preferencia = z.infer<typeof preferenciaSchema>
 export type MinhaPreferencia = z.infer<typeof minhaPreferenciaSchema>
+export type MinhasPreferencias = z.infer<typeof minhasPreferenciasSchema>

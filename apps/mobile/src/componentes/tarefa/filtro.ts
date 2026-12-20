@@ -1,4 +1,4 @@
-import type { MoradorPublico, Tarefa } from '@casa/contracts'
+import type { MoradorPublico, Preferencia, Tarefa } from '@casa/contracts'
 
 /**
  * O filtro da aba Tarefas: a lista toda, só as Livres, ou o que está com uma
@@ -36,6 +36,22 @@ export function filtraTarefas(tarefas: readonly Tarefa[], filtro: Filtro): Taref
   const pessoa = pessoaDoFiltro(filtro)
   if (pessoa) return tarefas.filter((tarefa) => tarefa.responsavelId === pessoa)
   return [...tarefas]
+}
+
+/**
+ * Nas Livres, as que eu curto sobem e as que eu detesto descem (ADR-0035,
+ * fatia 3). Só a minha marca, só na minha tela: ninguém vê a ordem do outro.
+ * Sem marca fica no meio, e cada grupo mantém a ordem em que veio.
+ */
+export function pelasMinhasMarcas(
+  tarefas: readonly Tarefa[],
+  marcas: ReadonlyMap<string, Preferencia>,
+): Tarefa[] {
+  const peso = (tarefa: Tarefa) => {
+    const marca = marcas.get(tarefa.id)
+    return marca === 'curto' ? 0 : marca === 'detesto' ? 2 : 1
+  }
+  return [...tarefas].sort((a, b) => peso(a) - peso(b))
 }
 
 /**

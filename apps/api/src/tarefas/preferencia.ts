@@ -1,5 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm'
-import type { MinhaPreferencia, Preferencia } from '@casa/contracts'
+import type { MinhaPreferencia, MinhasPreferencias, Preferencia } from '@casa/contracts'
 import type { CasaDb } from '../plugins/withUser.js'
 import { exigeAdulto, moradorDaTransacao } from '../db/identidade.js'
 import { preferencias, tarefas } from '../db/schema.js'
@@ -77,4 +77,18 @@ export async function gravaMinhaPreferencia(
     .returning({ valor: preferencias.valor })
   if (!linha) throw new Error('upsert em preferencias não devolveu a linha')
   return comoPreferencia(linha.valor)
+}
+
+/**
+ * `GET /api/eu/preferencias` — todas as MINHAS marcas, para a aba Tarefas
+ * ordenar as Livres (fatia 3). A policy já só devolve as minhas; o `where`
+ * repete para a leitura dizer o que faz. A projeção não tem `morador_id`.
+ */
+export async function leMinhasPreferencias(db: CasaDb): Promise<MinhasPreferencias> {
+  await exigeAdulto(db)
+  const linhas = await db
+    .select({ tarefaId: preferencias.tarefaId, valor: preferencias.valor })
+    .from(preferencias)
+    .where(eq(preferencias.moradorId, moradorDaTransacao()))
+  return { preferencias: linhas.map((linha) => ({ tarefaId: linha.tarefaId, valor: linha.valor as Preferencia })) }
 }
