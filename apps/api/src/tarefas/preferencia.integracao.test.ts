@@ -10,7 +10,7 @@ import { criaCasa } from '../casa/servico.js'
 import { criaConvite, entraComConvite } from '../casa/convite.js'
 import { criaCrianca } from '../casa/crianca.js'
 import { apagaTarefa, criaTarefa } from './servico.js'
-import { gravaMinhaPreferencia, leMinhaPreferencia } from './preferencia.js'
+import { gravaMinhaPreferencia, leMinhaPreferencia, leMinhasPreferencias } from './preferencia.js'
 
 /**
  * "Curto" e "Detesto" na tarefa (ADR-0035), contra o Postgres de verdade. A
@@ -227,5 +227,23 @@ describe('curto e detesto na tarefa (ADR-0035)', () => {
     await comoApp(ana, (db) => apagaTarefa(db, louca.id))
     const { rows } = await admin.query(`select 1 from preferencias where tarefa_id = $1`, [louca.id])
     expect(rows).toHaveLength(0)
+  })
+
+  it('todas as minhas marcas: só as minhas, sem as de quem mora junto', async () => {
+    const { ana, beto, lia, louca } = await casaDeTres()
+    const lixo = await comoApp(ana, (db) => criaTarefa(db, tarefa({ titulo: 'Levar o lixo' })))
+    await comoApp(ana, (db) => gravaMinhaPreferencia(db, louca.id, { valor: 'curto' }))
+    await comoApp(ana, (db) => gravaMinhaPreferencia(db, lixo.id, { valor: 'detesto' }))
+    await comoApp(beto, (db) => gravaMinhaPreferencia(db, louca.id, { valor: 'detesto' }))
+
+    const daAna = await comoApp(ana, (db) => leMinhasPreferencias(db))
+    expect([...daAna.preferencias].sort((a, b) => a.valor.localeCompare(b.valor))).toEqual([
+      { tarefaId: louca.id, valor: 'curto' },
+      { tarefaId: lixo.id, valor: 'detesto' },
+    ])
+    expect(await comoApp(beto, (db) => leMinhasPreferencias(db))).toEqual({
+      preferencias: [{ tarefaId: louca.id, valor: 'detesto' }],
+    })
+    expect(await erroDe(comoApp(lia, (db) => leMinhasPreferencias(db)))).toMatchObject({ status: 403 })
   })
 })

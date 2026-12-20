@@ -1535,7 +1535,9 @@ A marca é só guardada. Nas próximas fatias do plano:
 
 1. **Bônus sozinho:** uma função do banco diz, por tarefa, se todos os adultos do rodízio marcaram
    "Detesto" (só sim ou não, sem contagem), e o bônus vale com a marca manual ou com ela.
-2. **Minha lista ordenada:** Livres com as que eu curto primeiro, só na minha tela.
+2. **Minha lista ordenada:** Livres com as que eu curto primeiro, só na minha tela. Feita na fatia 3:
+   `GET /api/eu/preferencias` devolve só as minhas marcas (tarefa e valor, sem `moradorId`), e o app
+   ordena as Livres com elas. Sem marca fica no meio; a ordem não sai do aparelho.
 3. **Tela "Minhas preferências"** e o passo nos Primeiros passos.
 4. **A criança**, pelo caminho que o Bruno escolher.
 
