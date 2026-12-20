@@ -339,6 +339,7 @@ export default function Tarefas() {
                 <PrimeirosPassos
                   moradores={casaQuery.data.moradores.length}
                   suaParte={pontos.suaParte}
+                  marcouAlguma={marcasQuery.data ? marcasQuery.data.preferencias.length > 0 : undefined}
                 />
               </>
             )}

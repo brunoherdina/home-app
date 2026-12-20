@@ -1538,7 +1538,10 @@ A marca é só guardada. Nas próximas fatias do plano:
 2. **Minha lista ordenada:** Livres com as que eu curto primeiro, só na minha tela. Feita na fatia 3:
    `GET /api/eu/preferencias` devolve só as minhas marcas (tarefa e valor, sem `moradorId`), e o app
    ordena as Livres com elas. Sem marca fica no meio; a ordem não sai do aparelho.
-3. **Tela "Minhas preferências"** e o passo nos Primeiros passos.
+3. **Tela "Minhas preferências"** e o passo nos Primeiros passos. Feita na fatia 4: "O que você
+   curte e detesta" (`/casa/preferencias`) lista todas as tarefas com Curto / Tanto faz / Detesto, aberta
+   pela aba Casa ("Suas tarefas") e pelo terceiro passo do cartão Primeiros passos, que some quando a
+   pessoa marca a primeira tarefa. Usa as mesmas rotas, sem nada novo no servidor.
 4. **A criança**, pelo caminho que o Bruno escolher.
 
 ### Consequências

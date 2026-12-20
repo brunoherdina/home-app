@@ -197,6 +197,18 @@ export default function Casa() {
             <Text style={estilos.rotulo}>Recompensas</Text>
             <Recompensas />
           </Animated.View>
+          {/* A marca de cada um (ADR-0035): só quem marcou vê. */}
+          <View style={estilos.secao}>
+            <Text style={estilos.rotulo}>Suas tarefas</Text>
+            <Botao
+              titulo="O que você curte e detesta"
+              variante="suave"
+              compacto
+              icone="heart-outline"
+              aoTocar={() => router.push('/casa/preferencias')}
+            />
+            <Text style={estilos.nota}>Só você vê o que marcou.</Text>
+          </View>
         </>
       ) : (
         <>

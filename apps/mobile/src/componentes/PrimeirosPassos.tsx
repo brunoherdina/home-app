@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react'
+import { router } from 'expo-router'
 import { Pressable, Text, View } from 'react-native'
+import { Botao } from '../design-system/componentes/Botao'
 import { Icone } from '../design-system/componentes/Icone'
 import { espacos, pesos, raios, textos, sombras } from '../design-system/tokens'
 import { Convite } from './Convite'
@@ -10,6 +12,12 @@ type Props = {
   moradores: number
   /** "Sua parte" de `GET /api/casa/pontos`. */
   suaParte: number
+  /**
+   * Se você já marcou "Curto" ou "Detesto" em alguma tarefa (ADR-0035, fatia
+   * 4): o passo da Fase 2 do manifesto, sem esperar o motor de nudges. Sem a
+   * resposta (carregando, erro, servidor antigo), o passo não aparece.
+   */
+  marcouAlguma?: boolean
 }
 
 /**
@@ -29,33 +37,49 @@ type Props = {
  * Recolher não é gravado; ao abrir o app de novo, o cartão volta aberto
  * enquanto faltar passo.
  */
-export function PrimeirosPassos({ moradores, suaParte }: Props) {
+export function PrimeirosPassos({ moradores, suaParte, marcouAlguma }: Props) {
   const estilos = useEstilos()
   const [aberto, setAberto] = useState(true)
   const convidou = moradores >= 2
   const concluiu = suaParte > 0
-  if (convidou && concluiu) return null
-  const feitos = Number(convidou) + Number(concluiu)
+  const comPreferencias = marcouAlguma !== undefined
+  const marcou = marcouAlguma === true
+  const total = comPreferencias ? 3 : 2
+  if (convidou && concluiu && (!comPreferencias || marcou)) return null
+  const feitos = Number(convidou) + Number(concluiu) + Number(comPreferencias && marcou)
 
   return (
     <View style={estilos.cartao}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: aberto }}
-        accessibilityLabel={`Primeiros passos, ${feitos} de 2 feitos`}
+        accessibilityLabel={`Primeiros passos, ${feitos} de ${total} feitos`}
         onPress={() => setAberto((atual) => !atual)}
         style={estilos.cabecalho}
       >
         <Text style={estilos.titulo}>Primeiros passos</Text>
-        <Text style={estilos.progresso}>{feitos} de 2</Text>
+        <Text style={estilos.progresso}>
+          {feitos} de {total}
+        </Text>
         <Icone nome={aberto ? 'chevron-up' : 'chevron-down'} tamanho={18} cor="principal" />
       </Pressable>
-      {aberto ? <Conteudo convidou={convidou} concluiu={concluiu} /> : null}
+      {aberto ? (
+        <Conteudo convidou={convidou} concluiu={concluiu} marcou={comPreferencias ? marcou : undefined} />
+      ) : null}
     </View>
   )
 }
 
-function Conteudo({ convidou, concluiu }: { convidou: boolean; concluiu: boolean }) {
+function Conteudo({
+  convidou,
+  concluiu,
+  marcou,
+}: {
+  convidou: boolean
+  concluiu: boolean
+  /** `undefined`: o passo de curto e detesto não aparece. */
+  marcou: boolean | undefined
+}) {
   const estilos = useEstilos()
   return (
     <>
@@ -69,6 +93,23 @@ function Conteudo({ convidou, concluiu }: { convidou: boolean; concluiu: boolean
           </Text>
         )}
       </Passo>
+      {marcou === undefined ? null : (
+        <Passo numero={3} feito={marcou} titulo="Conte o que você curte e detesta">
+          {marcou ? null : (
+            <>
+              <Text style={estilos.dica}>
+                Só você vê o que marcou. Nas Livres, as tarefas que você curte aparecem primeiro.
+              </Text>
+              <Botao
+                titulo="Marcar agora"
+                variante="suave"
+                compacto
+                aoTocar={() => router.push('/casa/preferencias')}
+              />
+            </>
+          )}
+        </Passo>
+      )}
     </>
   )
 }
