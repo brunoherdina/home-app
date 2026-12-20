@@ -72,8 +72,8 @@ export default function Configuracoes() {
               rotulo="Mostrar o que eu marco aos outros adultos"
               explicacao={(ligada) =>
                 ligada
-                  ? 'Os outros adultos da casa veem o que você marcou, na tela de cada tarefa.'
-                  : 'Só você vê o que marcou. Ninguém da casa fica sabendo.'
+                  ? 'Os outros adultos da casa veem o que você marcou, na tela de cada tarefa. Seu detesto também conta para o bônus automático.'
+                  : 'Só você vê o que marcou. Ninguém da casa fica sabendo, e o bônus automático não liga.'
               }
               chave={[...chaveDoCompartilhamento, 'eu']}
               busca={buscaMeuCompartilhamento}

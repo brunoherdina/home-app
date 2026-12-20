@@ -18,6 +18,7 @@ import {
 } from './bonus.js'
 import { criaTarefa, listaTarefas } from '../tarefas/servico.js'
 import { gravaMinhaPreferencia } from '../tarefas/preferencia.js'
+import { gravaMeuCompartilhamento } from '../tarefas/marcasDaCasa.js'
 import { concluiTarefa } from '../tarefas/conclusao.js'
 
 /**
@@ -252,6 +253,9 @@ describe('o bônus da tarefa detestada é ajuste da casa (ADR-0038)', () => {
     const { ana, beto } = await casaDeTres()
     const manual = await comoApp(ana, (db) => criaTarefa(db, rodizio(ana, { titulo: 'Banheiro' })))
     const automatica = await comoApp(ana, (db) => criaTarefa(db, rodizio(ana, { bonusDetestada: false })))
+    // O bônus automático conta só quem deixa ver as marcas (ADR-0037).
+    await comoApp(ana, (db) => gravaMeuCompartilhamento(db, { outrosVeem: true }))
+    await comoApp(beto, (db) => gravaMeuCompartilhamento(db, { outrosVeem: true }))
     await comoApp(ana, (db) => gravaMinhaPreferencia(db, automatica.id, { valor: 'detesto' }))
     await comoApp(beto, (db) => gravaMinhaPreferencia(db, automatica.id, { valor: 'detesto' }))
     expect((await daLista(ana, automatica.id))?.bonusAutomatico).toBe(true)

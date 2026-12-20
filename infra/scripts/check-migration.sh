@@ -441,6 +441,8 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select has_column_privilege('casa_app','moradores','mostra_preferencias','UPDATE')")"
   afirma "a leitura de preferencias olha as duas chaves" "t" \
     "$(como_owner -c "select qual ilike '%mostra_preferencias%' and qual ilike '%adultos_veem_preferencias%' from pg_policies where policyname='le_a_propria_preferencia'")"
+  afirma "o bônus automático conta só quem deixa ver" "t|t" \
+    "$(como_owner -c "select prosrc ilike '%mostra_preferencias%', prosecdef from pg_proc where proname='todos_os_adultos_detestam'")"
 
   # ── 0027 (ADR-0038): o bônus é ajuste da casa e só muda com todos os adultos.
   afirma "bônus nasce ligado e valendo 2" "true|2" \

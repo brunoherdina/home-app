@@ -72,4 +72,29 @@ CREATE POLICY "troca_a_propria_preferencia" ON "preferencias"
   WITH CHECK (
     "casa_id" = casa_atual()
     AND "morador_id" = nullif(current_setting('app.current_user_id', true), '')::uuid
-  );
+  );;--> statement-breakpoint
+
+-- O bônus que liga sozinho (ADR-0036) passa a contar só quem deixa ver as
+-- marcas. O Bruno escolheu assim em 2026-12-20: sem isso, numa casa de dois
+-- adultos, o bônus mostraria se o outro detesta a tarefa mesmo com a chave
+-- dele desligada. Agora o sim só vem quando TODOS os adultos ligaram a chave e
+-- detestam; um adulto com a chave desligada nunca entra na conta.
+CREATE OR REPLACE FUNCTION todos_os_adultos_detestam(p_tarefa uuid) RETURNS boolean
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+    WITH adultos AS (
+      SELECT m.id, m.mostra_preferencias FROM moradores m
+       WHERE m.casa_id = casa_atual() AND m.papel = 'adulto'
+    )
+    SELECT (SELECT count(*) FROM adultos) >= 2
+       AND NOT EXISTS (SELECT 1 FROM adultos a WHERE NOT a.mostra_preferencias)
+       AND NOT EXISTS (
+         SELECT 1 FROM adultos a
+          WHERE NOT EXISTS (
+            SELECT 1 FROM preferencias p
+             WHERE p.tarefa_id = p_tarefa
+               AND p.casa_id = casa_atual()
+               AND p.morador_id = a.id
+               AND p.valor = 'detesto'
+          )
+       )
+  $$;
