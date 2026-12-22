@@ -87,7 +87,7 @@ export default function NovaCrianca() {
       />
       <EscolhaDeChips control={control} name="cor" rotulo="Cor" opcoes={OPCOES_DE_COR} />
       <Text style={estilos.nota}>
-        O Casa guarda só o apelido, a cor, as tarefas e os pontos da criança. Você pode remover a
+        O Nosso Canto guarda só o apelido, a cor, as tarefas e os pontos da criança. Você pode remover a
         criança e esses dados quando quiser.
       </Text>
       <Controller
