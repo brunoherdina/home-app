@@ -30,6 +30,7 @@ const correio: Correio = {
   async enviaCodigoDeVerificacao(pedido) {
     enviados.push(pedido)
   },
+  async enviaRelatoDeProblema() {},
 }
 
 let app: Awaited<ReturnType<typeof criaApp>>

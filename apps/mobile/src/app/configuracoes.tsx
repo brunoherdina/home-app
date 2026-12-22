@@ -31,6 +31,8 @@ import { mensagemDoErro } from '../lib/erros'
  * - **Cor do app** (todo mundo): é do aparelho, não da casa. Morava na aba Casa.
  * - **Privacidade e termos** (todo mundo): os links que o Google Play exige
  *   dentro do app.
+ * - **Ajuda** (todo mundo): "Reportar um problema", o canal de denúncia que o
+ *   Google Play pede para conteúdo que a casa toda vê.
  *
  * A criança vê só a cor do app: o resto é decisão de adulto.
  */
@@ -113,6 +115,17 @@ export default function Configuracoes() {
       <View style={estilos.secao}>
         <Text style={estilos.rotulo}>Privacidade e termos</Text>
         <LinksLegais />
+      </View>
+
+      <View style={estilos.secao}>
+        <Text style={estilos.rotulo}>Ajuda</Text>
+        <Botao
+          titulo="Reportar um problema"
+          variante="suave"
+          compacto
+          icone="flag-outline"
+          aoTocar={() => router.push('/reportar-problema')}
+        />
       </View>
     </Tela>
   )

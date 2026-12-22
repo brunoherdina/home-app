@@ -87,6 +87,13 @@ const envSchema = z.object({
    */
   EMAIL_REMETENTE: opcionalNaoVazio(z.string().min(3)),
   /**
+   * Para onde vai o "Reportar um problema" do app (conformidade com o Google
+   * Play: o canal de denúncia dentro do app). Não aparece para ninguém: só a
+   * API sabe o endereço. Vazio = a rota responde 503 e o app diz que o relato
+   * não foi enviado.
+   */
+  EMAIL_DE_CONTATO: opcionalNaoVazio(z.email()),
+  /**
    * SHA-256 do certificado que assina o app Android, para o
    * `/.well-known/assetlinks.json` do App Link do convite (story 13b, B4).
    * Mais de um separado por vírgula (o do EAS e, um dia, o da Play Store).
