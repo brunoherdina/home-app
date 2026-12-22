@@ -13,7 +13,7 @@
         "dark": "./assets/images/ios-icon-dark.png",
         "tinted": "./assets/images/ios-icon-tinted.png"
       },
-      "bundleIdentifier": "com.prumoz.casa",
+      "bundleIdentifier": "br.com.nossocantoapp",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
@@ -29,7 +29,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.prumoz.casa",
+      "package": "br.com.nossocantoapp",
       "intentFilters": [
         {
           "action": "VIEW",

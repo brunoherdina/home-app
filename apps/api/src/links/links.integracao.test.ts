@@ -63,7 +63,7 @@ describe('.well-known', () => {
       const apple = await app.inject({ method: 'GET', url: '/.well-known/apple-app-site-association' })
       expect(apple.statusCode).toBe(200)
       expect(apple.headers['content-type']).toMatch(/^application\/json/)
-      expect(apple.json().applinks.details[0].appIDs).toEqual(['ABCDE12345.com.prumoz.casa'])
+      expect(apple.json().applinks.details[0].appIDs).toEqual(['ABCDE12345.br.com.nossocantoapp'])
     } finally {
       await app.close()
     }
