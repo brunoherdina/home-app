@@ -202,6 +202,15 @@ export default function Casa() {
           {/* A marca de cada um (ADR-0035): só quem marcou vê. */}
           <View style={estilos.secao}>
             <Text style={estilos.rotulo}>Suas tarefas</Text>
+            {/* Quem faz o quê (fatia 1 da revisão de UX): a mesma tela do passo
+                dos Primeiros passos, para recombinar quando a casa mudar. */}
+            <Botao
+              titulo="Quem faz o quê"
+              variante="suave"
+              compacto
+              icone="people-outline"
+              aoTocar={() => router.push('/casa/combinar')}
+            />
             <Botao
               titulo="O que você curte e detesta"
               variante="suave"

@@ -175,6 +175,7 @@ export default function RootLayout() {
             />
             <Stack.Screen name="casa/recompensa/[id]" options={{ title: 'Recompensa', presentation: 'modal' }} />
             <Stack.Screen name="casa/preferencias" options={{ title: 'Curto e detesto', presentation: 'modal' }} />
+            <Stack.Screen name="casa/combinar" options={{ title: 'Quem faz o quê', presentation: 'modal' }} />
             <Stack.Screen name="configuracoes" options={{ title: 'Configurações' }} />
             <Stack.Screen name="reportar-problema" options={{ title: 'Reportar um problema' }} />
             <Stack.Screen name="excluir-conta" options={{ title: 'Excluir conta' }} />
