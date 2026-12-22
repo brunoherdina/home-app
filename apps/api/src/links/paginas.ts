@@ -62,6 +62,13 @@ const ESTILO = `
   .botao { display: inline-block; padding: .9rem 1.5rem; border-radius: 999px; background: #4A5D3A;
            color: #FFFFFF; text-decoration: none; font-weight: 600; }
   .nota { font-size: .9rem; color: #6F6C64; }
+  .formulario { display: flex; flex-direction: column; gap: 1rem; text-align: left; margin-top: 1.5rem; }
+  .formulario label { display: flex; flex-direction: column; gap: .35rem; font-weight: 600; }
+  .formulario input[type=email], .formulario input[type=password] { padding: .75rem; border: 1px solid #D8D4CA;
+           border-radius: 12px; font-size: 1rem; background: #FFFFFF; color: #1C1B18; }
+  .formulario .caixa { flex-direction: row; align-items: center; font-weight: 400; }
+  .formulario button { border: 0; font-size: 1rem; cursor: pointer; }
+  .perigo { background: #B3412F; }
 `
 
 function pagina(titulo: string, corpo: string): string {
@@ -113,5 +120,54 @@ export function paginaDeLinkInvalido(): string {
     'Link de convite inválido',
     `<h1>Este link de convite não está certo</h1>
 <p>Peça um código novo para quem te convidou.</p>`,
+  )
+}
+
+/**
+ * A página para excluir a conta sem abrir o app (ADR-0040): o Google Play
+ * exige um caminho fora do app, além do de dentro. E-mail, senha e a caixa de
+ * confirmação; o formulário volta para o mesmo endereço, sem script.
+ */
+export function paginaDeExcluirConta(): string {
+  return pagina(
+    'Excluir a conta do Nosso Canto',
+    `<h1>Excluir a sua conta</h1>
+<p>Também dá para excluir pelo app: <strong>Configurações → Excluir minha conta</strong>.</p>
+<p>Se a sua casa tiver outro adulto, sai só a sua conta, e o que você fez continua na casa sem o seu nome. Se você for o último adulto, a casa inteira sai, com as crianças e tudo o que foi registrado nela.</p>
+<p class="nota">Não tem volta.</p>
+<form method="post" action="/excluir-conta" class="formulario">
+  <label>E-mail da conta<input type="email" name="email" autocomplete="email" required></label>
+  <label>Senha<input type="password" name="senha" autocomplete="current-password" required></label>
+  <label class="caixa"><input type="checkbox" name="confirma" value="sim" required> Entendi que a exclusão não tem volta</label>
+  <button type="submit" class="botao perigo">Excluir minha conta</button>
+</form>`,
+  )
+}
+
+/** Excluiu. `saiu` diz se foi só a conta ou a casa inteira. */
+export function paginaDaContaExcluida(saiu: 'conta' | 'casa'): string {
+  const texto =
+    saiu === 'casa'
+      ? 'Você era o último adulto, então a casa saiu junto, com as crianças e tudo o que foi registrado nela.'
+      : 'A sua casa continua com os outros moradores, e o que você fez lá ficou sem o seu nome.'
+  return pagina(
+    'Conta excluída',
+    `<h1>Sua conta foi excluída</h1>
+<p>${escapa(texto)}</p>
+<p class="nota">Se ainda estiver com o app aberto em algum celular, ele vai pedir para entrar de novo.</p>`,
+  )
+}
+
+/**
+ * E-mail inexistente, senha errada ou caixa desmarcada: mesma resposta, para a
+ * página não dizer quem tem conta.
+ */
+export function paginaDeExclusaoRecusada(): string {
+  return pagina(
+    'Não deu para excluir',
+    `<h1>Não deu para excluir a conta</h1>
+<p>Confira o e-mail e a senha, marque a caixa de confirmação e tente de novo.</p>
+<p><a class="botao" href="/excluir-conta">Voltar</a></p>
+<p class="nota">Esqueceu a senha? Peça uma nova no app, em <strong>Esqueci a senha</strong>.</p>`,
   )
 }

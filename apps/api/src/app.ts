@@ -13,6 +13,7 @@ import { rotasCompras } from './routes/compras.js'
 import { rotasRecompensas } from './routes/recompensas.js'
 import { rotasProblemas } from './routes/problemas.js'
 import { rotasLinks, type OpcoesDosLinks } from './routes/links.js'
+import { rotasExclusaoWeb } from './routes/exclusao.js'
 import { ErroHttp, PayloadInvalidoError } from './erros.js'
 import type { Erro } from '@casa/contracts'
 import type { Correio } from './email/correio.js'
@@ -95,6 +96,8 @@ export async function criaApp({
   })
   // Fora de `/api/`: a página do link do convite e o `.well-known` (story 13b).
   await app.register(rotasLinks, links)
+  // Fora de `/api/` também: a página para excluir a conta sem o app (ADR-0040).
+  await app.register(rotasExclusaoWeb)
 
   return app
 }

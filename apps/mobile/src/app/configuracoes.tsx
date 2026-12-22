@@ -33,6 +33,8 @@ import { mensagemDoErro } from '../lib/erros'
  *   dentro do app.
  * - **Ajuda** (todo mundo): "Reportar um problema", o canal de denúncia que o
  *   Google Play pede para conteúdo que a casa toda vê.
+ * - **Sua conta** (adulto): "Excluir minha conta" (ADR-0040). A criança não
+ *   tem conta própria para excluir: um adulto a remove da casa.
  *
  * A criança vê só a cor do app: o resto é decisão de adulto.
  */
@@ -127,6 +129,19 @@ export default function Configuracoes() {
           aoTocar={() => router.push('/reportar-problema')}
         />
       </View>
+
+      {souAdulto ? (
+        <View style={estilos.secao}>
+          <Text style={estilos.rotulo}>Sua conta</Text>
+          <Botao
+            titulo="Excluir minha conta"
+            variante="texto"
+            compacto
+            icone="trash-outline"
+            aoTocar={() => router.push('/excluir-conta')}
+          />
+        </View>
+      ) : null}
     </Tela>
   )
 }
