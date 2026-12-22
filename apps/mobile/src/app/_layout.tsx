@@ -177,6 +177,7 @@ export default function RootLayout() {
             <Stack.Screen name="casa/preferencias" options={{ title: 'Curto e detesto', presentation: 'modal' }} />
             <Stack.Screen name="configuracoes" options={{ title: 'Configurações' }} />
             <Stack.Screen name="reportar-problema" options={{ title: 'Reportar um problema' }} />
+            <Stack.Screen name="excluir-conta" options={{ title: 'Excluir conta' }} />
             {/* Lista de compras (ADR-0021): uma por lugar, aberta pelo atalho da aba Tarefas. */}
             {/* O adulto vê a tela da criança no próprio celular e faz o que ela faria (ADR-0033). */}
             <Stack.Screen name="ver-como/[id]" options={{ title: 'Ver como criança' }} />

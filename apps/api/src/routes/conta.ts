@@ -3,10 +3,13 @@ import rateLimit from '@fastify/rate-limit'
 import {
   confirmacaoDeEmailSchema,
   estadoDoEmailSchema,
+  exclusaoDeContaSchema,
   HORAS_DE_VALIDADE_DA_VERIFICACAO,
+  resultadoDaExclusaoSchema,
 } from '@casa/contracts'
 import { ErroHttp, SessaoInvalidaError } from '../erros.js'
 import { correio as correioPadrao } from '../auth/instancia.js'
+import { confereSenhaDaConta, excluiConta } from '../conta/exclusao.js'
 import {
   confirmaEmail,
   leEstadoDoEmail,
@@ -19,6 +22,7 @@ import { valida } from './valida.js'
 
 /**
  * `/api/conta/email` — confirmar o e-mail da própria conta (ADR-0025).
+ * `/api/conta/exclusao` — excluir a própria conta (ADR-0040).
  *
  * Exige identidade, mas fala com o banco pelo `semIdentidade` (casa_auth): o
  * e-mail é credencial, e o casa_app não lê essa coluna (ver
@@ -98,6 +102,23 @@ export const rotasConta: FastifyPluginAsync<OpcoesDasRotasConta> = async (app, o
 
       const estado = await request.semIdentidade((db) => leEstadoDoEmail(db, usuarioId))
       return reply.send(estadoDoEmailSchema.parse(estado))
+    },
+  )
+
+  /**
+   * Excluir a própria conta (ADR-0040). A senha é conferida de novo pelo
+   * `semIdentidade` (o hash é credencial); só então o `withUser` chama
+   * `exclui_conta()`, que decide se sai só a conta ou a casa inteira.
+   */
+  app.post(
+    '/conta/exclusao',
+    { config: { rateLimit: { max: 5, timeWindow: '15 minutes' } } },
+    async (request, reply) => {
+      const usuarioId = quem(request)
+      const { senha } = valida(exclusaoDeContaSchema, request.body)
+      await request.semIdentidade((db) => confereSenhaDaConta(db, usuarioId, senha))
+      const saiu = await request.withUser((db) => excluiConta(db))
+      return reply.send(resultadoDaExclusaoSchema.parse({ saiu }))
     },
   )
 }

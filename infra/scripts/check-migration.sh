@@ -461,6 +461,18 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select has_function_privilege('casa_app','propoe_mudanca_do_bonus(boolean,smallint)','EXECUTE'), has_function_privilege('casa_auth','propoe_mudanca_do_bonus(boolean,smallint)','EXECUTE'), has_function_privilege('public','propoe_mudanca_do_bonus(boolean,smallint)','EXECUTE')")"
   afirma "só adulto lê o registro (policy)" "t" \
     "$(como_owner -c "select qual ilike '%papel_atual()%adulto%' from pg_policies where policyname='adulto_le_as_mudancas_do_bonus'")"
+
+  # ── 0028 (ADR-0040): excluir a conta do adulto, e a casa com o último adulto.
+  afirma "exclui_conta é SECURITY DEFINER" "t" \
+    "$(como_owner -c "select prosecdef from pg_proc where proname='exclui_conta'")"
+  afirma "e só o casa_app exclui (nem auth, nem public)" "t|f|f" \
+    "$(como_owner -c "select has_function_privilege('casa_app','exclui_conta()','EXECUTE'), has_function_privilege('casa_auth','exclui_conta()','EXECUTE'), has_function_privilege('public','exclui_conta()','EXECUTE')")"
+  afirma "a função apaga só o próprio adulto (policy)" "t" \
+    "$(como_owner -c "select qual ilike '%adulto%' and qual ilike '%app.current_user_id%' from pg_policies where policyname='exclui_conta_apaga_o_proprio'")"
+  afirma "casa só sai vazia (policy)" "1" \
+    "$(como_owner -c "select count(*) from pg_policies where policyname='exclui_conta_apaga_a_casa_vazia' and cmd='DELETE'")"
+  afirma "casa_app continua sem DELETE em moradores e casas" "f|f" \
+    "$(como_owner -c "select has_table_privilege('casa_app','moradores','DELETE'), has_table_privilege('casa_app','casas','DELETE')")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"

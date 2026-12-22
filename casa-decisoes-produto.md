@@ -1740,6 +1740,46 @@ políticas do Play, em 2026-12-22, pôs isso como o primeiro bloqueio.
   app. Depois do primeiro envio ao Play, entra também o SHA-256 da chave de assinatura do Play.
 - O bundle ID ainda não foi registrado na Apple, então no iOS não há custo.
 
+## ADR-0040 — Excluir a conta do adulto, no app e na web; o último adulto leva a casa
+
+**Data:** 2026-12-22 · **Status:** ✅ Aceito · **Fecha a parte de exclusão da** decisão em aberto nº 10 · **Completa o** [ADR-0023](#adr-0023--lgpd-da-criança-autorização-do-responsável-no-cadastro-e-remover-criança)
+
+### Contexto
+
+O Google Play exige, para app que cria conta, um caminho para excluir a conta dentro do app e outro numa
+página web, e que a exclusão leve os dados da conta. A App Store pede o mesmo (ADR-0017), e a LGPD dá ao
+titular o direito à eliminação. Até aqui só existia remover criança (ADR-0023). O Bruno escolheu fazer a
+exclusão em 2026-12-22, na conferência das políticas do Play.
+
+### Decisão
+
+- **`exclui_conta()` é a única porta**, no molde de `remove_crianca()`: SECURITY DEFINER, EXECUTE só do
+  `casa_app`, e quem sai é a identidade da transação. Duas policies novas do `casa_owner`: apagar o
+  próprio adulto e apagar uma casa sem nenhum morador. O `casa_app` segue sem DELETE em `moradores` e
+  `casas`.
+- **Com outro adulto na casa, sai só a conta.** O que é só dela vai pelas FKs em cascata; o que é da casa
+  fica sem nome pelas FKs `set null` (conclusões, tarefa Fixa, `criado_por` da criança), como na remoção
+  da criança.
+- **O último adulto leva a casa.** Sem adulto, as crianças ficariam sem responsável e sem ninguém para
+  remover os dados delas. Elas saem primeiro, cada uma com a trava do saldo (ADR-0022), e a casa leva o
+  resto. Uma trava na linha da casa impede que dois adultos saindo juntos deixem a casa sem adulto.
+- **A senha é pedida de novo.** No app, `POST /api/conta/exclusao` confere a senha pelo `semIdentidade`
+  e só então chama a função pelo `withUser`. Senha errada é 400 `SENHA_INCORRETA`, não 401, para o app
+  não confundir com sessão vencida.
+- **Na web, `/excluir-conta`:** formulário HTML sem script, com e-mail, senha e uma caixa de "não tem
+  volta". A rota confere a senha e assume a identidade daquela conta só naquela request. E-mail
+  desconhecido, senha errada e caixa desmarcada dão a mesma página, para não dizer quem tem conta.
+- No app, a tela lê a casa e diz antes qual dos dois casos vai acontecer.
+
+### Consequências
+
+- O `vps-edge` precisa repassar `/excluir-conta` para a API, como já faz com `/convite/`.
+- O endereço `LINK_DE_EXCLUIR_CONTA` vai no campo de exclusão de dados do Play Console.
+- O access token de quem saiu vale até expirar (~15 min), como no logout (ADR-0008); o refresh já some
+  com as sessões.
+- Uma proposta de bônus pendente deixa de esperar quem saiu na próxima conferência (ADR-0038).
+- Exportação de dados e o texto da política de privacidade seguem na decisão nº 10.
+
 ## Decisões ainda em aberto
 
 ### Técnicas
@@ -1759,7 +1799,7 @@ Fechada em 2026-10-26: nº 5 → [ADR-0014](#adr-0014--produção-na-vps-do-impr
 | # | Pergunta | Bloqueia |
 |---|---|---|
 | 8 | Modelo de negócio sustentável | Épico 6 |
-| 10 | Termos de uso + política de privacidade (LGPD), exclusão e exportação de dados — a App Store também exige excluir a conta pelo app (ADR-0017) | Épico 6 |
+| 10 | Termos de uso + política de privacidade (LGPD) e exportação de dados. A exclusão da conta saiu no [ADR-0040](#adr-0040--excluir-a-conta-do-adulto-no-app-e-na-web-o-último-adulto-leva-a-casa) | Épico 6 |
 
 Fechadas em 2026-08-28: nº 6 → [ADR-0011](#adr-0011--pulso-semanal-só-de-humor) ·
 nº 7 → [ADR-0010](#adr-0010--rodízio-com-bônus-de-pontos-para-tarefa-detestada) ·
