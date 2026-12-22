@@ -1,8 +1,0 @@
-<!-- Marca do Casa: um telhado (musgo) e três moradores (âmbar, coral, lima).
-     Fonte dos PNGs de ícone e splash em ../images. Espaço 1024x1024. -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <path d="M262 560 L512 330 L762 560" fill="none" stroke="#4A5D3A" stroke-width="104" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="380" cy="690" r="58" fill="#E0A33E"/>
-  <circle cx="512" cy="690" r="58" fill="#E5705C"/>
-  <circle cx="644" cy="690" r="58" fill="#8FBF57"/>
-</svg>
