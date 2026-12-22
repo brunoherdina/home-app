@@ -79,7 +79,7 @@ O D-U-N-S é grátis e é **um só para as duas lojas**: o Google Play pede o me
 
 Esta fase é do Claude, num PR. Pode acontecer enquanto o D-U-N-S não sai.
 
-- [ ] Identificador `com.prumoz.casa` em `ios.bundleIdentifier` e `android.package` (`app.json`).
+- [ ] Identificador `br.com.nossocantoapp` em `ios.bundleIdentifier` e `android.package` (`app.json`).
 - [ ] `ios.infoPlist.ITSAppUsesNonExemptEncryption: false`.
   - O app só usa HTTPS.
   - Sem essa chave, todo build cai em *Missing Compliance* e fica parado até você responder o
@@ -116,7 +116,7 @@ O EAS faz algumas perguntas. Responda assim:
 | *Generate a new Distribution Certificate / Provisioning Profile?* | **Yes**. O EAS cria e guarda as credenciais, e é isso que dispensa o Mac |
 | *Generate a new Apple Push Notifications service key?* | **Yes**. A chave vai ser usada no Épico 5. A Apple permite poucas por equipe, então não gere de novo à toa |
 
-Nesse primeiro build, o EAS **registra o bundle ID `com.prumoz.casa`** na Apple. Sem esse registro, o
+Nesse primeiro build, o EAS **registra o bundle ID `br.com.nossocantoapp`** na Apple. Sem esse registro, o
 App Store Connect não oferece o identificador na fase 6.
 
 ## Fase 6 — App no App Store Connect e envio
@@ -127,7 +127,7 @@ App Store Connect não oferece o identificador na fase 6.
      Use um nome provisório, como "Casa — gestão do lar". Ele muda de graça depois. O nome que aparece
      embaixo do ícone vem do `app.json`, não daqui.
    - Idioma principal: Português (Brasil).
-   - Bundle ID: `com.prumoz.casa`, que aparece na lista depois da fase 5.
+   - Bundle ID: `br.com.nossocantoapp`, que aparece na lista depois da fase 5.
    - SKU: `casa`. É um texto interno, qualquer um serve.
 2. Envie o build:
    ```bash

@@ -18,10 +18,18 @@ type Props = {
    * resposta (carregando, erro, servidor antigo), o passo não aparece.
    */
   marcouAlguma?: boolean
+  /**
+   * Se a casa já combinou alguma tarefa de adulto em rodízio ou com alguém
+   * (`jaCombinou`, em `tarefa/combinar.ts`). A casa nasce com o modelo todo em
+   * Livre, e o passo convida a dividir antes que quem repara primeiro faça tudo.
+   * Sem a resposta, o passo não aparece.
+   */
+  combinou?: boolean
 }
 
 /**
- * A Fase 1 do onboarding (story 12): convidar um morador → concluir uma tarefa.
+ * A Fase 1 do onboarding (story 12): convidar um morador → combinar quem faz o
+ * quê → concluir uma tarefa → marcar curto e detesto.
  *
  * Um cartão no topo da aba Tarefas, e não uma tela no caminho: o princípio 3
  * do roadmap pede nudge, não portão. Nada aqui é gravado — o estado de cada
@@ -37,16 +45,19 @@ type Props = {
  * Recolher não é gravado; ao abrir o app de novo, o cartão volta aberto
  * enquanto faltar passo.
  */
-export function PrimeirosPassos({ moradores, suaParte, marcouAlguma }: Props) {
+export function PrimeirosPassos({ moradores, suaParte, marcouAlguma, combinou: combinouAlguma }: Props) {
   const estilos = useEstilos()
   const [aberto, setAberto] = useState(true)
   const convidou = moradores >= 2
   const concluiu = suaParte > 0
   const comPreferencias = marcouAlguma !== undefined
   const marcou = marcouAlguma === true
-  const total = comPreferencias ? 3 : 2
-  if (convidou && concluiu && (!comPreferencias || marcou)) return null
-  const feitos = Number(convidou) + Number(concluiu) + Number(comPreferencias && marcou)
+  const comCombinado = combinouAlguma !== undefined
+  const combinou = combinouAlguma === true
+  const total = 2 + Number(comPreferencias) + Number(comCombinado)
+  if (convidou && concluiu && (!comPreferencias || marcou) && (!comCombinado || combinou)) return null
+  const feitos =
+    Number(convidou) + Number(concluiu) + Number(comPreferencias && marcou) + Number(comCombinado && combinou)
 
   return (
     <View style={estilos.cartao}>
@@ -64,7 +75,12 @@ export function PrimeirosPassos({ moradores, suaParte, marcouAlguma }: Props) {
         <Icone nome={aberto ? 'chevron-up' : 'chevron-down'} tamanho={18} cor="principal" />
       </Pressable>
       {aberto ? (
-        <Conteudo convidou={convidou} concluiu={concluiu} marcou={comPreferencias ? marcou : undefined} />
+        <Conteudo
+          convidou={convidou}
+          combinou={comCombinado ? combinou : undefined}
+          concluiu={concluiu}
+          marcou={comPreferencias ? marcou : undefined}
+        />
       ) : null}
     </View>
   )
@@ -72,21 +88,46 @@ export function PrimeirosPassos({ moradores, suaParte, marcouAlguma }: Props) {
 
 function Conteudo({
   convidou,
+  combinou,
   concluiu,
   marcou,
 }: {
   convidou: boolean
+  /** `undefined`: o passo de combinar quem faz o quê não aparece. */
+  combinou: boolean | undefined
   concluiu: boolean
   /** `undefined`: o passo de curto e detesto não aparece. */
   marcou: boolean | undefined
 }) {
   const estilos = useEstilos()
+  // Os números seguem os passos que aparecem: sem a resposta de um, ele some
+  // e os de baixo sobem.
+  const numeroDeCombinar = 2
+  const numeroDeConcluir = combinou === undefined ? 2 : 3
   return (
     <>
       <Passo numero={1} feito={convidou} titulo="Chame quem mora com você">
         {convidou ? null : <Convite />}
       </Passo>
-      <Passo numero={2} feito={concluiu} titulo="Conclua uma tarefa">
+      {combinou === undefined ? null : (
+        <Passo numero={numeroDeCombinar} feito={combinou} titulo="Combinem quem faz o quê">
+          {combinou ? null : (
+            <>
+              <Text style={estilos.dica}>
+                Tudo começa Livre. Escolham o que entra no rodízio e o que fica com alguém, para ninguém
+                carregar tudo sozinho.
+              </Text>
+              <Botao
+                titulo="Combinar agora"
+                variante="suave"
+                compacto
+                aoTocar={() => router.push('/casa/combinar')}
+              />
+            </>
+          )}
+        </Passo>
+      )}
+      <Passo numero={numeroDeConcluir} feito={concluiu} titulo="Conclua uma tarefa">
         {concluiu ? null : (
           <Text style={estilos.dica}>
             Escolha qualquer tarefa abaixo e toque em Concluir. Conta na sua parte e na da casa.
@@ -94,7 +135,7 @@ function Conteudo({
         )}
       </Passo>
       {marcou === undefined ? null : (
-        <Passo numero={3} feito={marcou} titulo="Conte o que você curte e detesta">
+        <Passo numero={numeroDeConcluir + 1} feito={marcou} titulo="Conte o que você curte e detesta">
           {marcou ? null : (
             <>
               <Text style={estilos.dica}>

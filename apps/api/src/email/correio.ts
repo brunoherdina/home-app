@@ -11,9 +11,18 @@ export type Correio = {
   enviaCodigoDeRecuperacao(pedido: PedidoDeEnvio, log: Log): Promise<void>
   /** Código de confirmar o e-mail (ADR-0025). `minutosDeValidade` aqui é 24h em minutos. */
   enviaCodigoDeVerificacao(pedido: PedidoDeEnvio, log: Log): Promise<void>
+  /**
+   * "Reportar um problema" (conformidade com o Google Play): o relato vai para
+   * o contato do Nosso Canto. Diferente dos códigos, quem chama espera o envio:
+   * a pessoa precisa saber se o relato chegou.
+   */
+  enviaRelatoDeProblema(envio: EnvioDeRelato, log: Log): Promise<void>
 }
 
 export type PedidoDeEnvio = { para: string; codigo: string; minutosDeValidade: number }
+
+/** `para` é o contato (`EMAIL_DE_CONTATO`); `moradorId` é quem relatou, para responder e investigar. */
+export type EnvioDeRelato = { para: string; texto: string; moradorId: string }
 
 export type Log = {
   warn(obj: object, msg: string): void
@@ -58,6 +67,20 @@ export function textoDaVerificacao(codigo: string, minutosDeValidade: number) {
 }
 
 /**
+ * Texto do relato. O assunto não leva o relato: ele pode ter dado de alguém da
+ * casa, e assunto aparece em notificação e lista de e-mails.
+ */
+export function textoDoRelato(texto: string, moradorId: string) {
+  const assunto = 'Problema relatado no app'
+  const corpo = [
+    `Relato enviado pelo app por um morador (id ${moradorId}):`,
+    '',
+    texto,
+  ].join('\n')
+  return { assunto, texto: corpo }
+}
+
+/**
  * Resend por `fetch` direto, sem o SDK: é uma chamada HTTP só, e uma
  * dependência a mais na imagem da API por um POST não se paga.
  * Documentação: https://resend.com/docs/api-reference/emails/send-email
@@ -95,6 +118,10 @@ export function criaCorreioResend(opcoes: {
       const { assunto, texto } = textoDaVerificacao(codigo, minutosDeValidade)
       await manda(para, assunto, texto)
     },
+    async enviaRelatoDeProblema({ para, texto, moradorId }) {
+      const relato = textoDoRelato(texto, moradorId)
+      await manda(para, relato.assunto, relato.texto)
+    },
   }
 }
 
@@ -119,6 +146,16 @@ export function criaCorreioSemTransporte(ambiente: string): Correio {
         return
       }
       log.warn({ para, codigo }, 'sem RESEND_API_KEY: código de confirmação só no log (desenvolvimento)')
+    },
+    /**
+     * Sem transporte o relato não chega a ninguém, então em produção é erro
+     * para quem relatou (a rota devolve 503). Em desenvolvimento vai para o log.
+     */
+    async enviaRelatoDeProblema({ moradorId, texto }, log) {
+      if (ambiente === 'production') {
+        throw new Error('RESEND_API_KEY ausente: o relato de problema não foi enviado')
+      }
+      log.warn({ moradorId, texto }, 'sem RESEND_API_KEY: relato de problema só no log (desenvolvimento)')
     },
   }
 }

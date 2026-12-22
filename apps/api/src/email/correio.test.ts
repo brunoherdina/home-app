@@ -4,6 +4,7 @@ import {
   criaCorreioSemTransporte,
   textoDaVerificacao,
   textoDoCodigo,
+  textoDoRelato,
 } from './correio.js'
 
 const pedido = { para: 'a@b.com', codigo: '012345', minutosDeValidade: 15 }
@@ -70,5 +71,34 @@ describe('correio', () => {
     await criaCorreioSemTransporte('production').enviaCodigoDeVerificacao(pedido, l)
     expect(l.error).toHaveBeenCalledOnce()
     expect(JSON.stringify([l.error.mock.calls, l.warn.mock.calls])).not.toContain('012345')
+  })
+
+  it('relato: o assunto não leva o texto, e o corpo leva o texto e quem mandou', () => {
+    const { assunto, texto } = textoDoRelato('Tarefa com palavrão na casa', 'morador-1')
+    expect(assunto).not.toContain('palavrão')
+    expect(texto).toContain('Tarefa com palavrão na casa')
+    expect(texto).toContain('morador-1')
+  })
+
+  it('Resend: o relato vai para o contato pelo mesmo POST', async () => {
+    const fetch = vi.fn(async () => new Response('{"id":"x"}', { status: 200 }))
+    const correio = criaCorreioResend({ chave: 're_teste', remetente: 'Casa <c@d.com>', fetch })
+    await correio.enviaRelatoDeProblema(
+      { para: 'contato@exemplo.com', texto: 'Algo estranho na lista', moradorId: 'm1' },
+      log(),
+    )
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    const corpo = JSON.parse(String(init.body))
+    expect(corpo.to).toEqual(['contato@exemplo.com'])
+    expect(corpo.text).toContain('Algo estranho na lista')
+  })
+
+  it('sem chave em PRODUÇÃO: o relato falha alto, para a pessoa saber que não chegou', async () => {
+    await expect(
+      criaCorreioSemTransporte('production').enviaRelatoDeProblema(
+        { para: 'contato@exemplo.com', texto: 'x'.repeat(20), moradorId: 'm1' },
+        log(),
+      ),
+    ).rejects.toThrow()
   })
 })

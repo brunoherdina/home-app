@@ -34,6 +34,7 @@ const correio: Correio = {
     enviados.push(pedido)
   },
   async enviaCodigoDeVerificacao() {},
+  async enviaRelatoDeProblema() {},
 }
 
 let app: Awaited<ReturnType<typeof criaApp>>

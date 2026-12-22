@@ -19,7 +19,13 @@ export type OpcoesDosLinks = {
  * convite está na URL, e nem o navegador nem um proxy no caminho precisam
  * lembrar dele. `no-referrer` porque o botão leva para fora (`casa://`).
  */
-function enviaPagina(reply: FastifyReply, status: number, html: string) {
+export function enviaPagina(
+  reply: FastifyReply,
+  status: number,
+  html: string,
+  /** `self` só na página que tem formulário (excluir a conta, ADR-0040). */
+  formAction: 'none' | 'self' = 'none',
+) {
   return reply
     .status(status)
     .header('Content-Type', 'text/html; charset=utf-8')
@@ -28,7 +34,7 @@ function enviaPagina(reply: FastifyReply, status: number, html: string) {
     .header('X-Robots-Tag', 'noindex')
     .header(
       'Content-Security-Policy',
-      "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      `default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action '${formAction}'; frame-ancestors 'none'`,
     )
     .send(html)
 }

@@ -11,7 +11,9 @@ import { rotasTarefas } from './routes/tarefas.js'
 import { rotasPedidos } from './routes/pedidos.js'
 import { rotasCompras } from './routes/compras.js'
 import { rotasRecompensas } from './routes/recompensas.js'
+import { rotasProblemas } from './routes/problemas.js'
 import { rotasLinks, type OpcoesDosLinks } from './routes/links.js'
+import { rotasExclusaoWeb } from './routes/exclusao.js'
 import { ErroHttp, PayloadInvalidoError } from './erros.js'
 import type { Erro } from '@casa/contracts'
 import type { Correio } from './email/correio.js'
@@ -23,12 +25,18 @@ type OpcoesDoApp = {
   correio?: Correio
   /** Ver `rotasLinks`. O teste injeta os dois lados: configurado e vazio. */
   links?: OpcoesDosLinks
+  /**
+   * Ver `rotasProblemas`. O teste injeta o contato, com e sem; ausente, vale o
+   * `EMAIL_DE_CONTATO` do config.
+   */
+  problemas?: { contato: string | undefined }
 }
 
 export async function criaApp({
   proxyConfiavel = config.PROXY_CONFIAVEL,
   correio,
   links = { androidSha256: config.ANDROID_CERT_SHA256, appleTeamId: config.APPLE_TEAM_ID },
+  problemas,
 }: OpcoesDoApp = {}) {
   const app = Fastify({
     // Por endereço, nunca `true`: o `X-Forwarded-For` só é lido quando o socket
@@ -81,8 +89,15 @@ export async function criaApp({
   await app.register(rotasPedidos, { prefix: '/api' })
   await app.register(rotasCompras, { prefix: '/api' })
   await app.register(rotasRecompensas, { prefix: '/api' })
+  await app.register(rotasProblemas, {
+    prefix: '/api',
+    ...(correio ? { correio } : {}),
+    ...(problemas ? { contato: problemas.contato } : {}),
+  })
   // Fora de `/api/`: a página do link do convite e o `.well-known` (story 13b).
   await app.register(rotasLinks, links)
+  // Fora de `/api/` também: a página para excluir a conta sem o app (ADR-0040).
+  await app.register(rotasExclusaoWeb)
 
   return app
 }
