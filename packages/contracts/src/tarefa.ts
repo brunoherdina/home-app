@@ -279,7 +279,7 @@ export const criarTarefaSchema = z
     fim: dataDaCasaSchema.nullable().default(null),
   })
   .refine((tarefa) => tarefa.modo !== 'aberta' || tarefa.responsavelId === null, {
-    message: 'Tarefa aberta não tem responsável — qualquer um pega.',
+    message: 'Tarefa livre não tem dono: quem puder, pega.',
     path: ['responsavelId'],
   })
   .refine((tarefa) => !tarefa.bonusDetestada || tarefa.modo === 'rodizio', {
@@ -298,7 +298,7 @@ export const criarTarefaSchema = z
       !tarefa.obrigatoria ||
       (tarefa.modo === 'fixo' && tarefa.recorrencia === 'recorrente' && tarefa.responsavelId !== null),
     {
-      message: 'Obrigatória é uma tarefa Fixa, que repete, com uma criança.',
+      message: 'O combinado vale para tarefa Fixa, que repete, com uma criança.',
       path: ['obrigatoria'],
     },
   )
@@ -315,7 +315,7 @@ export const criarTarefaSchema = z
     (tarefa) =>
       tarefa.obrigatoria ||
       (tarefa.diasDaSemana === null && tarefa.inicio === null && tarefa.fim === null),
-    { message: 'Dias e período só existem na tarefa obrigatória.', path: ['diasDaSemana'] },
+    { message: 'Dias e período só existem em tarefa do combinado.', path: ['diasDaSemana'] },
   )
   .refine((tarefa) => tarefa.inicio === null || tarefa.fim === null || tarefa.fim >= tarefa.inicio, {
     message: 'O fim vem depois do começo.',

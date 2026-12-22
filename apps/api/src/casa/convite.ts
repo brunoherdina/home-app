@@ -63,7 +63,7 @@ export async function criaConvite(db: CasaDb): Promise<Convite> {
   // houve foi uma regra de negócio. 409 diz o que aconteceu.
   const casa = await leCasaDaIdentidade(db)
   if (!casa) {
-    throw new ErroHttp(409, 'SEM_CASA', 'Você precisa de uma casa antes de convidar alguém.')
+    throw new ErroHttp(409, 'SEM_CASA', 'Primeiro crie ou entre numa casa. Depois dá para convidar alguém.')
   }
   await exigeAdulto(db)
 

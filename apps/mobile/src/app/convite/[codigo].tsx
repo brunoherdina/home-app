@@ -37,7 +37,7 @@ export default function ConviteRecebido() {
 
   return (
     <Tela
-      titulo="Link de convite inválido"
+      titulo="Esse convite não abriu"
       legenda="Peça um código novo para quem te convidou."
       rodape={<Botao titulo="Continuar" aoTocar={() => router.replace('/')} />}
     >

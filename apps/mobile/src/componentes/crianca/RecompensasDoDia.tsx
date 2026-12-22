@@ -40,8 +40,8 @@ export function RecompensasDoDia({ recompensas, livre, paraGanharHoje, aoTrocar 
       <Text style={estilos.rotulo}>O que dá para ganhar</Text>
       <Text style={estilos.nota}>
         {paraGanharHoje > 0
-          ? `Fazendo as tarefas de hoje: até +${pontosPorExtenso(paraGanharHoje)}.`
-          : 'As tarefas de hoje já foram pedidas.'}
+          ? `Se fizer as tarefas de hoje, dá até +${pontosPorExtenso(paraGanharHoje)}.`
+          : 'Você já marcou todas as tarefas de hoje.'}
       </Text>
       {recompensas.map((recompensa) => {
         const alcance = alcanceDaRecompensa(recompensa.custo, livre, paraGanharHoje)

@@ -89,7 +89,7 @@ function Conteudo({
       <Passo numero={2} feito={concluiu} titulo="Conclua uma tarefa">
         {concluiu ? null : (
           <Text style={estilos.dica}>
-            Toque em Concluir em qualquer tarefa abaixo. Os pontos entram na sua parte e na da casa.
+            Escolha qualquer tarefa abaixo e toque em Concluir. Conta na sua parte e na da casa.
           </Text>
         )}
       </Passo>

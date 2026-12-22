@@ -41,7 +41,7 @@ import {
 import { mensagemDoErro } from '../../lib/erros'
 import { useCores } from '../../design-system/tema'
 
-const VAZIO_DA_CRIANCA = 'Nada para fazer agora. Um adulto da casa cria as tarefas.'
+const VAZIO_DA_CRIANCA = 'Tudo em dia por aqui. Quando tiver algo novo, aparece nesta tela.'
 
 /**
  * "Ver como {criança}": o adulto vê, no próprio celular, a aba Tarefas como
@@ -192,13 +192,13 @@ export default function VerComo() {
       {lista.length === 0 ? <Aviso tom="nota" mensagem={VAZIO_DA_CRIANCA} /> : null}
       {obrigatorias.length > 0 ? (
         <Text accessibilityRole="header" style={estilos.tituloDaSecao}>
-          Obrigatórias de hoje · {progresso.feitas} de {progresso.total}
+          O combinado de hoje · {progresso.feitas} de {progresso.total}
         </Text>
       ) : null}
       {obrigatorias.map(cartao)}
       {obrigatorias.length > 0 && opcionais.length > 0 ? (
         <Text accessibilityRole="header" style={estilos.tituloDaSecao}>
-          Para ganhar mais
+          Se quiser ajudar mais
         </Text>
       ) : null}
       {opcionais.map(cartao)}

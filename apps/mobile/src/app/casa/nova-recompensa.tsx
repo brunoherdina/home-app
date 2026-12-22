@@ -21,7 +21,7 @@ export default function NovaRecompensa() {
 
   return (
     <FormularioDeRecompensa
-      titulo="O que os pontos compram?"
+      titulo="O que os pontos valem?"
       legenda="Uma atividade, com tempo ou sem. A criança pede a troca e um adulto libera."
       valoresIniciais={{ titulo: '', minutos: 30, custo: null }}
       rotuloDoEnvio="Adicionar recompensa"

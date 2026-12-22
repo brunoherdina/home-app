@@ -79,7 +79,7 @@ export default function Casa() {
   function confirmaSaida(souAdulto: boolean) {
     const volta = souAdulto
       ? 'Para voltar, é só entrar de novo com e-mail e senha.'
-      : 'Para voltar, um adulto da casa gera um código novo.'
+      : 'Para voltar, é só pedir um código novo para um adulto.'
     Alert.alert('Sair da conta?', volta, [
       { text: 'Ficar', style: 'cancel' },
       { text: 'Sair', style: 'destructive', onPress: () => saida.mutate() },

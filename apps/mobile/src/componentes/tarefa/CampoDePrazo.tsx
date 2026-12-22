@@ -75,7 +75,7 @@ export function CampoDePrazo({ valor, aoMudar, erro }: Props) {
       ) : null}
       <Text style={estilos.explicacao}>
         {prazo
-          ? 'Se passar, por enquanto nada acontece: o cartão só mostra que passou.'
+          ? 'Se passar, nada acontece: o cartão só lembra a data combinada.'
           : 'Sem prazo, a tarefa espera até alguém fazer.'}
       </Text>
       {erro ? <Text style={estilos.erro}>{erro}</Text> : null}

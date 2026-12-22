@@ -133,7 +133,7 @@ export function MinhasTrocas({ criancaId }: { criancaId?: string } = {}) {
   function confirmaTroca(recompensa: Recompensa) {
     Alert.alert(
       `Trocar por ${nomeDaRecompensa(recompensa.titulo, recompensa.minutos)}?`,
-      `Custa ${pontosPorExtenso(recompensa.custo)}. Um adulto da casa vai liberar.`,
+      `São ${pontosPorExtenso(recompensa.custo)}. Um adulto vai ver e liberar.`,
       [
         { text: 'Agora não', style: 'cancel' },
         { text: 'Trocar', onPress: () => troca.mutate(recompensa) },
@@ -161,15 +161,15 @@ export function MinhasTrocas({ criancaId }: { criancaId?: string } = {}) {
       {regra.obrigatoriasQueFaltam.length > 0 ? (
         <Aviso
           tom="nota"
-          mensagem={`Primeiro as obrigatórias de hoje: ${regra.obrigatoriasQueFaltam
+          mensagem={`Primeiro o combinado de hoje: ${regra.obrigatoriasQueFaltam
             .map((tarefa) => tarefa.titulo)
             .join(', ')}. Depois dá para trocar.`}
         />
       ) : regra.restaHoje !== null ? (
         <Text style={estilos.nota}>
           {regra.restaHoje > 0
-            ? `Hoje ainda dá para gastar ${pontosPorExtenso(regra.restaHoje)}.`
-            : 'Hoje já trocaste tudo o que dá. Amanhã tem mais.'}
+            ? `Hoje ainda dá para trocar ${pontosPorExtenso(regra.restaHoje)}.`
+            : 'Por hoje já deu. Amanhã tem mais.'}
         </Text>
       ) : null}
 
@@ -205,7 +205,7 @@ export function MinhasTrocas({ criancaId }: { criancaId?: string } = {}) {
       ) : null}
 
       {vitrine.length === 0 ? (
-        <Text style={estilos.nota}>Ainda não tem recompensa. Um adulto da casa cria as recompensas.</Text>
+        <Text style={estilos.nota}>Ainda não tem recompensa. Que tal combinar uma com os adultos?</Text>
       ) : (
         // Em grade de duas, como prateleira: a figura da atividade é o que a
         // criança reconhece primeiro, antes de ler.
@@ -231,7 +231,7 @@ export function MinhasTrocas({ criancaId }: { criancaId?: string } = {}) {
                   {situacao.tipo === 'faltam' ? (
                     <Text style={estilos.falta}>Faltam {pontosPorExtenso(situacao.faltam)}</Text>
                   ) : situacao.tipo === 'depois_das_obrigatorias' ? (
-                    <Text style={estilos.falta}>Depois das obrigatórias</Text>
+                    <Text style={estilos.falta}>Depois do combinado de hoje</Text>
                   ) : situacao.tipo === 'so_amanha' ? (
                     <Text style={estilos.falta}>Só amanhã</Text>
                   ) : (

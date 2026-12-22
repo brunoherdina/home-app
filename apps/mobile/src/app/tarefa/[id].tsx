@@ -67,7 +67,7 @@ export default function EditarTarefa() {
   if (!tarefa) {
     return (
       <View style={estilos.sumiu}>
-        <Aviso tom="nota" mensagem="Essa tarefa não existe mais." />
+        <Aviso tom="nota" mensagem="Essa tarefa foi apagada por alguém da casa." />
         <Botao titulo="Voltar" aoTocar={() => router.back()} />
       </View>
     )

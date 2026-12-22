@@ -34,7 +34,7 @@ describe('saldo que zera num dia fixo (ADR-0032)', () => {
   })
 
   it('o aviso da criança: só com pontos e com virada', () => {
-    expect(avisoDaVirada(5, SABADO, SEXTA_18)).toBe('Os pontos zeram amanhã. Hoje é o último dia para trocar.')
+    expect(avisoDaVirada(5, SABADO, SEXTA_18)).toBe('Amanhã os pontos começam do zero. Se quiser trocar, dá hoje.')
     expect(avisoDaVirada(5, DOMINGO, SEXTA_18)).toBe('Os pontos zeram no domingo.')
     expect(avisoDaVirada(5, DIA_1, SEXTA_18)).toBe('Os pontos zeram em 1º de janeiro.')
     expect(avisoDaVirada(0, SABADO, SEXTA_18)).toBeNull()

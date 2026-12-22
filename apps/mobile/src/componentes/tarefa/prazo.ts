@@ -54,7 +54,7 @@ export function situacaoDoPrazo(prazoIso: string, agora: Date): SituacaoDoPrazo 
   const prazo = new Date(prazoIso)
   const quando = quandoPorExtenso(prazo, agora)
   return prazo.getTime() < agora.getTime()
-    ? { texto: `Passou do prazo (era ${quando})`, passou: true }
+    ? { texto: `Era para ${quando}`, passou: true }
     : { texto: `Até ${quando}`, passou: false }
 }
 

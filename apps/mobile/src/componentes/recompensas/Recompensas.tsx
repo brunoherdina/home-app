@@ -49,8 +49,8 @@ export function Recompensas() {
         <Aviso mensagem={mensagemDoErro(consulta.error)} />
       ) : consulta.data.length === 0 ? (
         <Text style={estilos.nota}>
-          Combine com as crianças o que os pontos compram: tempo de videogame, de tablet, de
-          bicicleta. Elas pedem a troca e um adulto libera.
+          Combinem juntos o que os pontos valem: uma volta de bicicleta, escolher a janta, uma história a
+          mais antes de dormir. A criança pede e um adulto libera.
         </Text>
       ) : (
         consulta.data.map((recompensa) => (

@@ -228,7 +228,7 @@ async function decide(db: CasaDb, id: string, estado: 'aprovado' | 'recusado'): 
 
   const [existente] = await db.select({ id: pedidos.id }).from(pedidos).where(eq(pedidos.id, id))
   if (!existente) throw new PedidoNaoEncontradoError()
-  throw new ErroHttp(409, 'PEDIDO_JA_DECIDIDO', 'Outro adulto já respondeu esse pedido.')
+  throw new ErroHttp(409, 'PEDIDO_JA_DECIDIDO', 'Outro adulto já cuidou desse pedido.')
 }
 
 /**

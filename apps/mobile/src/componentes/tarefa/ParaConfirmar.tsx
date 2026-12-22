@@ -41,13 +41,18 @@ export function ParaConfirmar({ pedidos, tarefas, moradores }: Props) {
   if (pedidos.length === 0) return null
 
   function confirmaRecusa(pedido: Pedido, quem: string, titulo: string) {
-    const consequencia =
-      pedido.tipo === 'trocar_recompensa'
-        ? `${quem} fica com os pontos e pode pedir de novo.`
-        : `${quem} não ganha os pontos e pode marcar de novo.`
-    Alert.alert(`Recusar "${titulo}"?`, consequencia, [
+    const troca = pedido.tipo === 'trocar_recompensa'
+    const pergunta = troca ? `Agora não dá para "${titulo}"?` : `A tarefa "${titulo}" ainda não ficou pronta?`
+    const consequencia = troca
+      ? `Os pontos continuam com ${quem}, que pode pedir outra hora.`
+      : `${quem} pode terminar e marcar Fiz de novo. Os pontos entram quando você confirmar.`
+    Alert.alert(pergunta, consequencia, [
       { text: 'Voltar', style: 'cancel' },
-      { text: 'Recusar', style: 'destructive', onPress: () => decisao.mutate({ pedido, aprovar: false }) },
+      {
+        text: troca ? 'Agora não' : 'Devolver',
+        style: 'destructive',
+        onPress: () => decisao.mutate({ pedido, aprovar: false }),
+      },
     ])
   }
 
@@ -102,7 +107,7 @@ export function ParaConfirmar({ pedidos, tarefas, moradores }: Props) {
                 desabilitado={ocupado}
               />
               <Botao
-                titulo="Recusar"
+                titulo={troca ? 'Agora não' : 'Devolver'}
                 variante="texto"
                 compacto
                 aoTocar={() => confirmaRecusa(pedido, quem, titulo)}

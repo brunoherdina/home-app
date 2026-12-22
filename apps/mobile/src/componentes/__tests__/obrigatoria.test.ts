@@ -69,7 +69,7 @@ describe('período por extenso', () => {
 
   it('o resumo do cartão junta tudo', () => {
     expect(resumoDaObrigatoria({ diasDaSemana: [1, 2, 3, 4, 5], inicio: null, fim: '2027-06-30' })).toBe(
-      'Obrigatória · seg a sex · até 30/06',
+      'Combinado · seg a sex · até 30/06',
     )
   })
 

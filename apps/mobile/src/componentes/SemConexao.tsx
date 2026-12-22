@@ -22,7 +22,7 @@ export function SemConexao({ aoTentarDeNovo, ocupado }: Props) {
     <View style={estilos.tela}>
       <Text style={estilos.titulo}>Sem conexão</Text>
       <Text style={estilos.corpo}>
-        Não foi possível falar com o servidor. Sua sessão continua aqui — é só tentar de novo.
+        Parece que a internet caiu. Você continua na sua conta; quando ela voltar, toque em Tentar de novo.
       </Text>
       <Botao titulo="Tentar de novo" aoTocar={aoTentarDeNovo} ocupado={ocupado} />
     </View>

@@ -70,7 +70,7 @@ import { mensagemDoErro } from '../../lib/erros'
 import { criaEstilos, useCores, type CorDaPaleta } from '../../design-system/tema'
 
 /** A criança não cria tarefa, então o vazio dela não fala do "+". */
-const VAZIO_DA_CRIANCA = 'Nada para você fazer agora. Um adulto da casa cria as tarefas.'
+const VAZIO_DA_CRIANCA = 'Tudo em dia por aqui. Quando tiver algo novo, aparece nesta tela.'
 
 /**
  * Com a aba aberta no aparelho da criança, os pedidos e os pontos são lidos de
@@ -218,11 +218,11 @@ export default function Tarefas() {
     mutationFn: (tarefa: Tarefa) => concluiTarefa(tarefa.id),
     onSuccess: async (resultado, tarefa) => {
       if (resultado.tipo === 'pedido') {
-        setRecado('Pronto! Agora um adulto confirma.')
+        setRecado('Boa! Um adulto vai dar uma olhada.')
       } else {
         // O número vem da RESPOSTA, não do cálculo local: é o que foi gravado.
         const { pontos } = resultado.conclusao
-        setRecado(`${tarefa.titulo}: feito! +${pontosPorExtenso(pontos)} na sua parte.`)
+        setRecado(`${tarefa.titulo}: feito. Valeu por cuidar da casa! +${pontosPorExtenso(pontos)} na sua parte.`)
       }
       await depoisDeMudarTarefas(cache)
     },
@@ -240,7 +240,7 @@ export default function Tarefas() {
    */
   function confirmaConclusao(tarefa: Tarefa, souCrianca: boolean) {
     if (souCrianca) {
-      Alert.alert(`Fez "${tarefa.titulo}"?`, 'Um adulto vai confirmar.', [
+      Alert.alert(`Terminou "${tarefa.titulo}"?`, 'Um adulto vai dar uma olhada.', [
         { text: 'Ainda não', style: 'cancel' },
         { text: 'Fiz', onPress: () => conclusao.mutate(tarefa) },
       ])
@@ -425,8 +425,8 @@ function secoesDaCrianca(lista: Tarefa[]) {
   if (obrigatorias.length === 0) return [{ key: 'tarefas', titulo: undefined, data: lista }]
   const { feitas, total } = progressoDasObrigatorias(obrigatorias)
   return [
-    { key: 'obrigatorias', titulo: `Obrigatórias de hoje · ${feitas} de ${total}`, data: obrigatorias },
-    { key: 'opcionais', titulo: opcionais.length > 0 ? 'Para ganhar mais' : undefined, data: opcionais },
+    { key: 'obrigatorias', titulo: `O combinado de hoje · ${feitas} de ${total}`, data: obrigatorias },
+    { key: 'opcionais', titulo: opcionais.length > 0 ? 'Se quiser ajudar mais' : undefined, data: opcionais },
   ]
 }
 
