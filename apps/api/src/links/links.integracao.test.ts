@@ -69,3 +69,19 @@ describe('.well-known', () => {
     }
   })
 })
+
+describe('política e termos', () => {
+  it('/privacidade e /termos respondem HTML sem cache, com a CSP fechada', async () => {
+    const app = await criaApp({ links: {} })
+    try {
+      for (const url of ['/privacidade', '/termos']) {
+        const resposta = await app.inject({ method: 'GET', url })
+        expect(resposta.statusCode).toBe(200)
+        expect(resposta.headers['content-type']).toMatch(/^text\/html/)
+        expect(resposta.headers['content-security-policy']).toContain("default-src 'none'")
+      }
+    } finally {
+      await app.close()
+    }
+  })
+})

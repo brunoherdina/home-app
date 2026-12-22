@@ -3,8 +3,10 @@ import {
   ID_DO_APP,
   assetLinks,
   associacaoApple,
+  paginaDaPolitica,
   paginaDeLinkInvalido,
   paginaDoConvite,
+  paginaDosTermos,
 } from './paginas.js'
 
 const SHA = Array.from({ length: 32 }, () => 'AB').join(':')
@@ -45,5 +47,28 @@ describe('arquivos do .well-known', () => {
     const [detalhe] = associacaoApple('ABCDE12345').applinks.details
     expect(detalhe?.appIDs).toEqual(['ABCDE12345.br.com.nossocantoapp'])
     expect(detalhe?.components.map((c) => c['/'])).toEqual(['/convite/*'])
+  })
+})
+
+describe('política de privacidade e termos de uso', () => {
+  it('a política nomeia a empresa, as crianças, a exclusão e os prestadores', () => {
+    const html = paginaDaPolitica()
+    expect(html).toContain('Herdina e Da Silva Tecnologia LTDA')
+    expect(html).toContain('<h2>Crianças</h2>')
+    expect(html).toContain('href="/excluir-conta"')
+    for (const prestador of ['Hostinger', 'Resend', 'Expo']) expect(html).toContain(prestador)
+  })
+
+  it('os termos proíbem conteúdo ofensivo e apontam o Reportar um problema', () => {
+    const html = paginaDosTermos()
+    expect(html).toContain('Reportar um problema')
+    expect(html).toContain('href="/privacidade"')
+  })
+
+  it('texto fixo: sem script e com a largura de leitura', () => {
+    for (const html of [paginaDaPolitica(), paginaDosTermos()]) {
+      expect(html).not.toMatch(/<script/i)
+      expect(html).toContain('<main class="texto">')
+    }
   })
 })

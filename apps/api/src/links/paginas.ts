@@ -6,6 +6,8 @@
  * teste rodar sem banco e sem `.env`. Quem lê o config é a rota.
  */
 
+import { POLITICA_DE_PRIVACIDADE, TERMOS_DE_USO } from './textosLegais.js'
+
 /** O pacote Android e o bundle iOS (ADR-0039; antes, ADR-0017). */
 export const ID_DO_APP = 'br.com.nossocantoapp'
 
@@ -69,9 +71,14 @@ const ESTILO = `
   .formulario .caixa { flex-direction: row; align-items: center; font-weight: 400; }
   .formulario button { border: 0; font-size: 1rem; cursor: pointer; }
   .perigo { background: #B3412F; }
+  main.texto { max-width: 42rem; text-align: left; }
+  main.texto h2 { font-size: 1.15rem; margin: 1.75rem 0 .5rem; }
+  main.texto ul { line-height: 1.5; padding-left: 1.25rem; }
+  main.texto li { margin: .35rem 0; }
+  main.texto a { color: #4A5D3A; }
 `
 
-function pagina(titulo: string, corpo: string): string {
+function pagina(titulo: string, corpo: string, classe?: 'texto'): string {
   return `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -82,7 +89,7 @@ function pagina(titulo: string, corpo: string): string {
 <style>${ESTILO}</style>
 </head>
 <body>
-<main>
+<main${classe ? ` class="${classe}"` : ''}>
 ${corpo}
 </main>
 </body>
@@ -170,4 +177,14 @@ export function paginaDeExclusaoRecusada(): string {
 <p><a class="botao" href="/excluir-conta">Voltar</a></p>
 <p class="nota">Esqueceu a senha? Peça uma nova no app, em <strong>Esqueci a senha</strong>.</p>`,
   )
+}
+
+/** `/privacidade`: a política que o Google Play exige numa URL pública. */
+export function paginaDaPolitica(): string {
+  return pagina('Política de privacidade do Nosso Canto', POLITICA_DE_PRIVACIDADE, 'texto')
+}
+
+/** `/termos`: o que a pessoa aceita no cadastro. */
+export function paginaDosTermos(): string {
+  return pagina('Termos de uso do Nosso Canto', TERMOS_DE_USO, 'texto')
 }
