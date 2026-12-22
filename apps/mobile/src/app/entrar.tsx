@@ -56,7 +56,7 @@ export default function Entrar() {
 
   return (
     <Tela
-      titulo="Casa"
+      titulo="Nosso Canto"
       legenda="Entre para voltar à sua casa."
       rodape={
         <>

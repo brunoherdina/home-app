@@ -125,7 +125,7 @@ export default function ConfirmarEmail() {
 
       <Aviso
         tom="nota"
-        mensagem="Confirmar mostra que o e-mail é seu e que os códigos do Casa chegam nele. Dá para fazer depois, pela aba Casa."
+        mensagem="Confirmar mostra que o e-mail é seu e que os códigos do Nosso Canto chegam nele. Dá para fazer depois, pela aba Casa."
       />
     </Tela>
   )

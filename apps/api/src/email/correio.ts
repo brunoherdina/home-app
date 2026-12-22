@@ -22,9 +22,9 @@ export type Log = {
 
 /** Texto do e-mail. Exportado para o teste conferir o que vai e o que não vai nele. */
 export function textoDoCodigo(codigo: string, minutosDeValidade: number) {
-  const assunto = `${codigo} é o seu código do Casa`
+  const assunto = `${codigo} é o seu código do Nosso Canto`
   const texto = [
-    `Seu código para criar uma senha nova no Casa é ${codigo}.`,
+    `Seu código para criar uma senha nova no Nosso Canto é ${codigo}.`,
     '',
     `Ele vale por ${minutosDeValidade} minutos e só pode ser usado uma vez.`,
     '',
@@ -36,13 +36,13 @@ export function textoDoCodigo(codigo: string, minutosDeValidade: number) {
 /** Texto do e-mail de confirmação. Não diz que a conta trava: ela não trava. */
 export function textoDaVerificacao(codigo: string, minutosDeValidade: number) {
   const horas = Math.round(minutosDeValidade / 60)
-  const assunto = `${codigo} confirma o seu e-mail no Casa`
+  const assunto = `${codigo} confirma o seu e-mail no Nosso Canto`
   const texto = [
-    `Seu código para confirmar este e-mail no Casa é ${codigo}.`,
+    `Seu código para confirmar este e-mail no Nosso Canto é ${codigo}.`,
     '',
     `Ele vale por ${horas} horas e só pode ser usado uma vez.`,
     '',
-    'Se você não criou uma conta no Casa, pode ignorar este e-mail.',
+    'Se você não criou uma conta no Nosso Canto, pode ignorar este e-mail.',
   ].join('\n')
   return { assunto, texto }
 }
