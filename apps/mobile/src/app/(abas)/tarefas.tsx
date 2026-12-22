@@ -16,6 +16,7 @@ import {
 } from '../../componentes/crianca/listaDaCrianca'
 import { RecompensasDoDia } from '../../componentes/crianca/RecompensasDoDia'
 import { progressoDasObrigatorias, separaObrigatorias } from '../../componentes/tarefa/obrigatoria'
+import { jaCombinou } from '../../componentes/tarefa/combinar'
 import { CartaoDeSaldo } from '../../componentes/recompensas/CartaoDeSaldo'
 import { livreHoje, regraDoDia } from '../../componentes/recompensas/regraDoDia'
 import { livreParaTrocar } from '../../componentes/recompensas/rotulos'
@@ -340,6 +341,7 @@ export default function Tarefas() {
                   moradores={casaQuery.data.moradores.length}
                   suaParte={pontos.suaParte}
                   marcouAlguma={marcasQuery.data ? marcasQuery.data.preferencias.length > 0 : undefined}
+                  combinou={jaCombinou(tarefasQuery.data, listaDeMoradores)}
                 />
               </>
             )}
