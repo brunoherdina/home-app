@@ -1,0 +1,12 @@
+<!-- Marca do Nosso Canto ("Canto macio"): o canto de uma sala, com a quina curva
+     como o encosto de um sofá (musgo), e a família aninhada nele: dois adultos
+     (âmbar e coral) e uma criança (lima). Fonte dos PNGs de ícone e splash em
+     ../images. Espaço 1024x1024. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g transform="translate(512 512) scale(1) translate(-512 -512) translate(-18 12)">
+  <path d="M330 300 L330 540 Q330 700 490 700 L730 700" fill="none" stroke="#4A5D3A" stroke-width="104" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="470" cy="562" r="64" fill="#E0A33E"/>
+  <circle cx="616" cy="574" r="64" fill="#E5705C"/>
+  <circle cx="738" cy="594" r="44" fill="#8FBF57"/>
+  </g>
+  </svg>
