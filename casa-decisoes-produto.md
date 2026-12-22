@@ -1710,6 +1710,36 @@ Quando uma proposta espera o sim de um adulto, a aba Casa dele mostra um aviso c
 - O bônus automático conta só os adultos que deixam ver as marcas (ADR-0037); com o bônus desligado,
   nem isso é consultado.
 
+## ADR-0039 — Identificador do app vira `br.com.nossocantoapp`, antes do primeiro envio ao Play
+
+**Data:** 2026-12-22 · **Status:** ✅ Aceito · **Substitui o identificador do** [ADR-0017](#adr-0017--distribuição-testflight-contas-da-prumoz-e-ota-de-teste)
+
+### Contexto
+
+O ADR-0017 trocou o identificador para `com.prumoz.casa`, com a ideia de publicar pela Prumoz. Depois
+ficou claro que "Prumoz" é marca registrada de outra empresa, e o app ganhou o nome Nosso Canto. A
+política do Google Play contra falsificação de identidade e uso de propriedade intelectual de terceiros
+alcança o nome do pacote, e o nome do pacote não muda depois do primeiro envio ao Play. A conferência das
+políticas do Play, em 2026-12-22, pôs isso como o primeiro bloqueio.
+
+### Decisão
+
+- **`android.package` e `ios.bundleIdentifier` passam a ser `br.com.nossocantoapp`**, antes do primeiro
+  AAB e do primeiro build iOS. O Bruno escolheu a troca em 2026-12-22.
+- `ID_DO_APP` (`apps/api/src/links/paginas.ts`) acompanha: é ele que vai no `assetlinks.json` e no
+  `apple-app-site-association`.
+- O domínio `casa.prumoz.com.br`, o esquema `casa://` e o remetente de e-mail ficam como estão neste
+  passo. Trocar o domínio mexe no link do convite, no App Link e na VPS, e vem depois.
+
+### Consequências
+
+- O APK instalado (`com.prumoz.casa`) vira outro app, como no ADR-0017: instala o novo, apaga o velho e
+  faz login de novo; os dados estão no servidor.
+- O EAS guarda credencial por identificador, então o primeiro build gera um keystore novo. O SHA-256 dele
+  substitui o antigo em `ANDROID_CERT_SHA256` no `.env` da VPS, senão o link do convite para de abrir o
+  app. Depois do primeiro envio ao Play, entra também o SHA-256 da chave de assinatura do Play.
+- O bundle ID ainda não foi registrado na Apple, então no iOS não há custo.
+
 ## Decisões ainda em aberto
 
 ### Técnicas

@@ -6,8 +6,8 @@
  * teste rodar sem banco e sem `.env`. Quem lê o config é a rota.
  */
 
-/** O pacote Android e o bundle iOS (ADR-0017). */
-export const ID_DO_APP = 'com.prumoz.casa'
+/** O pacote Android e o bundle iOS (ADR-0039; antes, ADR-0017). */
+export const ID_DO_APP = 'br.com.nossocantoapp'
 
 /**
  * `/.well-known/assetlinks.json`: diz ao Android que `casa.prumoz.com.br`

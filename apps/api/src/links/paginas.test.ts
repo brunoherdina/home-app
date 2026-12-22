@@ -43,7 +43,7 @@ describe('arquivos do .well-known', () => {
 
   it('a associação da Apple abre o app só no caminho do convite', () => {
     const [detalhe] = associacaoApple('ABCDE12345').applinks.details
-    expect(detalhe?.appIDs).toEqual(['ABCDE12345.com.prumoz.casa'])
+    expect(detalhe?.appIDs).toEqual(['ABCDE12345.br.com.nossocantoapp'])
     expect(detalhe?.components.map((c) => c['/'])).toEqual(['/convite/*'])
   })
 })
