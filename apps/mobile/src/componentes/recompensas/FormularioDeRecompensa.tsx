@@ -52,7 +52,7 @@ export function FormularioDeRecompensa({
       // Mensagens daqui, e não as do zod: os limites são do contrato, o texto
       // é o que a pessoa entende.
       setErros({
-        titulo: titulo.trim().length === 0 ? 'Diga o que é, como "videogame".' : undefined,
+        titulo: titulo.trim().length === 0 ? 'Diga o que é, como "andar de bicicleta".' : undefined,
         custo: valorDoCusto === null || valorDoCusto < 1 || valorDoCusto > 500 ? 'Um número de 1 a 500.' : undefined,
       })
       return
@@ -78,7 +78,7 @@ export function FormularioDeRecompensa({
         rotulo="Atividade"
         value={titulo}
         onChangeText={setTitulo}
-        placeholder="videogame"
+        placeholder="andar de bicicleta"
         maxLength={40}
         erro={erros.titulo}
       />

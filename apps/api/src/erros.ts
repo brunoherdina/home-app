@@ -33,7 +33,7 @@ export class CredencialInvalidaError extends ErroHttp {
 /** Payload reprovado pelo schema zod compartilhado (ADR-0009). */
 export class PayloadInvalidoError extends ErroHttp {
   constructor(readonly detalhes: unknown) {
-    super(400, 'PAYLOAD_INVALIDO', 'Os dados enviados não passaram na validação.')
+    super(400, 'PAYLOAD_INVALIDO', 'Algum campo ficou diferente do esperado. Confira e tente de novo.')
   }
 }
 
@@ -53,7 +53,7 @@ export class SessaoInvalidaError extends ErroHttp {
 
 /** A ação é de adulto e quem pediu é uma criança (ADR-0019). */
 export class SoAdultoError extends ErroHttp {
-  constructor(mensagem = 'Isso é com um adulto da casa.') {
+  constructor(mensagem = 'Essa parte fica com os adultos da casa.') {
     super(403, 'SO_ADULTO', mensagem)
   }
 }

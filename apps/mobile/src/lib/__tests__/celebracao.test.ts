@@ -68,6 +68,6 @@ describe('as frases da festa', () => {
   it('diz o que foi liberado e por quanto tempo', () => {
     const tv = { tipo: 'troca', id: 'a', titulo: 'Videogame', minutos: 30 } as const
     expect(fraseDaCelebracao(tv)).toBe('Troca liberada!')
-    expect(detalheDaCelebracao(tv)).toBe('Videogame: pode aproveitar 30 minutos.')
+    expect(detalheDaCelebracao(tv)).toBe('Videogame: aproveite seus 30 minutos!')
   })
 })

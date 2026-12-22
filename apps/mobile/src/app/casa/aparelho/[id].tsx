@@ -53,8 +53,8 @@ export default function LigarAparelho() {
   if (!crianca) {
     return (
       <Tela
-        titulo="Criança não encontrada"
-        legenda="Ela pode ter sido removida da casa."
+        titulo="Não achamos essa criança"
+        legenda="Talvez ela tenha saído da casa."
         rodape={<Botao titulo="Voltar" aoTocar={() => router.back()} />}
       >
         {casaQuery.isError ? <Aviso mensagem={mensagemDoErro(casaQuery.error)} /> : null}

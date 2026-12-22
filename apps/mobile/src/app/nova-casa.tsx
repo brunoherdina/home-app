@@ -70,7 +70,7 @@ export default function NovaCasa() {
   return (
     <Tela
       titulo="Sua casa"
-      legenda="Ela já vai nascer com algumas tarefas — dá para mudar tudo depois."
+      legenda="Ela começa com algumas tarefas comuns. Depois vocês deixam tudo do jeito da casa."
       rodape={
         <>
           <Botao titulo="Criar casa" aoTocar={() => void enviar()} ocupado={criacao.isPending} />

@@ -33,7 +33,7 @@ describe('prazo de tarefa única', () => {
       passou: false,
     })
     expect(situacaoDoPrazo(new Date(2026, 11, 18, 9, 30).toISOString(), AGORA)).toEqual({
-      texto: 'Passou do prazo (era hoje às 9h30)',
+      texto: 'Era para hoje às 9h30',
       passou: true,
     })
   })

@@ -74,7 +74,7 @@ export function avisoDaVirada(saldo: number, ajustes: ZeraOsPontos | undefined, 
   const virada = viradaDeHoje(ajustes, agora)
   if (saldo <= 0 || virada === null) return null
   const quando = quandoVira(virada, agora)
-  return quando === 'amanhã' ? 'Os pontos zeram amanhã. Hoje é o último dia para trocar.' : `Os pontos zeram ${quando}.`
+  return quando === 'amanhã' ? 'Amanhã os pontos começam do zero. Se quiser trocar, dá hoje.' : `Os pontos zeram ${quando}.`
 }
 
 /**

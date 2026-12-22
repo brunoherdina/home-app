@@ -190,7 +190,7 @@ type LinhaDaTroca = {
  */
 export async function pedeTroca(db: CasaDb, recompensaId: string): Promise<PedidoDeTroca> {
   if ((await papelDaTransacao(db)) !== 'crianca') {
-    throw new ErroHttp(403, 'SO_CRIANCA', 'Trocar pontos é coisa da criança.')
+    throw new ErroHttp(403, 'SO_CRIANCA', 'Quem troca pontos são as crianças.')
   }
   const [recompensa] = await db
     .select({ id: recompensas.id, ativa: recompensas.ativa, removidaEm: recompensas.removidaEm })
@@ -274,7 +274,7 @@ async function saldoDe(db: CasaDb, criancaId: SQL | string): Promise<Saldo> {
 /** `GET /api/eu/saldo` — só a criança, e só o dela. */
 export async function leMeuSaldo(db: CasaDb): Promise<Saldo> {
   if ((await papelDaTransacao(db)) !== 'crianca') {
-    throw new ErroHttp(403, 'SO_CRIANCA', 'Saldo de pontos é coisa da criança.')
+    throw new ErroHttp(403, 'SO_CRIANCA', 'Só as crianças têm saldo de pontos.')
   }
   return saldoDe(db, moradorDaTransacao())
 }

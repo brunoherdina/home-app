@@ -40,7 +40,7 @@ export function hashDoCodigo(codigo: string): string {
  */
 export async function criaCrianca(db: CasaDb, dados: CriarCrianca): Promise<Crianca> {
   const casa = await leCasaDaIdentidade(db)
-  if (!casa) throw new ErroHttp(409, 'SEM_CASA', 'Você precisa de uma casa antes de cadastrar uma criança.')
+  if (!casa) throw new ErroHttp(409, 'SEM_CASA', 'Primeiro crie ou entre numa casa. Depois dá para cadastrar uma criança.')
 
   try {
     const { rows } = await db.execute<{ id: string }>(

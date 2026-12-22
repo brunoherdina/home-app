@@ -72,7 +72,7 @@ export default function EditarRecompensa() {
   function confirmaRemocao() {
     Alert.alert(
       `Remover "${nomeDaRecompensa(recompensa!.titulo, recompensa!.minutos)}"?`,
-      'Ela sai da lista das crianças. Trocas já liberadas ficam como estão, e pedido esperando continua para um adulto responder.',
+      'Ela sai da lista das crianças. O que já foi liberado continua valendo, e pedido em espera ainda pode ser respondido.',
       [
         { text: 'Manter', style: 'cancel' },
         { text: 'Remover', style: 'destructive', onPress: () => remocao.mutate() },

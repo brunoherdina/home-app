@@ -103,8 +103,8 @@ export default function AjustesDaCrianca() {
   if (!crianca) {
     return (
       <Tela
-        titulo="Criança não encontrada"
-        legenda="Ela pode ter sido removida da casa."
+        titulo="Não achamos essa criança"
+        legenda="Talvez ela tenha saído da casa."
         rodape={<Botao titulo="Voltar" aoTocar={() => router.back()} />}
       >
         {casaQuery.isError ? <Aviso mensagem={mensagemDoErro(casaQuery.error)} /> : null}
@@ -211,10 +211,10 @@ export default function AjustesDaCrianca() {
       />
 
       <View style={estilos.grupo}>
-        <Text style={estilos.rotulo}>Obrigatórias antes das trocas</Text>
+        <Text style={estilos.rotulo}>Combinado antes das trocas</Text>
         <Text style={estilos.explicacao}>
-          Enquanto {crianca.apelido} não fizer as tarefas obrigatórias do dia, as trocas daquele dia esperam. As
-          obrigatórias se marcam em cada tarefa.
+          Enquanto {crianca.apelido} não fizer o combinado do dia, as trocas daquele dia esperam. O que faz parte
+          do combinado se marca em cada tarefa.
         </Text>
       </View>
     </Tela>

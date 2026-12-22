@@ -54,7 +54,7 @@ export function CartaoDaCrianca({ tarefa, aoFazer, fazendo, esperandoAdulto: ped
           <Text style={estilos.feitaTexto}>Feita hoje! Volta amanhã</Text>
         </View>
       ) : esperandoAdulto ? (
-        <View style={estilos.esperando} accessible accessibilityLabel="Esperando um adulto confirmar">
+        <View style={estilos.esperando} accessible accessibilityLabel="Esperando um adulto ver">
           <Icone nome="hourglass-outline" tamanho={22} cor="cinza" />
           <Text style={estilos.esperandoTexto}>Esperando um adulto</Text>
         </View>

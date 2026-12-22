@@ -141,7 +141,7 @@ export async function criaTarefa(db: CasaDb, dados: CriarTarefa): Promise<Tarefa
   // seria NULL e a coluna NOT NULL estouraria com 23502 — erro de integridade
   // onde o que houve foi regra de negócio.
   const casa = await leCasaDaIdentidade(db)
-  if (!casa) throw new ErroHttp(409, 'SEM_CASA', 'Você precisa de uma casa antes de criar tarefas.')
+  if (!casa) throw new ErroHttp(409, 'SEM_CASA', 'Primeiro crie ou entre numa casa. Depois dá para criar tarefas.')
   await exigeAdulto(db)
   await recusaCriancaNoRodizio(db, dados)
   await recusaObrigatoriaDeAdulto(db, dados)

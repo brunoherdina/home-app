@@ -107,10 +107,10 @@ export function vazioDoFiltro(
   moradores: readonly MoradorPublico[],
   euId: string,
 ): string {
-  if (filtro === 'todas') return 'Nenhuma tarefa por aqui ainda. Toque em + para criar a primeira.'
-  if (filtro === 'livres') return 'Nenhuma tarefa livre — todas têm alguém.'
+  if (filtro === 'todas') return 'Ainda não tem tarefa. Toque em + e crie a primeira.'
+  if (filtro === 'livres') return 'Todas as tarefas já têm alguém cuidando.'
   const pessoa = pessoaDoFiltro(filtro)
-  if (pessoa === euId) return 'Nada com você agora.'
+  if (pessoa === euId) return 'Nada com você agora. Aproveite.'
   const morador = moradores.find((candidato) => candidato.id === pessoa)
   return morador ? `Nada com ${morador.apelido} agora.` : 'Nada com essa pessoa agora.'
 }

@@ -44,7 +44,7 @@ export default function EsqueciSenha() {
 
   return (
     <Tela
-      titulo="Esqueceu a senha?"
+      titulo="Esqueceu a senha? Acontece."
       legenda={`A gente manda um código de 6 números para o seu e-mail. Ele vale por ${MINUTOS_DE_VALIDADE_DA_RECUPERACAO} minutos.`}
       rodape={
         <Botao titulo="Enviar código" aoTocar={() => void enviar()} ocupado={pedido.isPending} />
