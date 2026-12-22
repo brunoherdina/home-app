@@ -97,12 +97,12 @@ ${corpo}
 export function paginaDoConvite(codigo: string): string {
   const c = escapa(codigo)
   return pagina(
-    'Convite para uma casa no Casa',
+    'Convite para uma casa no Nosso Canto',
     `<h1>Você foi convidado para uma casa</h1>
 <p>Este é o código do convite:</p>
 <p class="codigo">${c}</p>
-<p><a class="botao" href="casa://convite/${c}">Abrir no app Casa</a></p>
-<p>Se o botão não abrir, entre no Casa, toque em <strong>Entrar numa casa</strong> e digite o código.</p>
+<p><a class="botao" href="casa://convite/${c}">Abrir no app Nosso Canto</a></p>
+<p>Se o botão não abrir, entre no Nosso Canto, toque em <strong>Entrar numa casa</strong> e digite o código.</p>
 <p class="nota">Ainda não tem o app? Peça para quem te convidou. O código vale para uma pessoa só e tem validade.</p>`,
   )
 }

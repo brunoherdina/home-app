@@ -103,7 +103,7 @@ export default function LigarAparelho() {
       {pareamento.isError ? <Aviso mensagem={mensagemDoErro(pareamento.error)} /> : null}
 
       <View style={estilos.passos}>
-        <Passo numero={1} texto={`No celular de ${crianca.apelido}, abra o Casa.`} />
+        <Passo numero={1} texto={`No celular de ${crianca.apelido}, abra o Nosso Canto.`} />
         <Passo numero={2} texto="Toque em Sou criança da casa." />
         <Passo numero={3} texto="Digite o código acima." />
       </View>

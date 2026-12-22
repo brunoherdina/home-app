@@ -94,7 +94,7 @@ export function criaServicoDeAuth(tokens: Tokens, opcoes: OpcoesDeAuth) {
       // um cadastro que trava sem explicar por quê. O rate limit da rota é o
       // que impede enumerar a lista inteira.
       if (ehViolacaoDeUnicidade(erro)) {
-        throw new ErroHttp(409, 'EMAIL_EM_USO', 'Esse e-mail já tem conta no Casa.')
+        throw new ErroHttp(409, 'EMAIL_EM_USO', 'Esse e-mail já tem conta no Nosso Canto.')
       }
       // Não repassa o erro do driver: a mensagem do drizzle embute os `params`
       // da query, e neste insert um deles é o hash argon2 da senha. Isso iria

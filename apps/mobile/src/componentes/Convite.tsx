@@ -146,7 +146,7 @@ function ConviteGerado({
         icone="share-outline"
         aoTocar={() => {
           void Share.share({
-            message: `Entra na nossa casa no Casa: ${link}\nSe o link não abrir o app, use o código ${codigo}. Vale até ${validade}.`,
+            message: `Entra na nossa casa no Nosso Canto: ${link}\nSe o link não abrir o app, use o código ${codigo}. Vale até ${validade}.`,
           })
         }}
       />

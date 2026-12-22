@@ -16,7 +16,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   return {
     ...config,
-    name: config.name ?? 'Casa',
+    name: config.name ?? 'Nosso Canto',
     slug: config.slug ?? 'casa',
     plugins: [
       ...(config.plugins ?? []),

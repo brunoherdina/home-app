@@ -68,7 +68,7 @@ export default function RedefinirSenha() {
       titulo="Crie uma senha nova"
       legenda={
         emailDaConta
-          ? `Se ${emailDaConta} tem conta no Casa, o código chegou lá. Confira também o spam.`
+          ? `Se ${emailDaConta} tem conta no Nosso Canto, o código chegou lá. Confira também o spam.`
           : 'Digite o código que chegou no seu e-mail.'
       }
       rodape={

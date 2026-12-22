@@ -57,7 +57,7 @@ export function AvisoDeEmail() {
         <Text style={estilos.titulo}>Confirme seu e-mail</Text>
         <Text style={estilos.nota}>
           Toque em Confirmar e mandamos um código de 6 números para {estado.data.email}. Assim
-          você sabe que os e-mails do Casa chegam nele.
+          você sabe que os e-mails do Nosso Canto chegam nele.
         </Text>
         {erro ? <Aviso mensagem={mensagemDoErro(erro)} /> : null}
         <Botao
