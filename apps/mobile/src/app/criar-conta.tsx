@@ -7,6 +7,7 @@ import {
 } from '@casa/contracts'
 import { router } from 'expo-router'
 import { useForm } from 'react-hook-form'
+import { AceiteDosTermos } from '../componentes/AceiteDosTermos'
 import { CampoDeTexto } from '../componentes/CampoDeTexto'
 import { EscolhaDeChips } from '../componentes/EscolhaDeChips'
 import { OPCOES_DE_COR } from '../componentes/opcoesDeCor'
@@ -19,7 +20,14 @@ import { chaveDaCasa } from '../lib/api/casa'
 import { ErroDaApi } from '../lib/api/cliente'
 import { mensagemDoErro } from '../lib/erros'
 
-type Formulario = { apelido: string; cor: string; email: string; senha: string; confirmacao: string }
+type Formulario = {
+  apelido: string
+  cor: string
+  email: string
+  senha: string
+  confirmacao: string
+  aceitaTermos: boolean
+}
 
 /**
  * Cadastro do criador da Fase 0: apelido, cor, e-mail e senha numa tela só.
@@ -41,7 +49,14 @@ export default function CriarConta() {
     RegistroComConfirmacao
   >({
     resolver: zodResolver(registroComConfirmacaoSchema),
-    defaultValues: { apelido: '', cor: coresDeMorador[0], email: '', senha: '', confirmacao: '' },
+    defaultValues: {
+      apelido: '',
+      cor: coresDeMorador[0],
+      email: '',
+      senha: '',
+      confirmacao: '',
+      aceitaTermos: false,
+    },
     mode: 'onBlur',
   })
 
@@ -69,9 +84,10 @@ export default function CriarConta() {
     },
   })
 
-  // A confirmação só existe na tela: a API recebe o registro sem ela.
-  const enviar = handleSubmit(({ confirmacao: _confirmacao, ...registro }) =>
-    cadastro.mutate(registro),
+  // A confirmação e o aceite só existem na tela: a API recebe o registro sem eles.
+  const enviar = handleSubmit(
+    ({ confirmacao: _confirmacao, aceitaTermos: _aceitaTermos, ...registro }) =>
+      cadastro.mutate(registro),
   )
 
   // O erro de e-mail em uso já está no campo; repeti-lo na faixa seria dizer a
@@ -141,6 +157,8 @@ export default function CriarConta() {
         returnKeyType="go"
         onSubmitEditing={() => void enviar()}
       />
+
+      <AceiteDosTermos control={control} name="aceitaTermos" />
 
       {formState.isSubmitted && !formState.isValid ? (
         <Aviso mensagem="Confira os campos marcados acima." />

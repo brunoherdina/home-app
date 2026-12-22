@@ -58,13 +58,38 @@ test('registro exige cor — apelido e cor são escolhidos na mesma tela da Fase
 })
 
 test('criar conta: confirmação diferente reprova NO CAMPO da confirmação', () => {
-  const r = registroComConfirmacaoSchema.safeParse({ ...registroValido, confirmacao: 'b'.repeat(8) })
+  const r = registroComConfirmacaoSchema.safeParse({
+    ...registroValido,
+    confirmacao: 'b'.repeat(8),
+    aceitaTermos: true,
+  })
   expect(r.success).toBe(false)
   expect(r.error?.issues.map((i) => i.path.join('.'))).toEqual(['confirmacao'])
   expect(
-    registroComConfirmacaoSchema.safeParse({ ...registroValido, confirmacao: registroValido.senha })
-      .success,
+    registroComConfirmacaoSchema.safeParse({
+      ...registroValido,
+      confirmacao: registroValido.senha,
+      aceitaTermos: true,
+    }).success,
   ).toBe(true)
+})
+
+test('criar conta: sem o aceite dos termos não passa, e o erro sai no campo do aceite', () => {
+  for (const aceitaTermos of [false, undefined]) {
+    const r = registroComConfirmacaoSchema.safeParse({
+      ...registroValido,
+      confirmacao: registroValido.senha,
+      aceitaTermos,
+    })
+    expect(r.success).toBe(false)
+    expect(r.error?.issues.map((i) => i.path.join('.'))).toEqual(['aceitaTermos'])
+  }
+})
+
+test('o aceite dos termos não viaja: o payload do registro descarta o campo', () => {
+  const { success, data } = registroSchema.safeParse({ ...registroValido, aceitaTermos: true })
+  expect(success).toBe(true)
+  expect(data).not.toHaveProperty('aceitaTermos')
 })
 
 test('a confirmação não viaja: o payload do registro descarta o campo', () => {

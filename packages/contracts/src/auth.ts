@@ -115,9 +115,22 @@ function exigeConfirmacao<T extends { confirmacao: string }>(
   }
 }
 
-/** Formulário de criar conta: o registro mais a confirmação da senha. */
+/**
+ * Formulário de criar conta: o registro, a confirmação da senha e o aceite dos
+ * termos de uso e da política de privacidade.
+ *
+ * O aceite é do formulário, como a confirmação: o servidor não recebe o campo,
+ * e o app velho continua criando conta. Só `true` passa, porque a política de
+ * conteúdo gerado pelo usuário do Google Play pede o aceite dos termos antes de
+ * a pessoa criar tarefas e listas que a casa toda vê.
+ */
 export const registroComConfirmacaoSchema = registroSchema
-  .extend({ confirmacao: z.string() })
+  .extend({
+    confirmacao: z.string(),
+    aceitaTermos: z.literal(true, {
+      error: 'Aceite os termos de uso e a política de privacidade para criar a conta.',
+    }),
+  })
   .superRefine(exigeConfirmacao<Registro & { confirmacao: string }>('senha'))
 
 /**

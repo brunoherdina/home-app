@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { EscolhaDeTema } from '../componentes/EscolhaDeTema'
+import { LinksLegais } from '../componentes/LinksLegais'
 import { BonusDaCasa } from '../componentes/tarefa/BonusDaCasa'
 import { ChaveDeCompartilhamento } from '../componentes/tarefa/ChaveDeCompartilhamento'
 import { Aviso } from '../design-system/componentes/Aviso'
@@ -28,6 +29,8 @@ import { mensagemDoErro } from '../lib/erros'
  * - **Crianças** (adulto): os ajustes de cada uma (ADR-0031, ADR-0037) seguem
  *   na tela dela, porque são muitos; daqui é um toque até lá.
  * - **Cor do app** (todo mundo): é do aparelho, não da casa. Morava na aba Casa.
+ * - **Privacidade e termos** (todo mundo): os links que o Google Play exige
+ *   dentro do app.
  *
  * A criança vê só a cor do app: o resto é decisão de adulto.
  */
@@ -105,6 +108,11 @@ export default function Configuracoes() {
       <View style={estilos.secao}>
         <Text style={estilos.rotulo}>Cor do app</Text>
         <EscolhaDeTema />
+      </View>
+
+      <View style={estilos.secao}>
+        <Text style={estilos.rotulo}>Privacidade e termos</Text>
+        <LinksLegais />
       </View>
     </Tela>
   )
