@@ -54,6 +54,9 @@ describe('política de privacidade e termos de uso', () => {
   it('a política nomeia a empresa, as crianças, a exclusão e os prestadores', () => {
     const html = paginaDaPolitica()
     expect(html).toContain('Herdina e Da Silva Tecnologia LTDA')
+    expect(html).toContain('60.434.395/0001-62')
+    expect(html).toContain('mailto:bruno.herdina@prumoz.com.br')
+    expect(html).not.toContain('PREENCHER')
     expect(html).toContain('<h2>Crianças</h2>')
     expect(html).toContain('href="/excluir-conta"')
     for (const prestador of ['Hostinger', 'Resend', 'Expo']) expect(html).toContain(prestador)

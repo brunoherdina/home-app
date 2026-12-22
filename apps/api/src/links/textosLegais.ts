@@ -13,10 +13,10 @@
 
 /** Quem responde pelo app. Aparece nos dois textos. */
 const EMPRESA = 'Herdina e Da Silva Tecnologia LTDA'
-/** CNPJ da empresa. PREENCHER antes do merge. */
-const CNPJ = 'PREENCHER'
-/** E-mail público para privacidade e dúvidas. PREENCHER antes do merge. */
-const EMAIL_DE_CONTATO = 'PREENCHER'
+/** CNPJ da empresa. */
+const CNPJ = '60.434.395/0001-62'
+/** E-mail público para privacidade e dúvidas. */
+const EMAIL_DE_CONTATO = 'bruno.herdina@prumoz.com.br'
 
 export const ATUALIZADO_EM = '22 de dezembro de 2026'
 
