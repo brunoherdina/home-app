@@ -62,9 +62,9 @@ estrutura() { # asserções que valem depois de todo up
   done
 
   # ── moradores (0000 + as policies novas de 0001)
-  afirma "oito policies em moradores (2 de 0000 + mesma_casa + casa_auth + cria_crianca + as 2 de remove_crianca + a de 0025)" "8" \
+  afirma "nove policies em moradores (2 de 0000 + mesma_casa + casa_auth + cria_crianca + as 2 de remove_crianca + a de 0025 + a de exclui_conta)" "9" \
     "$(como_owner -c "select count(*) from pg_policies where tablename='moradores'")"
-  afirma "as policies de identidade leem com nullif" "2" \
+  afirma "as policies de identidade leem com nullif (a de exclui_conta também)" "3" \
     "$(como_owner -c "select count(*) from pg_policies where tablename='moradores' and qual ilike '%nullif%'")"
   # O grant de 0001 é POR COLUNA: convivência para casa_app, credencial para
   # casa_auth. has_table_privilege não enxerga grant de coluna — as asserções
@@ -106,7 +106,7 @@ estrutura() { # asserções que valem depois de todo up
   # (0003) — casa_app continua sem INSERT, que é o ponto. As outras duas
   # (0027) deixam as funções do bônus lerem e mudarem a casa; o casa_app
   # continua só lendo.
-  afirma "quatro policies em casas" "4" \
+  afirma "cinco policies em casas (a quinta só apaga casa vazia, 0028)" "5" \
     "$(como_owner -c "select count(*) from pg_policies where tablename='casas'")"
   afirma "casa_app lê casas" "t" \
     "$(como_owner -c "select has_table_privilege('casa_app','casas','SELECT')")"
