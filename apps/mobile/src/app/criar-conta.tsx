@@ -6,7 +6,7 @@ import {
   type RegistroComConfirmacao,
 } from '@casa/contracts'
 import { router } from 'expo-router'
-import { useForm } from 'react-hook-form'
+import { useForm, type Resolver } from 'react-hook-form'
 import { AceiteDosTermos } from '../componentes/AceiteDosTermos'
 import { CampoDeTexto } from '../componentes/CampoDeTexto'
 import { EscolhaDeChips } from '../componentes/EscolhaDeChips'
@@ -30,6 +30,18 @@ type Formulario = {
 }
 
 /**
+ * A caixa do aceite começa desmarcada (`false`), mas o contrato só aceita
+ * `true`: a entrada do formulário é mais larga que a do schema de propósito.
+ * O cast alinha os tipos, como em `casa/nova-crianca.tsx`; quem barra o
+ * `false` é o próprio zod, com a mensagem embaixo da caixa.
+ */
+const resolverDoCadastro = zodResolver(registroComConfirmacaoSchema) as unknown as Resolver<
+  Formulario,
+  unknown,
+  RegistroComConfirmacao
+>
+
+/**
  * Cadastro do criador da Fase 0: apelido, cor, e-mail e senha numa tela só.
  *
  * Um passo por campo daria uma sensação de progresso e custaria quatro toques
@@ -48,7 +60,7 @@ export default function CriarConta() {
     unknown,
     RegistroComConfirmacao
   >({
-    resolver: zodResolver(registroComConfirmacaoSchema),
+    resolver: resolverDoCadastro,
     defaultValues: {
       apelido: '',
       cor: coresDeMorador[0],
