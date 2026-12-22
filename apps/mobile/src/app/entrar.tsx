@@ -57,7 +57,7 @@ export default function Entrar() {
   return (
     <Tela
       titulo="Nosso Canto"
-      legenda="Entre para voltar à sua casa."
+      legenda="Que bom te ver de novo. Entre para voltar para a sua casa."
       rodape={
         <>
           <Botao
@@ -96,7 +96,7 @@ export default function Entrar() {
       {conviteRecebido.le() ? (
         <Aviso
           tom="nota"
-          mensagem="Você abriu um convite. Entre ou crie sua conta, e depois é só confirmar a entrada na casa."
+          mensagem="Alguém te chamou para a casa! Entre ou crie sua conta e depois confirme a entrada."
         />
       ) : null}
 

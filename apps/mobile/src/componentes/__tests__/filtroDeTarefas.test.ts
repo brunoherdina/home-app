@@ -76,7 +76,7 @@ describe('filtro da aba Tarefas', () => {
   })
 
   it('o vazio fala o nome da pessoa', () => {
-    expect(vazioDoFiltro(filtroDaPessoa(EU), moradores, EU)).toBe('Nada com você agora.')
+    expect(vazioDoFiltro(filtroDaPessoa(EU), moradores, EU)).toBe('Nada com você agora. Aproveite.')
     expect(vazioDoFiltro(filtroDaPessoa(CRIANCA), moradores, EU)).toBe('Nada com Lia agora.')
   })
 })

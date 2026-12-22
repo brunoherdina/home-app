@@ -74,8 +74,8 @@ export function fraseDaCelebracao(celebracao: Celebracao): string {
 
 /** A linha de baixo, curta: quem confirmou não aparece (ADR-0010). */
 export function detalheDaCelebracao(celebracao: Celebracao): string {
-  if (celebracao.tipo === 'pontos') return 'Um adulto confirmou. Muito bem!'
+  if (celebracao.tipo === 'pontos') return 'Você ajudou a casa. Valeu!'
   return celebracao.minutos > 0
-    ? `${celebracao.titulo}: pode aproveitar ${celebracao.minutos} minutos.`
-    : `${celebracao.titulo}: pode aproveitar.`
+    ? `${celebracao.titulo}: aproveite seus ${celebracao.minutos} minutos!`
+    : `${celebracao.titulo}: aproveite!`
 }

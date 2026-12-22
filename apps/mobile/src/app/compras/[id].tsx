@@ -123,7 +123,7 @@ export default function ListaDeCompras() {
     onSuccess: async (resultado) => {
       setRecado(
         resultado.tipo === 'pedido'
-          ? 'Pronto! Agora é só esperar um adulto confirmar a tarefa.'
+          ? 'Boa! Um adulto vai dar uma olhada.'
           : 'Tarefa concluída.',
       )
       await depoisDeMudarTarefas(cache)

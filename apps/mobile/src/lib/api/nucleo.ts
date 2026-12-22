@@ -28,7 +28,7 @@ function erroTransitorio(status: number) {
   return new ErroDaApi(
     status,
     'SEM_CONEXAO',
-    'Não foi possível falar com o servidor agora. Tente de novo.',
+    'Não conseguimos falar com o Nosso Canto agora. Tente de novo daqui a pouco.',
   )
 }
 
@@ -247,7 +247,7 @@ export function criaRequisita({
       throw new ErroDaApi(
         resposta.status,
         erro?.codigo ?? 'ERRO_DESCONHECIDO',
-        erro?.mensagem ?? 'A API respondeu com erro.',
+        erro?.mensagem ?? 'Algo deu errado do nosso lado. Tente de novo daqui a pouco.',
       )
     }
 

@@ -65,7 +65,7 @@ export default function Boot() {
     conviteRecebido.limpa()
     Alert.alert(
       'Você já mora numa casa',
-      'O convite não foi usado. Para mudar de casa, saia da sua na aba Casa e abra o link de novo.',
+      'Você continua na sua casa. Se quiser mudar, saia dela na aba Casa e abra o link de novo.',
     )
   }, [jaTemCasa])
 

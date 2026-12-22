@@ -62,7 +62,7 @@ export default function Compras() {
   }
 
   const vazio = souCrianca ? (
-    <Aviso tom="nota" mensagem="Nenhuma lista ainda. Um adulto da casa cria as listas." />
+    <Aviso tom="nota" mensagem="Ainda não tem lista de compras." />
   ) : (
     <View style={estilos.vazio}>
       <Text style={estilos.explicacao}>

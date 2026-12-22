@@ -60,9 +60,9 @@ export function periodoPorExtenso(inicio: string | null, fim: string | null): st
   return null
 }
 
-/** A linha do cartão: "Obrigatória · seg a sex · até 30/06". */
+/** A linha do cartão: "Combinado · seg a sex · até 30/06". */
 export function resumoDaObrigatoria(tarefa: Pick<Tarefa, 'diasDaSemana' | 'inicio' | 'fim'>): string {
-  const partes = ['Obrigatória', diasPorExtenso(tarefa.diasDaSemana ?? [])]
+  const partes = ['Combinado', diasPorExtenso(tarefa.diasDaSemana ?? [])]
   const periodo = periodoPorExtenso(tarefa.inicio, tarefa.fim)
   if (periodo) partes.push(periodo)
   return partes.join(' · ')

@@ -56,8 +56,8 @@ export function Convite({ geraAoAbrir = false }: { geraAoAbrir?: boolean }) {
       ) : (
         <Text style={estilos.nota}>
           {cancelado
-            ? 'Código cancelado. Ele não abre mais a casa.'
-            : 'Gere um código e mande para quem mora com você. Ele vale para uma pessoa.'}
+            ? 'Código cancelado. Quem tiver esse código não entra mais por ele.'
+            : 'Mande um código para quem mora com você. Cada código serve para uma pessoa.'}
         </Text>
       )}
       {convite.isError ? <Aviso mensagem={mensagemDoErro(convite.error)} /> : null}
@@ -146,7 +146,7 @@ function ConviteGerado({
         icone="share-outline"
         aoTocar={() => {
           void Share.share({
-            message: `Entra na nossa casa no Nosso Canto: ${link}\nSe o link não abrir o app, use o código ${codigo}. Vale até ${validade}.`,
+            message: `Vem dividir a casa com a gente no Nosso Canto: ${link}\nSe o link não abrir, usa o código ${codigo}. Vale até ${validade}.`,
           })
         }}
       />

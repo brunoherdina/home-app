@@ -133,7 +133,7 @@ export async function criaLista(
   // Sem casa, a policy recusaria com 42501 e a resposta diria "tarefa
   // inválida" para quem nem pediu tarefa. Explícito, como em `criaTarefa`.
   if (!(await leCasaDaIdentidade(db))) {
-    throw new ErroHttp(409, 'SEM_CASA', 'Você precisa de uma casa antes de criar uma lista.')
+    throw new ErroHttp(409, 'SEM_CASA', 'Primeiro crie ou entre numa casa. Depois dá para criar uma lista.')
   }
   await exigeAdulto(db)
   try {

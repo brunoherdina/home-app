@@ -73,7 +73,7 @@ export async function criaApp({
     request.log.error({ erro }, 'erro não tratado')
     const corpo: Erro = {
       codigo: 'ERRO_INTERNO',
-      mensagem: 'Algo quebrou aqui dentro.',
+      mensagem: 'Algo deu errado do nosso lado. Tente de novo daqui a pouco.',
     }
     return reply.status(erro.statusCode ?? 500).send(corpo)
   })

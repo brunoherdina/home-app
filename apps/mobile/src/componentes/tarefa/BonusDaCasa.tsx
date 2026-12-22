@@ -168,7 +168,7 @@ function Proposta({ atual, adultos, enviando, aoPropor }: PropsDaProposta) {
       ) : null}
       <Text style={estilos.explicacao}>
         {adultos > 1
-          ? 'Muda só quando todos os adultos da casa aprovarem, e fica no registro.'
+          ? 'Muda quando todos os adultos concordarem. Fica anotado, para ninguém precisar lembrar.'
           : 'Você é o único adulto da casa, então muda na hora. Fica no registro.'}
       </Text>
       <Botao

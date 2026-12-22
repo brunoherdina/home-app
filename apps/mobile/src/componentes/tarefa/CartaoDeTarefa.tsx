@@ -101,7 +101,7 @@ export function CartaoDeTarefa({
         ) : esperando ? (
           <View style={estilos.esperando}>
             <Icone nome="time-outline" tamanho={14} cor="cinza" />
-            <Text style={estilos.esperandoTexto}>Esperando confirmar</Text>
+            <Text style={estilos.esperandoTexto}>Esperando alguém confirmar</Text>
           </View>
         ) : aoConcluir ? (
           <Botao
@@ -125,7 +125,7 @@ export function CartaoDeTarefa({
  */
 function DeQuemE({ tarefa, moradores, euId }: Pick<Props, 'tarefa' | 'moradores' | 'euId'>) {
   const estilos = useEstilos()
-  if (tarefa.modo === 'aberta') return <Text style={estilos.quem}>Livre — qualquer um pega</Text>
+  if (tarefa.modo === 'aberta') return <Text style={estilos.quem}>Livre: quem puder, pega</Text>
 
   const morador = tarefa.responsavelId ? moradores.get(tarefa.responsavelId) : undefined
   if (!morador) {
@@ -155,7 +155,7 @@ function DeQuemE({ tarefa, moradores, euId }: Pick<Props, 'tarefa' | 'moradores'
 }
 
 /**
- * "Obrigatória · seg a sex", e "hoje não é dia" fora dos dias ou do período
+ * "Combinado · seg a sex", e "hoje não é dia" fora dos dias ou do período
  * (ADR-0030). Nesse caso a criança nem vê a tarefa; o adulto vê, para editar.
  */
 function LinhaDaObrigatoria({ tarefa }: { tarefa: Tarefa }) {

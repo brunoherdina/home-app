@@ -56,9 +56,9 @@ export function CampoDaObrigatoria({ valor, aoMudar, apelido, erro }: Props) {
   return (
     <View style={estilos.grupo}>
       <View style={estilos.linha}>
-        <Text style={estilos.rotulo}>Obrigatória</Text>
+        <Text style={estilos.rotulo}>Faz parte do combinado</Text>
         <Switch
-          accessibilityLabel="Obrigatória"
+          accessibilityLabel="Faz parte do combinado"
           value={valor.obrigatoria}
           onValueChange={liga}
           trackColor={{ true: cores.principal, false: cores.cinza }}
@@ -67,8 +67,8 @@ export function CampoDaObrigatoria({ valor, aoMudar, apelido, erro }: Props) {
       </View>
       <Text style={estilos.explicacao}>
         {valor.obrigatoria
-          ? `${apelido} tem de fazer ${diasPorExtenso(dias)}. As outras tarefas são para ganhar mais pontos.`
-          : `Sem a chave, é uma tarefa para ${apelido} ganhar mais pontos, se quiser.`}
+          ? `Combinado: ${apelido} faz ${diasPorExtenso(dias)}. As outras tarefas ficam para quando quiser ajudar mais.`
+          : `Sem a chave, ${apelido} faz se quiser e ganha pontos do mesmo jeito.`}
       </Text>
 
       {valor.obrigatoria ? (
