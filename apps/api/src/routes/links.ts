@@ -3,8 +3,10 @@ import { codigoDeConviteSchema } from '@casa/contracts'
 import {
   assetLinks,
   associacaoApple,
+  paginaDaPolitica,
   paginaDeLinkInvalido,
   paginaDoConvite,
+  paginaDosTermos,
 } from '../links/paginas.js'
 
 export type OpcoesDosLinks = {
@@ -55,6 +57,12 @@ export const rotasLinks: FastifyPluginAsync<OpcoesDosLinks> = async (
     if (!codigo.success) return enviaPagina(reply, 404, paginaDeLinkInvalido())
     return enviaPagina(reply, 200, paginaDoConvite(codigo.data))
   })
+
+  // Política e termos (conformidade com o Google Play): texto fixo, sem banco.
+  // O link para a página de excluir conta e o mailto precisam da CSP como está:
+  // `default-src 'none'` não bloqueia navegação.
+  app.get('/privacidade', async (_request, reply) => enviaPagina(reply, 200, paginaDaPolitica()))
+  app.get('/termos', async (_request, reply) => enviaPagina(reply, 200, paginaDosTermos()))
 
   // O Android busca este arquivo na instalação do app e exige JSON servido
   // direto, com 200 e sem redirecionamento.

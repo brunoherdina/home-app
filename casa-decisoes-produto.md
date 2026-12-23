@@ -1799,7 +1799,7 @@ Fechada em 2026-10-26: nº 5 → [ADR-0014](#adr-0014--produção-na-vps-do-impr
 | # | Pergunta | Bloqueia |
 |---|---|---|
 | 8 | Modelo de negócio sustentável | Épico 6 |
-| 10 | Termos de uso + política de privacidade (LGPD) e exportação de dados. A exclusão da conta saiu no [ADR-0040](#adr-0040--excluir-a-conta-do-adulto-no-app-e-na-web-o-último-adulto-leva-a-casa) | Épico 6 |
+| 10 | Exportação de dados (LGPD). A exclusão da conta saiu no [ADR-0040](#adr-0040--excluir-a-conta-do-adulto-no-app-e-na-web-o-último-adulto-leva-a-casa); a política de privacidade e os termos de uso moram em `apps/api/src/links/textosLegais.ts`, servidos em `/privacidade` e `/termos` | Épico 6 |
 
 Fechadas em 2026-08-28: nº 6 → [ADR-0011](#adr-0011--pulso-semanal-só-de-humor) ·
 nº 7 → [ADR-0010](#adr-0010--rodízio-com-bônus-de-pontos-para-tarefa-detestada) ·
