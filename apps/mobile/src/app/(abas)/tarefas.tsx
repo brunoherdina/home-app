@@ -18,6 +18,7 @@ import { RecompensasDoDia } from '../../componentes/crianca/RecompensasDoDia'
 import { progressoDasObrigatorias, separaObrigatorias } from '../../componentes/tarefa/obrigatoria'
 import { outrosDiasPorUltimo, primeiraDeOutroDia } from '../../componentes/tarefa/frequencia'
 import { jaCombinou } from '../../componentes/tarefa/combinar'
+import { ConviteDeLembretes } from '../../componentes/lembretes/ConviteDeLembretes'
 import { BarraDaMeta } from '../../componentes/meta/BarraDaMeta'
 import { CartaoDeSaldo } from '../../componentes/recompensas/CartaoDeSaldo'
 import { livreHoje, regraDoDia } from '../../componentes/recompensas/regraDoDia'
@@ -355,6 +356,12 @@ export default function Tarefas() {
                 />
               </>
             )}
+            <ConviteDeLembretes
+              euId={euId}
+              souCrianca={souCrianca}
+              confirmaPedidos={!souCrianca && listaDeMoradores.some((morador) => morador.papel === 'crianca')}
+              jaFezAlgo={pontos.suaParte > 0}
+            />
             {conclusao.isError ? <Aviso mensagem={mensagemDoErro(conclusao.error)} /> : null}
           </View>
         }

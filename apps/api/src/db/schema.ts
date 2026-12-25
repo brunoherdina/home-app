@@ -802,6 +802,33 @@ export const metasDaCasa = pgTable('metas_da_casa', {
   atualizadaEm: timestamp('atualizada_em', { withTimezone: true }).notNull().defaultNow(),
 })
 
+/**
+ * Os celulares que pediram lembrete (ADR-0043): um por linha, com o endereço
+ * de entrega do Expo e o que ESTE aparelho quer receber. Desligar tudo apaga a
+ * linha. Gravar passa por `guarda_aparelho()` (o mesmo celular pode ter
+ * trocado de conta), e só o worker lê o endereço dos outros, pelas funções
+ * `reserva_*` que o casa_auth executa. Tudo isso é SQL à mão em 0031.
+ */
+export const aparelhos = pgTable(
+  'aparelhos',
+  {
+    token: text('token').primaryKey(),
+    moradorId: uuid('morador_id')
+      .notNull()
+      .references(() => moradores.id, { onDelete: 'cascade' }),
+    /** A hora do lembrete do dia, no relógio da casa. NULL = não quer. */
+    hora: smallint('hora'),
+    /** Adulto: avisar quando uma criança pede para confirmar. */
+    pedidos: boolean('pedidos').notNull().default(false),
+    /** O último dia em que o lembrete foi resolvido, com aviso ou sem nada a dizer. */
+    lembradoEm: date('lembrado_em', { mode: 'string' }),
+    /** Até quando os pedidos já foram avisados neste aparelho. */
+    avisadoEm: timestamp('avisado_em', { withTimezone: true }).notNull(),
+    atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabela) => [index('aparelhos_morador_id_idx').on(tabela.moradorId)],
+)
+
 export type Casa = typeof casas.$inferSelect
 export type NovaCasa = typeof casas.$inferInsert
 export type Morador = typeof moradores.$inferSelect

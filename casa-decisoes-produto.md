@@ -1856,6 +1856,51 @@ publicação na loja.
   casa" (ADR-0010).
 - O APK antigo não mostra a meta. O APK novo com o servidor antigo também não, e o resto funciona.
 
+## ADR-0043 — Lembretes no celular: um por dia, na hora escolhida, e os pedidos das crianças juntos
+
+**Data:** 2026-12-25 · **Status:** ✅ Aceito · **Traz do** Épico 5 a parte pequena · **Muda** a política de privacidade
+
+### Contexto
+
+Quem não abre o app não sabe que é a vez dele, e o adulto só vê o pedido da criança quando abre a aba. A
+revisão de UX de 2026-12-22 (fatia 8) propôs um aviso por dia com horário de silêncio, mais o aviso do
+pedido. O Bruno pediu em 2026-12-25, antes da publicação na loja.
+
+### Decisão
+
+- **Dois avisos, e só.** O lembrete do dia ("Hoje tem 3 tarefas com você.") e, para o adulto, o de pedido
+  ("Tem 2 pedidos para você confirmar.").
+- **Ninguém recebe sem ligar.** O convite aparece uma vez em Tarefas, depois do primeiro ponto, e a janela
+  de permissão do celular só abre no "Quero". Depois disso a escolha mora em Configurações.
+- **A escolha é do aparelho**, não da conta: 8h, 17h (a sugerida), 19h ou sem lembrete.
+- **O lembrete conta só o que é da pessoa hoje e falta fazer.** Tarefa livre não conta. Sem nada, não sai.
+- **Silêncio das 21h às 8h**, no servidor. Pedido feito à noite é avisado às 8h, se ninguém respondeu.
+- **Pedidos vêm juntos**, no máximo um aviso a cada 30 minutos.
+- **O texto diz quantas, nunca quais nem de quem:** ele aparece na tela bloqueada.
+- **O banco reserva antes de o worker mandar** (`reserva_*`, 0031). Se o worker cai no meio, perde-se um
+  aviso, e nunca saem dois. Lembrete com mais de três horas de atraso não sai.
+- **Quem lê os aparelhos de todas as casas é só o `casa_auth`**, pelas funções. A contagem de tarefas roda
+  como `casa_app` com a identidade de cada pessoa (ADR-0002).
+- **Entrega pelo serviço de push do Expo**, que no Android usa o Firebase Cloud Messaging.
+- **Sem o Firebase configurado, o app esconde os lembretes** (`extra.lembretes`). No iPhone também, até
+  existir a chave da Apple.
+
+### Alternativas descartadas
+
+- **Agendar no próprio celular, sem servidor:** não sabe que a vez passou nem que alguém já fez, e não
+  avisa o adulto do pedido.
+- **Avisar a cada tarefa:** é o spam que o manifesto recusa.
+- **`pg-boss` ou cron externo:** um relógio de um minuto e a reserva no banco bastam.
+
+### Consequências
+
+- Precisa de APK novo: `expo-notifications` é módulo nativo, e a `version` do app sobe para 0.0.2 para o
+  JavaScript novo não chegar ao APK antigo. O APK antigo segue igual, sem lembretes.
+- O Bruno precisa criar o projeto no Firebase e guardar a chave no Expo (passos em `apps/mobile/README.md`).
+- A política de privacidade ganha o endereço de entrega e o Google, e o formulário de segurança dos dados da
+  Play Store precisa dizer o mesmo.
+- Se um adulto pede pela criança em "Ver como", ele também recebe o aviso daquele pedido.
+
 ## Decisões ainda em aberto
 
 ### Técnicas

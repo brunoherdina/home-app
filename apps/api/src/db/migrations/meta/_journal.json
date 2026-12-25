@@ -218,6 +218,13 @@
       "when": 1798220091518,
       "tag": "0030_meta_da_casa",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798220449548,
+      "tag": "0031_aparelhos",
+      "breakpoints": true
     }
   ]
 }

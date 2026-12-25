@@ -4,7 +4,7 @@ import type { CriarCrianca, Crianca, Pareamento } from '@casa/contracts'
 import type { CasaDb } from '../plugins/withUser.js'
 import { codigoPg } from '../db/erros.js'
 import { exigeAdulto } from '../db/identidade.js'
-import { moradores, pareamentos, sessoes } from '../db/schema.js'
+import { aparelhos, moradores, pareamentos, sessoes } from '../db/schema.js'
 import { ErroHttp, SoAdultoError } from '../erros.js'
 import { geraCodigo } from './convite.js'
 import { leCasaDaIdentidade } from './servico.js'
@@ -147,6 +147,8 @@ export async function revogaSessoesDaCrianca(db: CasaDb, criancaId: string): Pro
     .update(sessoes)
     .set({ revogadaEm: sql`now()` })
     .where(and(eq(sessoes.moradorId, criancaId), isNull(sessoes.revogadaEm)))
+  // O celular desligado também para de receber lembrete (ADR-0043).
+  await db.delete(aparelhos).where(eq(aparelhos.moradorId, criancaId))
 }
 
 /**

@@ -137,6 +137,7 @@ O iOS entra depois como acréscimo: `apple-app-site-association` + `associatedDo
 **Melhorias maiores antes da loja (2026-12-25), pedido do Bruno, um PR para cada:**
 - E1, frequência da tarefa ([ADR-0041](casa-decisoes-produto.md#adr-0041--frequência-da-tarefa-todo-dia-alguns-dias-da-semana-ou-uma-vez-só)): "Todo dia", "Alguns dias" ou "Uma vez só" em qualquer tarefa; as de outro dia descem para "Outros dias"; o modelo da casa nasce com os dias certos; migration 0029 (só CHECKs), precisa de APK novo.
 - E2, meta da semana ([ADR-0042](casa-decisoes-produto.md#adr-0042--meta-da-semana-a-casa-junta-pontos-para-uma-recompensa-de-todo-mundo)): um adulto combina pontos e recompensa, e a barra no topo de Tarefas enche com os pontos de todo mundo, sem dizer quem pôs quanto; migration 0030 (`metas_da_casa`), precisa de APK novo.
+- E3, lembretes no celular ([ADR-0043](casa-decisoes-produto.md#adr-0043--lembretes-no-celular-um-por-dia-na-hora-escolhida-e-os-pedidos-das-crianças-juntos)): um lembrete por dia na hora escolhida e o aviso de pedido para o adulto, com silêncio das 21h às 8h; migration 0031 (`aparelhos`), worker com o primeiro job, `version` 0.0.2 e APK novo; depende do projeto do Firebase, que é do Bruno.
 
 **Antes de abrir o app para fora do círculo de teste:**
 - cópia do backup fora da VPS (ADR-0014);

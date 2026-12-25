@@ -11,6 +11,7 @@ import { rotasTarefas } from './routes/tarefas.js'
 import { rotasPedidos } from './routes/pedidos.js'
 import { rotasCompras } from './routes/compras.js'
 import { rotasRecompensas } from './routes/recompensas.js'
+import { rotasLembretes } from './routes/lembretes.js'
 import { rotasProblemas } from './routes/problemas.js'
 import { rotasLinks, type OpcoesDosLinks } from './routes/links.js'
 import { rotasExclusaoWeb } from './routes/exclusao.js'
@@ -89,6 +90,7 @@ export async function criaApp({
   await app.register(rotasPedidos, { prefix: '/api' })
   await app.register(rotasCompras, { prefix: '/api' })
   await app.register(rotasRecompensas, { prefix: '/api' })
+  await app.register(rotasLembretes, { prefix: '/api' })
   await app.register(rotasProblemas, {
     prefix: '/api',
     ...(correio ? { correio } : {}),

@@ -98,7 +98,7 @@ export function valorDoBonus() {
  * dela (sem dias é todo dia, ADR-0041) e está dentro do período, que só a
  * obrigatória tem (ADR-0030).
  */
-function valeHoje() {
+export function valeHoje() {
   return sql<boolean>`(
     (${tarefas.diasDaSemana} is null or extract(dow from ${HOJE_NA_CASA})::smallint = any(${tarefas.diasDaSemana}))
     and (${tarefas.inicio} is null or ${tarefas.inicio} <= ${HOJE_NA_CASA})

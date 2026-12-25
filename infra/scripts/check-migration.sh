@@ -269,8 +269,8 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select prosrc like '%FROM pareamentos%FOR UPDATE%' from pg_proc where proname='pareia_crianca'")"
 
   # ── 0011: pedidos. Sem DELETE; a criança escreve o pedido e o adulto a decisão.
-  afirma "três policies em pedidos" "3" \
-    "$(como_owner -c "select count(*) from pg_policies where tablename='pedidos'")"
+  afirma "três policies do casa_app em pedidos, e a leitura das funções (0031)" "3|1" \
+    "$(como_owner -c "select count(*) filter (where 'casa_app' = any(roles)), count(*) filter (where 'casa_owner' = any(roles) and cmd = 'SELECT') from pg_policies where tablename='pedidos'")"
   afirma "casa_app NÃO apaga pedido" "f" \
     "$(como_owner -c "select has_table_privilege('casa_app','pedidos','DELETE')")"
   afirma "casa_app NÃO reescreve tarefa nem criança do pedido" "f" \
@@ -487,6 +487,16 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select count(*) from pg_policies where tablename='metas_da_casa' and cmd <> 'SELECT' and coalesce(qual, with_check) ilike '%papel_atual()%adulto%'")"
   afirma "casa_app não muda a casa da meta" "t|f" \
     "$(como_owner -c "select has_column_privilege('casa_app','metas_da_casa','pontos','UPDATE'), has_column_privilege('casa_app','metas_da_casa','casa_id','UPDATE')")"
+
+  # ── 0031 (ADR-0043): lembretes. Só o casa_auth olha os aparelhos de todos.
+  afirma "aparelhos: RLS ENABLE + FORCE" "t|t" \
+    "$(como_owner -c "select relrowsecurity, relforcerowsecurity from pg_class where relname='aparelhos'")"
+  afirma "casa_app não escreve direto em aparelhos" "f|f" \
+    "$(como_owner -c "select has_table_privilege('casa_app','aparelhos','INSERT'), has_table_privilege('casa_app','aparelhos','UPDATE')")"
+  afirma "casa_auth não lê a tabela, só executa as funções" "f|3" \
+    "$(como_owner -c "select has_table_privilege('casa_auth','aparelhos','SELECT'), (select count(*) from pg_proc where proname in ('reserva_lembretes_do_dia','reserva_avisos_de_pedido','esquece_aparelhos') and prosecdef and has_function_privilege('casa_auth', oid, 'EXECUTE') and not has_function_privilege('casa_app', oid, 'EXECUTE') and not has_function_privilege('public', oid, 'EXECUTE'))")"
+  afirma "e só o casa_app guarda o próprio aparelho" "t|f|f" \
+    "$(como_owner -c "select has_function_privilege('casa_app','guarda_aparelho(text,smallint,boolean)','EXECUTE'), has_function_privilege('casa_auth','guarda_aparelho(text,smallint,boolean)','EXECUTE'), has_function_privilege('public','guarda_aparelho(text,smallint,boolean)','EXECUTE')")"
 }
 
 echo "ADR-0005 — migration reversível (up → down → up)"

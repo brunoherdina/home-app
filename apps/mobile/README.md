@@ -218,6 +218,24 @@ cada build.
 O passo a passo do primeiro build iOS está em
 [guia-build-ios.md](guia-build-ios.md).
 
+## Lembretes (Firebase)
+
+O Android só recebe avisos com um projeto do Firebase (ADR-0043). Sem ele o
+build funciona e o app esconde os lembretes. É feito uma vez, por quem é dono
+da conta:
+
+1. No [console do Firebase](https://console.firebase.google.com), criar um
+   projeto. O Google Analytics não é necessário.
+2. Adicionar um app Android com o pacote `br.com.nossocantoapp`, baixar o
+   `google-services.json` e pôr em `apps/mobile/google-services.json`. Pode ir
+   para o repositório: são identificadores públicos.
+3. Em Configurações do projeto → Contas de serviço, gerar uma chave privada
+   nova. **Este arquivo é segredo:** não vai para o repositório nem para chat.
+4. No [expo.dev](https://expo.dev), no projeto → Credentials → Android →
+   `br.com.nossocantoapp` → FCM V1 service account key, enviar esse arquivo.
+   Depois apagar a cópia do computador.
+5. Fazer um build `preview` novo.
+
 > [!warning] OTA entrega só JavaScript
 > Trocar módulo nativo, versão de SDK ou permissão continua exigindo build e
 > submissão. Confundir os dois é como se descobre tarde que o rollback não existia.

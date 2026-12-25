@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { EscolhaDeTema } from '../componentes/EscolhaDeTema'
 import { LinksLegais } from '../componentes/LinksLegais'
+import { LembretesDesteAparelho } from '../componentes/lembretes/LembretesDesteAparelho'
 import { BonusDaCasa } from '../componentes/tarefa/BonusDaCasa'
 import { ChaveDeCompartilhamento } from '../componentes/tarefa/ChaveDeCompartilhamento'
 import { Aviso } from '../design-system/componentes/Aviso'
@@ -28,6 +29,8 @@ import { mensagemDoErro } from '../lib/erros'
  *   (ADR-0037). Morava na tela de marcar.
  * - **Crianças** (adulto): os ajustes de cada uma (ADR-0031, ADR-0037) seguem
  *   na tela dela, porque são muitos; daqui é um toque até lá.
+ * - **Lembretes neste celular** (todo mundo): a hora do lembrete do dia e, para
+ *   o adulto de casa com criança, o aviso de pedido (ADR-0043).
  * - **Cor do app** (todo mundo): é do aparelho, não da casa. Morava na aba Casa.
  * - **Privacidade e termos** (todo mundo): os links que o Google Play exige
  *   dentro do app.
@@ -36,7 +39,7 @@ import { mensagemDoErro } from '../lib/erros'
  * - **Sua conta** (adulto): "Excluir minha conta" (ADR-0040). A criança não
  *   tem conta própria para excluir: um adulto a remove da casa.
  *
- * A criança vê só a cor do app: o resto é decisão de adulto.
+ * A criança vê só o que é do aparelho dela: o resto é decisão de adulto.
  */
 export default function Configuracoes() {
   const paleta = useCores()
@@ -64,7 +67,7 @@ export default function Configuracoes() {
   return (
     <Tela
       titulo="Configurações"
-      legenda={souAdulto ? 'O que vale para a casa toda e o que é só seu.' : 'A cor do app neste aparelho.'}
+      legenda={souAdulto ? 'O que vale para a casa toda e o que é só seu.' : 'O que vale neste aparelho.'}
     >
       {souAdulto ? (
         <>
@@ -108,6 +111,8 @@ export default function Configuracoes() {
           ) : null}
         </>
       ) : null}
+
+      <LembretesDesteAparelho euId={euId} confirmaPedidos={souAdulto && criancas.length > 0} />
 
       <View style={estilos.secao}>
         <Text style={estilos.rotulo}>Cor do app</Text>

@@ -7,6 +7,7 @@ import {
   type Registro,
 } from '@casa/contracts'
 import { sessao } from '../sessao'
+import { desligaEsteAparelho } from '../lembretes'
 import { requisita } from './cliente'
 
 /**
@@ -109,6 +110,9 @@ export async function redefineSenha(dados: RedefinicaoDeSenha): Promise<void> {
 }
 
 export async function sai(): Promise<void> {
+  // Antes do logout, enquanto a sessão ainda vale: quem saiu não recebe mais
+  // lembrete neste celular (ADR-0043). Falhar aqui não segura a saída.
+  await desligaEsteAparelho().catch(() => undefined)
   try {
     const refreshToken = await sessao.leRefreshToken()
     if (refreshToken) {
