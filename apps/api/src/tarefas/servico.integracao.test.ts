@@ -117,7 +117,7 @@ describe('listar tarefas', () => {
 
     const lista = await comoApp(minha.dono, (db) => listaTarefas(db))
 
-    expect(lista.map((t) => t.titulo)).toEqual([...TEMPLATES.casal, 'Regar plantas'])
+    expect(lista.map((t) => t.titulo)).toEqual([...TEMPLATES.casal.map((t) => t.titulo), 'Regar plantas'])
     expect(lista.at(-1)).toEqual(nova)
     expect(lista.map((t) => t.id)).not.toContain(deFora.id)
   })

@@ -1,18 +1,21 @@
 import {
   bonusDaCasaSchema,
   casaPovoadaSchema,
+  metaDaCasaSchema,
   mudancasDoBonusSchema,
   casaSchema,
   type BonusDaCasa,
   type Casa,
   type CasaPovoada,
+  type CombinarMeta,
   type CriarCasa,
+  type MetaDaCasa,
   type MudancasDoBonus,
 } from '@casa/contracts'
 import { ErroDaApi, requisita } from './cliente'
 
 /** Chave única da casa no cache — a tela e o boot leem a MESMA entrada. */
-export { chaveDaCasa, chaveDasMudancasDoBonus, chaveDoBonus } from './chaves'
+export { chaveDaCasa, chaveDaMeta, chaveDasMudancasDoBonus, chaveDoBonus } from './chaves'
 
 /**
  * `null` = a conta existe e ainda não tem casa.
@@ -85,4 +88,22 @@ export function recusaMudancaDoBonus(id: string): Promise<MudancasDoBonus> {
     body: '{}',
     valida: (dado) => mudancasDoBonusSchema.parse(dado),
   })
+}
+
+/** A meta da semana e quanto a CASA já juntou (ADR-0042). Nunca por pessoa. */
+export function buscaMeta(): Promise<MetaDaCasa> {
+  return requisita('/api/casa/meta', { valida: (dado) => metaDaCasaSchema.parse(dado) })
+}
+
+/** Combina a meta, ou troca a que existe. Qualquer adulto. */
+export function combinaMeta(dados: CombinarMeta): Promise<MetaDaCasa> {
+  return requisita('/api/casa/meta', {
+    method: 'PUT',
+    body: JSON.stringify(dados),
+    valida: (dado) => metaDaCasaSchema.parse(dado),
+  })
+}
+
+export async function tiraMeta(): Promise<void> {
+  await requisita('/api/casa/meta', { method: 'DELETE', valida: () => undefined })
 }

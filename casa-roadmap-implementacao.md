@@ -134,6 +134,10 @@ O iOS entra depois como acréscimo: `apple-app-site-association` + `associatedDo
 - D3, pontos de 1 a 5 estrelas ([ADR-0027](casa-decisoes-produto.md#adr-0027--esforço-de-1-a-5-estrelas-e-cada-estrela-vale-1-ponto)): cinco estrelas para tocar no formulário, cada estrela vale 1 ponto; leve, médio e pesado viram 1, 2 e 3; conclusões antigas não mudam; migration 0017, e o APK antigo deixa de criar e editar tarefa quando o servidor for publicado.
 - D4, ver como a criança: "Ver como {apelido}" no cartão da criança, na aba Casa, abre no celular do adulto a aba Tarefas como ela vê (tarefas dela e Abertas, saldo, "Esperando um adulto"), só para ver; a tela da criança ganha "O que dá para ganhar" embaixo das tarefas, com cada recompensa ativa marcada como já dá, dá hoje fazendo as tarefas, ou quanto falta; sem rota nova e sem migration.
 
+**Melhorias maiores antes da loja (2026-12-25), pedido do Bruno, um PR para cada:**
+- E1, frequência da tarefa ([ADR-0041](casa-decisoes-produto.md#adr-0041--frequência-da-tarefa-todo-dia-alguns-dias-da-semana-ou-uma-vez-só)): "Todo dia", "Alguns dias" ou "Uma vez só" em qualquer tarefa; as de outro dia descem para "Outros dias"; o modelo da casa nasce com os dias certos; migration 0029 (só CHECKs), precisa de APK novo.
+- E2, meta da semana ([ADR-0042](casa-decisoes-produto.md#adr-0042--meta-da-semana-a-casa-junta-pontos-para-uma-recompensa-de-todo-mundo)): um adulto combina pontos e recompensa, e a barra no topo de Tarefas enche com os pontos de todo mundo, sem dizer quem pôs quanto; migration 0030 (`metas_da_casa`), precisa de APK novo.
+
 **Antes de abrir o app para fora do círculo de teste:**
 - cópia do backup fora da VPS (ADR-0014);
 - e-mail (B6).

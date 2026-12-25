@@ -16,7 +16,9 @@ import {
 } from '../../componentes/crianca/listaDaCrianca'
 import { RecompensasDoDia } from '../../componentes/crianca/RecompensasDoDia'
 import { progressoDasObrigatorias, separaObrigatorias } from '../../componentes/tarefa/obrigatoria'
+import { outrosDiasPorUltimo, primeiraDeOutroDia } from '../../componentes/tarefa/frequencia'
 import { jaCombinou } from '../../componentes/tarefa/combinar'
+import { BarraDaMeta } from '../../componentes/meta/BarraDaMeta'
 import { CartaoDeSaldo } from '../../componentes/recompensas/CartaoDeSaldo'
 import { livreHoje, regraDoDia } from '../../componentes/recompensas/regraDoDia'
 import { livreParaTrocar } from '../../componentes/recompensas/rotulos'
@@ -46,7 +48,7 @@ import {
   usePulsoAoMudar,
 } from '../../design-system/movimento'
 import { espacos, pesos, raios, textos, type Cor } from '../../design-system/tokens'
-import { buscaCasa, chaveDaCasa } from '../../lib/api/casa'
+import { buscaCasa, buscaMeta, chaveDaCasa, chaveDaMeta } from '../../lib/api/casa'
 import { ErroDaApi } from '../../lib/api/cliente'
 import { buscaPedidos, chaveDosPedidos } from '../../lib/api/pedidos'
 import {
@@ -150,6 +152,9 @@ export default function Tarefas() {
   const intervalo = focada ? MS_ENTRE_BUSCAS : false
   const tarefasQuery = useQuery({ queryKey: chaveDasTarefas, queryFn: buscaTarefas, refetchInterval: intervalo })
   const pontosQuery = useQuery({ queryKey: chaveDosPontos, queryFn: buscaPontos, refetchInterval: intervalo })
+  // A meta da semana (ADR-0042). Erro aqui (servidor antigo) só some com a
+  // barra: por isso ela não entra em `consultas`, que derruba a aba.
+  const metaQuery = useQuery({ queryKey: chaveDaMeta, queryFn: buscaMeta, refetchInterval: intervalo })
   // O adulto vê os pendentes de todas as crianças ("Para confirmar"); a
   // criança vê só os dela ("Esperando um adulto"). Quem recorta é o banco.
   const pedidosQuery = useQuery({
@@ -249,7 +254,7 @@ export default function Tarefas() {
     }
     Alert.alert(
       `Concluir "${tarefa.titulo}"?`,
-      `Vale ${pontosPorExtenso(pontosDaTarefa(tarefa))} para a sua parte.`,
+      `${tarefa.valeHoje ? '' : 'Hoje não é dia dela, mas conta do mesmo jeito. '}Vale ${pontosPorExtenso(pontosDaTarefa(tarefa))} para a sua parte.`,
       [
         { text: 'Agora não', style: 'cancel' },
         { text: 'Concluir', onPress: () => conclusao.mutate(tarefa) },
@@ -284,9 +289,13 @@ export default function Tarefas() {
   // Uma pessoa que saiu da casa não deixa o filtro preso numa lista vazia.
   const filtroAtual = filtroValido(filtro, listaDeMoradores)
   const filtradas = souCrianca ? tarefasDaCrianca(tarefasQuery.data, euId) : filtraTarefas(tarefasQuery.data, filtroAtual)
-  const lista = feitasPorUltimo(
-    !souCrianca && filtroAtual === 'livres' ? pelasMinhasMarcas(filtradas, minhasMarcas) : filtradas,
+  const lista = outrosDiasPorUltimo(
+    feitasPorUltimo(
+      !souCrianca && filtroAtual === 'livres' ? pelasMinhasMarcas(filtradas, minhasMarcas) : filtradas,
+    ),
   )
+  // A criança nem recebe as de outro dia (`tarefasDaCrianca`); o adulto vê no fim.
+  const comecaOutrosDias = primeiraDeOutroDia(lista)
   const opcoes = opcoesDeFiltro(listaDeMoradores, euId).map((opcao) => ({
     valor: opcao.valor,
     rotulo: opcao.rotulo,
@@ -311,7 +320,7 @@ export default function Tarefas() {
             refreshing={puxando}
             onRefresh={() => {
               setPuxando(true)
-              void Promise.all(consultas.map((consulta) => consulta.refetch())).finally(() =>
+              void Promise.all([...consultas, metaQuery].map((consulta) => consulta.refetch())).finally(() =>
                 setPuxando(false),
               )
             }}
@@ -326,6 +335,7 @@ export default function Tarefas() {
               <PilulaDoTopo rotulo="A casa" numero={pontos.total} icone="home" cor="principal" />
               <AtalhoDeCompras />
             </View>
+            <BarraDaMeta dados={metaQuery.data} />
             {souCrianca ? (
               saldo !== undefined ? (
                 <CartaoDeSaldo
@@ -389,6 +399,11 @@ export default function Tarefas() {
         }
         renderItem={({ item, index }) => (
           <Animated.View entering={cascata(index)} style={estilos.item}>
+            {item.id === comecaOutrosDias ? (
+              <Text accessibilityRole="header" style={[estilos.tituloDaSecao, estilos.outrosDias]}>
+                Outros dias
+              </Text>
+            ) : null}
             {souCrianca ? (
               <CartaoDaCrianca
                 tarefa={item}
@@ -470,4 +485,5 @@ const useEstilos = criaEstilos((cores) => ({
   recadoTexto: { ...textos.legenda, ...pesos.medio, color: cores.principal, flexShrink: 1 },
   item: { marginBottom: espacos.sm },
   tituloDaSecao: { ...textos.corpo, ...pesos.forte, color: cores.tinta },
+  outrosDias: { marginTop: espacos.md, marginBottom: espacos.sm },
 }))

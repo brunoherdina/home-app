@@ -93,8 +93,10 @@ describe('lista do dia da criança', () => {
     })
   })
 
-  it('a lista da criança já deixa de fora a obrigatória que não é de hoje', () => {
-    expect(tarefasDaCrianca([cama, sabado, regar], LIA).map((t) => t.id)).toEqual(['cama', 'regar'])
+  it('a lista da criança já deixa de fora a tarefa que não é de hoje, do combinado ou não', () => {
+    const banheiro = tarefa('banheiro', { modo: 'aberta', responsavelId: null, diasDaSemana: [6], valeHoje: false })
+    expect(tarefasDaCrianca([cama, sabado, banheiro, regar], LIA).map((t) => t.id)).toEqual(['cama', 'regar'])
+    expect(separaObrigatorias([cama, banheiro, regar]).opcionais).toEqual([regar])
   })
 
   it('conta as obrigatórias feitas hoje; esperando um adulto ainda não conta', () => {

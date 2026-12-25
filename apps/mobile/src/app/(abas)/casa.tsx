@@ -6,6 +6,7 @@ import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react
 import Animated from 'react-native-reanimated'
 import { AvisoDeEmail } from '../../componentes/AvisoDeEmail'
 import { CriancaNaCasa } from '../../componentes/Criancas'
+import { MetaNaCasa } from '../../componentes/meta/MetaNaCasa'
 import { MinhasTrocas } from '../../componentes/recompensas/MinhasTrocas'
 import { Recompensas } from '../../componentes/recompensas/Recompensas'
 import { SemConexao } from '../../componentes/SemConexao'
@@ -195,6 +196,8 @@ export default function Casa() {
           {/* Mudar o bônus espera o sim de todos os adultos (ADR-0038). */}
           <MudancaDoBonusEsperando euId={euId} />
           {quemMora(0)}
+          {/* A meta de todo mundo (ADR-0042): aqui se combina; a barra mora em Tarefas. */}
+          <MetaNaCasa />
           <Animated.View entering={entradaEmCascata(1)} layout={rearranjo()} style={estilos.secao}>
             <Text style={estilos.rotulo}>Recompensas</Text>
             <Recompensas />
