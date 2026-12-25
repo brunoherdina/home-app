@@ -1780,6 +1780,44 @@ exclusão em 2026-12-22, na conferência das políticas do Play.
 - Uma proposta de bônus pendente deixa de esperar quem saiu na próxima conferência (ADR-0038).
 - Exportação de dados e o texto da política de privacidade seguem na decisão nº 10.
 
+## ADR-0041 — Frequência da tarefa: todo dia, alguns dias da semana ou uma vez só
+
+**Data:** 2026-12-25 · **Status:** ✅ Aceito · **Amplia o** [ADR-0030](#adr-0030--tarefa-obrigatória-da-criança-com-dias-da-semana-e-período) · **Fecha para a recorrente o que o** [ADR-0026](#adr-0026--tarefa-única-e-prazo-feita-é-lido-das-conclusões-e-passar-do-prazo-não-faz-nada) deixou para o Épico 4
+
+### Contexto
+
+Toda tarefa que repete era de todo dia. "Trocar a roupa de cama" e "Compras da semana" apareciam
+pendentes todo dia, e a lista virava uma dívida que nunca acaba (revisão de UX de 2026-12-22, fatia 5). O
+Bruno pediu a frequência semanal em 2026-12-25, antes da publicação na loja.
+
+### Decisão
+
+- **`dias_da_semana` passa a servir a qualquer recorrente**, em qualquer modo, e `NULL` quer dizer todo
+  dia. Era só da obrigatória (0020); a coluna é a mesma, e só os CHECKs mudam (0029). O período
+  (`inicio` e `fim`) continua só da obrigatória.
+- **`valeHoje` continua lido, não gravado**, no relógio da casa.
+- **Fora do dia, a tarefa não some para o adulto:** desce para "Outros dias", no fim da lista, apagada e
+  dizendo quando volta. Para a criança ela some, como a obrigatória já sumia.
+- **Dá para fazer fora do dia.** Quem não trocou a roupa de cama no domingo troca na segunda, e quem quer
+  adianta. Conta os mesmos pontos e passa a vez do rodízio. Adiantar não dispensa o dia marcado.
+- **Dia que passou não vira atraso.** Nada fica pendente nem vermelho: a tarefa só espera o próximo dia.
+- **O modelo da casa nasce com os dias** (`templates.ts`): louça todo dia, lixo três vezes por semana,
+  roupa de cama no domingo. Continua sem dono.
+- **No app a escolha é uma só:** "Todo dia", "Alguns dias" ou "Uma vez só".
+
+### Alternativas descartadas
+
+- **"Uma vez por semana, em qualquer dia":** exige decidir quando a semana vira e guardar estado de
+  "feita nesta semana". Fica para quando alguém pedir.
+- **A tarefa continuar pendente até alguém fazer:** é a lista que nunca acaba, de novo.
+- **Mensal:** "Contas do mês" fica uma vez por semana no modelo da república até existir.
+
+### Consequências
+
+- Casas que já existem não mudam: todas as tarefas seguem de todo dia até alguém editar.
+- O APK antigo mostra a tarefa de alguns dias todo dia para o adulto, como antes. Se alguém editar a
+  tarefa por ele, ou usar "Quem faz o quê", ela volta a ser de todo dia. O APK novo precisa sair junto.
+
 ## Decisões ainda em aberto
 
 ### Técnicas

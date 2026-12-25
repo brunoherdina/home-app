@@ -1,10 +1,12 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
-import { Platform, Pressable, Switch, Text, View } from 'react-native'
+import { Platform, Switch, Text, View } from 'react-native'
 import { Botao } from '../../design-system/componentes/Botao'
-import { espacos, pesos, raios, textos } from '../../design-system/tokens'
+import { espacos, textos } from '../../design-system/tokens'
 import { criaEstilos, useCores } from '../../design-system/tema'
+import { EscolhaDeDias } from './EscolhaDeDias'
+import { diasSemObrigatoria } from './frequencia'
+import { DIAS_DE_SEMANA, deDia, diasPorExtenso, paraDia } from './obrigatoria'
 import { dataCurta } from './prazo'
-import { DIAS_CURTOS, DIAS_DE_SEMANA, ORDEM_DA_SEMANA, alternaDia, deDia, diasPorExtenso, paraDia } from './obrigatoria'
 
 export type ValorDaObrigatoria = {
   obrigatoria: boolean
@@ -30,7 +32,8 @@ const DIAS_DO_PERIODO_SUGERIDO = 30
  *
  * Só aparece no formulário quando a tarefa é Fixa, repete e fica com uma
  * criança — o formulário desliga a chave quando qualquer uma das três deixa de
- * valer. Ligar começa em segunda a sexta, a escolha mais comum.
+ * valer. Ligar mantém os dias que a tarefa já tinha; a de todo dia começa em
+ * segunda a sexta, a escolha mais comum.
  */
 export function CampoDaObrigatoria({ valor, aoMudar, apelido, erro }: Props) {
   const cores = useCores()
@@ -41,8 +44,8 @@ export function CampoDaObrigatoria({ valor, aoMudar, apelido, erro }: Props) {
   function liga(ligada: boolean) {
     aoMudar(
       ligada
-        ? { obrigatoria: true, diasDaSemana: [...DIAS_DE_SEMANA], inicio: null, fim: null }
-        : { obrigatoria: false, diasDaSemana: null, inicio: null, fim: null },
+        ? { obrigatoria: true, diasDaSemana: valor.diasDaSemana ?? [...DIAS_DE_SEMANA], inicio: null, fim: null }
+        : { obrigatoria: false, diasDaSemana: diasSemObrigatoria(valor.diasDaSemana), inicio: null, fim: null },
     )
   }
 
@@ -73,24 +76,7 @@ export function CampoDaObrigatoria({ valor, aoMudar, apelido, erro }: Props) {
 
       {valor.obrigatoria ? (
         <>
-          <Text style={estilos.subrotulo}>Em quais dias</Text>
-          <View accessibilityRole="none" style={estilos.dias}>
-            {ORDEM_DA_SEMANA.map((dia) => {
-              const ligado = dias.includes(dia)
-              return (
-                <Pressable
-                  key={dia}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: ligado }}
-                  accessibilityLabel={DIAS_CURTOS[dia]}
-                  onPress={() => aoMudar({ ...valor, diasDaSemana: alternaDia(dias, dia) })}
-                  style={[estilos.dia, ligado && estilos.diaLigado]}
-                >
-                  <Text style={[estilos.textoDoDia, ligado && estilos.textoDoDiaLigado]}>{DIAS_CURTOS[dia]}</Text>
-                </Pressable>
-              )
-            })}
-          </View>
+          <EscolhaDeDias dias={dias} aoMudar={(diasDaSemana) => aoMudar({ ...valor, diasDaSemana })} />
 
           <View style={estilos.linha}>
             <Text style={estilos.rotulo}>Só por um período</Text>
@@ -172,21 +158,6 @@ const useEstilos = criaEstilos((cores) => ({
   rotulo: { ...textos.corpo, color: cores.tinta, flexShrink: 1 },
   subrotulo: { ...textos.legenda, color: cores.cinza },
   explicacao: { ...textos.legenda, color: cores.cinza },
-  dias: { flexDirection: 'row', flexWrap: 'wrap', gap: espacos.xs },
-  dia: {
-    minWidth: 44,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: espacos.sm,
-    borderRadius: raios.pilula,
-    borderWidth: 2,
-    borderColor: cores.linha,
-    backgroundColor: cores.superficie,
-  },
-  diaLigado: { borderColor: cores.principal, backgroundColor: cores.principalClaro },
-  textoDoDia: { ...textos.legenda, color: cores.tinta },
-  textoDoDiaLigado: { color: cores.principal, ...pesos.medio },
   periodo: { flexDirection: 'row', gap: espacos.md },
   campoDeDia: { flex: 1, gap: espacos.xs },
   erro: { ...textos.legenda, color: cores.coral },

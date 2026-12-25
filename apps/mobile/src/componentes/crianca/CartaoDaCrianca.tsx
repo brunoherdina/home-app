@@ -5,6 +5,7 @@ import { Cartao } from '../../design-system/componentes/Cartao'
 import { Icone } from '../../design-system/componentes/Icone'
 import { PilulaDePontos } from '../../design-system/componentes/PilulaDePontos'
 import { espacos, pesos, raios, textos } from '../../design-system/tokens'
+import { feitaPorExtenso, quandoVolta } from '../tarefa/frequencia'
 import { situacaoDoPrazo } from '../tarefa/prazo'
 import { iconeDaTarefa } from './icones'
 import { criaEstilos } from '../../design-system/tema'
@@ -25,11 +26,12 @@ type Props = {
  */
 export function CartaoDaCrianca({ tarefa, aoFazer, fazendo, esperandoAdulto: pediu }: Props) {
   const estilos = useEstilos()
-  // Feita hoje (por ela ou por outra pessoa) não tem botão até amanhã; o
-  // pedido de outra criança também segura a tarefa (ADR-0028).
+  // Feita hoje (por ela ou por outra pessoa) não tem botão até o próximo dia
+  // dela; o pedido de outra criança também segura a tarefa (ADR-0028).
   const feita = tarefa.hoje === 'feita'
   const esperandoAdulto = !feita && (pediu || tarefa.hoje === 'esperando')
   const parada = feita || esperandoAdulto
+  const volta = quandoVolta(tarefa)
   return (
     <Cartao destaque={parada ? undefined : 'principal'} style={estilos.cartao}>
       <View style={estilos.linha}>
@@ -49,9 +51,9 @@ export function CartaoDaCrianca({ tarefa, aoFazer, fazendo, esperandoAdulto: ped
         </View>
       </View>
       {feita ? (
-        <View style={estilos.esperando} accessible accessibilityLabel="Feita hoje. Volta amanhã.">
+        <View style={estilos.esperando} accessible accessibilityLabel={feitaPorExtenso(tarefa)}>
           <Icone nome="checkmark-circle" tamanho={22} cor="principal" />
-          <Text style={estilos.feitaTexto}>Feita hoje! Volta amanhã</Text>
+          <Text style={estilos.feitaTexto}>{volta ? `Feita hoje! Volta ${volta}` : 'Feita hoje!'}</Text>
         </View>
       ) : esperandoAdulto ? (
         <View style={estilos.esperando} accessible accessibilityLabel="Esperando um adulto ver">

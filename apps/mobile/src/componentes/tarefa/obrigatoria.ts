@@ -87,14 +87,14 @@ export type ListaDoDia = {
 }
 
 /**
- * Separa a lista da criança em obrigatórias de hoje e opcionais. A obrigatória
- * que não vale hoje (fora dos dias ou do período) não entra em nenhuma das
- * duas: hoje não é dia dela.
+ * Separa a lista da criança em obrigatórias de hoje e opcionais. A tarefa que
+ * não vale hoje (fora dos dias ou do período) não entra em nenhuma das duas:
+ * hoje não é dia dela.
  */
 export function separaObrigatorias(tarefas: readonly Tarefa[]): ListaDoDia {
   return {
     obrigatorias: tarefas.filter((tarefa) => tarefa.obrigatoria && tarefa.valeHoje),
-    opcionais: tarefas.filter((tarefa) => !tarefa.obrigatoria),
+    opcionais: tarefas.filter((tarefa) => !tarefa.obrigatoria && tarefa.valeHoje),
   }
 }
 

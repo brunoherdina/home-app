@@ -7,6 +7,7 @@ import type { CasaDb } from '../plugins/withUser.js'
 import { codigoPg } from '../db/erros.js'
 import { criaCasa } from '../casa/servico.js'
 import { criaCrianca } from '../casa/crianca.js'
+import { concluiTarefa } from './conclusao.js'
 import { criaTarefa, editaTarefa, listaTarefas } from './servico.js'
 
 /**
@@ -198,6 +199,40 @@ describe('obrigatória: o dia', () => {
   })
 })
 
+describe('frequência da tarefa comum (ADR-0041)', () => {
+  const comum = (campos: Partial<CriarTarefa>): CriarTarefa => ({
+    ...obrigatoriaDe('', { obrigatoria: false, diasDaSemana: null }),
+    titulo: 'Trocar a roupa de cama',
+    modo: 'aberta',
+    responsavelId: null,
+    ...campos,
+  })
+
+  it('vale só nos dias escolhidos, em qualquer modo, para o adulto e para a criança', async () => {
+    const { ana, lia } = await casaComCrianca()
+    const { dow } = await diaDaCasa()
+    const deHoje = await comoApp(ana, (db) => criaTarefa(db, comum({ diasDaSemana: [dow] })))
+    const deAmanha = await comoApp(ana, (db) =>
+      criaTarefa(db, comum({ modo: 'rodizio', responsavelId: ana, diasDaSemana: [(dow + 1) % 7] })),
+    )
+    expect(deHoje).toMatchObject({ obrigatoria: false, diasDaSemana: [dow], valeHoje: true })
+    expect(deAmanha.valeHoje).toBe(false)
+    // As duas continuam na lista: quem esconde ou desce a de outro dia é a tela.
+    expect(await valeHojePara(lia, deHoje.id)).toBe(true)
+    expect(await valeHojePara(lia, deAmanha.id)).toBe(false)
+  })
+
+  it('fora do dia dá para adiantar: conta os pontos e passa a vez do rodízio', async () => {
+    const { ana } = await casaComCrianca()
+    const { dow } = await diaDaCasa()
+    const criada = await comoApp(ana, (db) =>
+      criaTarefa(db, comum({ modo: 'rodizio', responsavelId: ana, diasDaSemana: [(dow + 1) % 7] })),
+    )
+    const conclusao = await comoApp(ana, (db) => concluiTarefa(db, criada.id))
+    expect(conclusao.pontos).toBe(2)
+  })
+})
+
 describe('obrigatória: de quem é', () => {
   it('obrigatória de adulto é 422 com o motivo certo', async () => {
     const { ana } = await casaComCrianca()
@@ -246,7 +281,7 @@ describe('obrigatória: de quem é', () => {
 })
 
 describe('obrigatória: a forma no banco', () => {
-  it('os CHECKs de 0020 recusam o que o contrato já recusa', async () => {
+  it('os CHECKs de 0020 e 0029 recusam o que o contrato já recusa', async () => {
     const { lia, casa } = await casaComCrianca()
     const insere = (colunas: string, valores: string) =>
       erroDe(
@@ -261,11 +296,15 @@ describe('obrigatória: a forma no banco', () => {
     expect(
       codigoPg(await insere(`modo, recorrencia, obrigatoria, dias_da_semana`, `'fixo', 'unica', true, '{1}'`)),
     ).toBe('23514')
-    // Sem dias, com lista vazia, com dia fora de 0 a 6, ou dias numa tarefa comum.
+    // Sem dias, com lista vazia, ou com dia fora de 0 a 6.
     expect(codigoPg(await insere(`modo, obrigatoria`, `'fixo', true`))).toBe('23514')
     expect(codigoPg(await insere(`modo, obrigatoria, dias_da_semana`, `'fixo', true, '{}'`))).toBe('23514')
     expect(codigoPg(await insere(`modo, obrigatoria, dias_da_semana`, `'fixo', true, '{7}'`))).toBe('23514')
-    expect(codigoPg(await insere(`modo, dias_da_semana`, `'fixo', '{1}'`))).toBe('23514')
+    // Período numa tarefa comum, e dias numa de uma vez só (0029).
+    expect(codigoPg(await insere(`modo, inicio`, `'fixo', '2027-02-01'`))).toBe('23514')
+    expect(codigoPg(await insere(`modo, recorrencia, dias_da_semana`, `'fixo', 'unica', '{1}'`))).toBe('23514')
+    expect(codigoPg(await insere(`modo, dias_da_semana`, `'fixo', '{}'`))).toBe('23514')
+    expect(codigoPg(await insere(`modo, dias_da_semana`, `'fixo', '{7}'`))).toBe('23514')
     // Fim antes do começo.
     expect(
       codigoPg(

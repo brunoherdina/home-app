@@ -71,7 +71,7 @@ export function opcoesDeEscolha(
 
 /**
  * O formulário inteiro da tarefa com a nova divisão (o PATCH recebe tudo, não
- * um diff). Mantém título, estrelas, recorrência e prazo como estão.
+ * um diff). Mantém título, estrelas, frequência e prazo como estão.
  *
  * - Rodízio: a vez fica com quem já está com a tarefa, se for adulto; senão, com
  *   quem está combinando. A fila é a de todos os adultos da casa, e quem entra
@@ -92,7 +92,7 @@ export function edicaoParaEscolha(
     recorrencia: tarefa.recorrencia,
     prazo: tarefa.prazo,
     obrigatoria: false,
-    diasDaSemana: null,
+    diasDaSemana: tarefa.diasDaSemana,
     inicio: null,
     fim: null,
   }

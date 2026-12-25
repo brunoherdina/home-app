@@ -272,8 +272,10 @@ export const tarefas = pgTable(
      */
     obrigatoria: boolean('obrigatoria').notNull().default(false),
     /**
-     * Dias da semana em que a obrigatória vale, 0 = domingo a 6 = sábado (o
-     * `extract(dow ...)` do Postgres). Só existe em obrigatória, e nunca vazio.
+     * Dias da semana em que a tarefa acontece, 0 = domingo a 6 = sábado (o
+     * `extract(dow ...)` do Postgres). NULL é todo dia (ADR-0041). Só em
+     * recorrente e nunca vazio: o CHECK `dias_so_em_recorrente` (0029, à mão).
+     * A obrigatória tem sempre os dias escritos (`obrigatoria_tem_dias`).
      */
     diasDaSemana: smallint('dias_da_semana').array(),
     /** Primeiro e último dia em que a obrigatória vale, no relógio da casa. Os dois são opcionais. */

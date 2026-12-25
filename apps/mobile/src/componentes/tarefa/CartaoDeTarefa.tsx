@@ -5,6 +5,7 @@ import { Cartao } from '../../design-system/componentes/Cartao'
 import { Icone } from '../../design-system/componentes/Icone'
 import { PilulaDePontos } from '../../design-system/componentes/PilulaDePontos'
 import { type Cor, cores, espacos, pesos, raios, textos } from '../../design-system/tokens'
+import { feitaPorExtenso, linhaDosDias } from './frequencia'
 import { NOMES_DE_MODO, estrelasPorExtenso } from './rotulos'
 import { resumoDaObrigatoria } from './obrigatoria'
 import { situacaoDoPrazo } from './prazo'
@@ -55,12 +56,18 @@ export function CartaoDeTarefa({
   // apagada, e o servidor recusaria de qualquer jeito.
   const feitaHoje = tarefa.hoje === 'feita'
   const esperando = !feitaHoje && (esperandoAdulto || tarefa.hoje === 'esperando')
-  const ehComigo = !feitaHoje && tarefa.modo !== 'aberta' && tarefa.responsavelId === euId
+  // Fora do dia dela, a tarefa fica apagada e sem a faixa: dá para adiantar, não cobra.
+  const ehComigo =
+    !feitaHoje && tarefa.valeHoje && tarefa.modo !== 'aberta' && tarefa.responsavelId === euId
+  const dias = linhaDosDias(tarefa)
 
   return (
     // A faixa musgo marca o que é seu, para "é com você" aparecer de longe na
     // lista. Não é ranking: diz de quem é a tarefa, não quanto alguém fez.
-    <Cartao destaque={ehComigo ? 'principal' : undefined} style={[estilos.cartao, feitaHoje && estilos.feita]}>
+    <Cartao
+      destaque={ehComigo ? 'principal' : undefined}
+      style={[estilos.cartao, (feitaHoje || !tarefa.valeHoje) && estilos.apagada]}
+    >
       <Pressable
         accessibilityRole={aoAbrir ? 'button' : undefined}
         accessibilityLabel={aoAbrir ? `Editar ${tarefa.titulo}` : tarefa.titulo}
@@ -80,6 +87,12 @@ export function CartaoDeTarefa({
         </View>
         {tarefa.prazo ? <LinhaDoPrazo prazo={tarefa.prazo} /> : null}
         {tarefa.obrigatoria ? <LinhaDaObrigatoria tarefa={tarefa} /> : null}
+        {dias ? (
+          <View style={estilos.linha}>
+            <Icone nome="calendar-outline" tamanho={14} cor="cinza" />
+            <Text style={estilos.dias}>{dias}</Text>
+          </View>
+        ) : null}
         {comBonus ? (
           <View style={estilos.linha}>
             <Icone nome="flame" tamanho={14} cor="coral" />
@@ -94,7 +107,7 @@ export function CartaoDeTarefa({
           <DeQuemE tarefa={tarefa} moradores={moradores} euId={euId} />
         </View>
         {feitaHoje ? (
-          <View style={estilos.esperando} accessible accessibilityLabel="Feita hoje. Volta amanhã.">
+          <View style={estilos.esperando} accessible accessibilityLabel={feitaPorExtenso(tarefa)}>
             <Icone nome="checkmark-circle" tamanho={16} cor="principal" />
             <Text style={estilos.feitaTexto}>Feita hoje</Text>
           </View>
@@ -185,6 +198,7 @@ function LinhaDoPrazo({ prazo }: { prazo: string }) {
 
 const useEstilos = criaEstilos((cores) => ({
   prazo: { ...textos.legenda, color: cores.tinta, flexShrink: 1 },
+  dias: { ...textos.legenda, color: cores.cinza, flexShrink: 1 },
   obrigatoria: { ...textos.legenda, ...pesos.medio, color: cores.principal, flexShrink: 1 },
   obrigatoriaHojeNao: { color: cores.cinza },
   prazoPassou: { ...pesos.medio, color: cores.coral },
@@ -212,6 +226,6 @@ const useEstilos = criaEstilos((cores) => ({
   quemEu: { color: cores.principal, ...pesos.forte },
   esperando: { flexDirection: 'row', alignItems: 'center', gap: espacos.xs },
   esperandoTexto: { ...textos.legenda, color: cores.cinza },
-  feita: { opacity: 0.7 },
+  apagada: { opacity: 0.7 },
   feitaTexto: { ...textos.legenda, ...pesos.forte, color: cores.principal },
 }))

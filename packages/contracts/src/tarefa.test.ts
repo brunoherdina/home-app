@@ -112,9 +112,9 @@ describe('tarefa obrigatória (ADR-0030)', () => {
     expect(passa({ inicio: '2027-02-01T10:00:00Z' })).toBe(false)
   })
 
-  it('dias e período só existem na obrigatória', () => {
-    expect(passa({ obrigatoria: false })).toBe(false)
-    expect(passa({ obrigatoria: false, diasDaSemana: null, inicio: '2027-02-01' })).toBe(false)
+  it('o período só existe na obrigatória', () => {
+    expect(passa({ obrigatoria: false, inicio: '2027-02-01' })).toBe(false)
+    expect(passa({ obrigatoria: false, diasDaSemana: null, fim: '2027-02-01' })).toBe(false)
     expect(passa({ obrigatoria: false, diasDaSemana: null })).toBe(true)
   })
 
@@ -131,6 +131,29 @@ describe('tarefa obrigatória (ADR-0030)', () => {
     })
     expect(lida).toMatchObject({ obrigatoria: false, diasDaSemana: null, inicio: null, fim: null, valeHoje: true })
     expect(lida.valorDoBonus).toBe(BONUS_DA_TAREFA_DETESTADA)
+  })
+})
+
+describe('frequência da tarefa (ADR-0041)', () => {
+  const passa = (campos: object) => criarTarefaSchema.safeParse({ titulo: 'Trocar a roupa de cama', ...campos }).success
+
+  it('qualquer tarefa que repete pode ter dias, em qualquer modo', () => {
+    expect(passa({ diasDaSemana: [6] })).toBe(true)
+    expect(passa({ modo: 'rodizio', responsavelId: RESPONSAVEL, diasDaSemana: [1, 3, 5] })).toBe(true)
+    expect(passa({ modo: 'fixo', responsavelId: RESPONSAVEL, diasDaSemana: [0, 1, 2, 3, 4, 5, 6] })).toBe(true)
+  })
+
+  it('sem dias é todo dia; lista vazia não é nada', () => {
+    expect(criarTarefaSchema.parse({ titulo: 'Louça' }).diasDaSemana).toBeNull()
+    expect(passa({ diasDaSemana: [] })).toBe(false)
+    expect(passa({ diasDaSemana: [7] })).toBe(false)
+    expect(passa({ diasDaSemana: [6, 6] })).toBe(false)
+  })
+
+  it('a de uma vez só não tem dias: ela já tem prazo', () => {
+    const resultado = criarTarefaSchema.safeParse({ titulo: 'Conserto', recorrencia: 'unica', diasDaSemana: [6] })
+    expect(resultado.success).toBe(false)
+    expect(resultado.error?.issues.map((issue) => issue.path)).toEqual([['diasDaSemana']])
   })
 })
 

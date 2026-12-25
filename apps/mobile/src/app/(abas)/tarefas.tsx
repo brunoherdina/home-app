@@ -16,6 +16,7 @@ import {
 } from '../../componentes/crianca/listaDaCrianca'
 import { RecompensasDoDia } from '../../componentes/crianca/RecompensasDoDia'
 import { progressoDasObrigatorias, separaObrigatorias } from '../../componentes/tarefa/obrigatoria'
+import { outrosDiasPorUltimo, primeiraDeOutroDia } from '../../componentes/tarefa/frequencia'
 import { jaCombinou } from '../../componentes/tarefa/combinar'
 import { CartaoDeSaldo } from '../../componentes/recompensas/CartaoDeSaldo'
 import { livreHoje, regraDoDia } from '../../componentes/recompensas/regraDoDia'
@@ -249,7 +250,7 @@ export default function Tarefas() {
     }
     Alert.alert(
       `Concluir "${tarefa.titulo}"?`,
-      `Vale ${pontosPorExtenso(pontosDaTarefa(tarefa))} para a sua parte.`,
+      `${tarefa.valeHoje ? '' : 'Hoje não é dia dela, mas conta do mesmo jeito. '}Vale ${pontosPorExtenso(pontosDaTarefa(tarefa))} para a sua parte.`,
       [
         { text: 'Agora não', style: 'cancel' },
         { text: 'Concluir', onPress: () => conclusao.mutate(tarefa) },
@@ -284,9 +285,13 @@ export default function Tarefas() {
   // Uma pessoa que saiu da casa não deixa o filtro preso numa lista vazia.
   const filtroAtual = filtroValido(filtro, listaDeMoradores)
   const filtradas = souCrianca ? tarefasDaCrianca(tarefasQuery.data, euId) : filtraTarefas(tarefasQuery.data, filtroAtual)
-  const lista = feitasPorUltimo(
-    !souCrianca && filtroAtual === 'livres' ? pelasMinhasMarcas(filtradas, minhasMarcas) : filtradas,
+  const lista = outrosDiasPorUltimo(
+    feitasPorUltimo(
+      !souCrianca && filtroAtual === 'livres' ? pelasMinhasMarcas(filtradas, minhasMarcas) : filtradas,
+    ),
   )
+  // A criança nem recebe as de outro dia (`tarefasDaCrianca`); o adulto vê no fim.
+  const comecaOutrosDias = primeiraDeOutroDia(lista)
   const opcoes = opcoesDeFiltro(listaDeMoradores, euId).map((opcao) => ({
     valor: opcao.valor,
     rotulo: opcao.rotulo,
@@ -389,6 +394,11 @@ export default function Tarefas() {
         }
         renderItem={({ item, index }) => (
           <Animated.View entering={cascata(index)} style={estilos.item}>
+            {item.id === comecaOutrosDias ? (
+              <Text accessibilityRole="header" style={[estilos.tituloDaSecao, estilos.outrosDias]}>
+                Outros dias
+              </Text>
+            ) : null}
             {souCrianca ? (
               <CartaoDaCrianca
                 tarefa={item}
@@ -470,4 +480,5 @@ const useEstilos = criaEstilos((cores) => ({
   recadoTexto: { ...textos.legenda, ...pesos.medio, color: cores.principal, flexShrink: 1 },
   item: { marginBottom: espacos.sm },
   tituloDaSecao: { ...textos.corpo, ...pesos.forte, color: cores.tinta },
+  outrosDias: { marginTop: espacos.md, marginBottom: espacos.sm },
 }))
