@@ -2,7 +2,7 @@
   "expo": {
     "name": "Nosso Canto",
     "slug": "casa",
-    "version": "0.0.1",
+    "version": "0.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "casa",
@@ -66,7 +66,15 @@
           }
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-notificacao.png",
+          "color": "#4A5D3A",
+          "defaultChannel": "lembretes"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1780,6 +1780,127 @@ exclusão em 2026-12-22, na conferência das políticas do Play.
 - Uma proposta de bônus pendente deixa de esperar quem saiu na próxima conferência (ADR-0038).
 - Exportação de dados e o texto da política de privacidade seguem na decisão nº 10.
 
+## ADR-0041 — Frequência da tarefa: todo dia, alguns dias da semana ou uma vez só
+
+**Data:** 2026-12-25 · **Status:** ✅ Aceito · **Amplia o** [ADR-0030](#adr-0030--tarefa-obrigatória-da-criança-com-dias-da-semana-e-período) · **Fecha para a recorrente o que o** [ADR-0026](#adr-0026--tarefa-única-e-prazo-feita-é-lido-das-conclusões-e-passar-do-prazo-não-faz-nada) deixou para o Épico 4
+
+### Contexto
+
+Toda tarefa que repete era de todo dia. "Trocar a roupa de cama" e "Compras da semana" apareciam
+pendentes todo dia, e a lista virava uma dívida que nunca acaba (revisão de UX de 2026-12-22, fatia 5). O
+Bruno pediu a frequência semanal em 2026-12-25, antes da publicação na loja.
+
+### Decisão
+
+- **`dias_da_semana` passa a servir a qualquer recorrente**, em qualquer modo, e `NULL` quer dizer todo
+  dia. Era só da obrigatória (0020); a coluna é a mesma, e só os CHECKs mudam (0029). O período
+  (`inicio` e `fim`) continua só da obrigatória.
+- **`valeHoje` continua lido, não gravado**, no relógio da casa.
+- **Fora do dia, a tarefa não some para o adulto:** desce para "Outros dias", no fim da lista, apagada e
+  dizendo quando volta. Para a criança ela some, como a obrigatória já sumia.
+- **Dá para fazer fora do dia.** Quem não trocou a roupa de cama no domingo troca na segunda, e quem quer
+  adianta. Conta os mesmos pontos e passa a vez do rodízio. Adiantar não dispensa o dia marcado.
+- **Dia que passou não vira atraso.** Nada fica pendente nem vermelho: a tarefa só espera o próximo dia.
+- **O modelo da casa nasce com os dias** (`templates.ts`): louça todo dia, lixo três vezes por semana,
+  roupa de cama no domingo. Continua sem dono.
+- **No app a escolha é uma só:** "Todo dia", "Alguns dias" ou "Uma vez só".
+
+### Alternativas descartadas
+
+- **"Uma vez por semana, em qualquer dia":** exige decidir quando a semana vira e guardar estado de
+  "feita nesta semana". Fica para quando alguém pedir.
+- **A tarefa continuar pendente até alguém fazer:** é a lista que nunca acaba, de novo.
+- **Mensal:** "Contas do mês" fica uma vez por semana no modelo da república até existir.
+
+### Consequências
+
+- Casas que já existem não mudam: todas as tarefas seguem de todo dia até alguém editar.
+- O APK antigo mostra a tarefa de alguns dias todo dia para o adulto, como antes. Se alguém editar a
+  tarefa por ele, ou usar "Quem faz o quê", ela volta a ser de todo dia. O APK novo precisa sair junto.
+
+## ADR-0042 — Meta da semana: a casa junta pontos para uma recompensa de todo mundo
+
+**Data:** 2026-12-25 · **Status:** ✅ Aceito · **Segue o** [ADR-0010](#adr-0010--rodízio-com-bônus-de-pontos-para-tarefa-detestada) · **Começa o** Épico 3
+
+### Contexto
+
+"A casa" era um número que só crescia, sem nada para comemorar junto. A revisão de UX de 2026-12-22 (fatia
+6) propôs a meta coletiva do Épico 3 em versão pequena, e o Bruno a pediu em 2026-12-25, antes da
+publicação na loja.
+
+### Decisão
+
+- **Uma meta por casa:** quantos pontos juntar na semana e uma recompensa escrita à mão ("pizza no
+  sábado"). Fica em `metas_da_casa` (0030), uma linha por casa.
+- **Qualquer adulto combina, troca ou tira.** Não passa pelo sim de todos, como o bônus (ADR-0038): a
+  meta não muda quanto vale uma tarefa nem o saldo de ninguém.
+- **Todo mundo vê a mesma barra** no topo de Tarefas, a criança também. Ela enche com a soma da casa e
+  nunca diz quem pôs quanto. A tabela não tem coluna de morador, e `metaDaCasaSchema` é strict.
+- **A semana vai de segunda a domingo**, no relógio da casa, e na segunda a barra recomeça com a mesma
+  meta. Semana sem bater a meta não gera aviso, registro nem tela.
+- **Quando enche, o cartão muda** para "A casa chegou lá!" e fica assim até domingo.
+- **A meta não gasta pontos.** Eles seguem contando para a "sua parte" e para as trocas da criança.
+- **Quanto já foi é lido, não gravado.** Sem job: a janela da soma anda sozinha.
+
+### Alternativas descartadas
+
+- **Mostrar quanto falta, ou os dias que restam:** lê como cobrança, e para a criança vira pressa.
+- **Várias metas ao mesmo tempo:** uma só é o assunto da casa.
+- **Dizer quanto cada um pôs:** é o pódio que o ADR-0010 proíbe.
+
+### Consequências
+
+- O que ficou do Épico 3 (tempo real, energia, nível e ofensiva) não entra aqui. A barra se atualiza com a
+  busca de 15 segundos que a aba já faz.
+- Numa casa de duas pessoas, quem olha a barra antes e depois sabe o que a outra fez. Já era assim com "A
+  casa" (ADR-0010).
+- O APK antigo não mostra a meta. O APK novo com o servidor antigo também não, e o resto funciona.
+
+## ADR-0043 — Lembretes no celular: um por dia, na hora escolhida, e os pedidos das crianças juntos
+
+**Data:** 2026-12-25 · **Status:** ✅ Aceito · **Traz do** Épico 5 a parte pequena · **Muda** a política de privacidade
+
+### Contexto
+
+Quem não abre o app não sabe que é a vez dele, e o adulto só vê o pedido da criança quando abre a aba. A
+revisão de UX de 2026-12-22 (fatia 8) propôs um aviso por dia com horário de silêncio, mais o aviso do
+pedido. O Bruno pediu em 2026-12-25, antes da publicação na loja.
+
+### Decisão
+
+- **Dois avisos, e só.** O lembrete do dia ("Hoje tem 3 tarefas com você.") e, para o adulto, o de pedido
+  ("Tem 2 pedidos para você confirmar.").
+- **Ninguém recebe sem ligar.** O convite aparece uma vez em Tarefas, depois do primeiro ponto, e a janela
+  de permissão do celular só abre no "Quero". Depois disso a escolha mora em Configurações.
+- **A escolha é do aparelho**, não da conta: 8h, 17h (a sugerida), 19h ou sem lembrete.
+- **O lembrete conta só o que é da pessoa hoje e falta fazer.** Tarefa livre não conta. Sem nada, não sai.
+- **Silêncio das 21h às 8h**, no servidor. Pedido feito à noite é avisado às 8h, se ninguém respondeu.
+- **Pedidos vêm juntos**, no máximo um aviso a cada 30 minutos.
+- **O texto diz quantas, nunca quais nem de quem:** ele aparece na tela bloqueada.
+- **O banco reserva antes de o worker mandar** (`reserva_*`, 0031). Se o worker cai no meio, perde-se um
+  aviso, e nunca saem dois. Lembrete com mais de três horas de atraso não sai.
+- **Quem lê os aparelhos de todas as casas é só o `casa_auth`**, pelas funções. A contagem de tarefas roda
+  como `casa_app` com a identidade de cada pessoa (ADR-0002).
+- **Entrega pelo serviço de push do Expo**, que no Android usa o Firebase Cloud Messaging.
+- **Sem o Firebase configurado, o app esconde os lembretes** (`extra.lembretes`). No iPhone também, até
+  existir a chave da Apple.
+
+### Alternativas descartadas
+
+- **Agendar no próprio celular, sem servidor:** não sabe que a vez passou nem que alguém já fez, e não
+  avisa o adulto do pedido.
+- **Avisar a cada tarefa:** é o spam que o manifesto recusa.
+- **`pg-boss` ou cron externo:** um relógio de um minuto e a reserva no banco bastam.
+
+### Consequências
+
+- Precisa de APK novo: `expo-notifications` é módulo nativo, e a `version` do app sobe para 0.0.2 para o
+  JavaScript novo não chegar ao APK antigo. O APK antigo segue igual, sem lembretes.
+- O Bruno precisa criar o projeto no Firebase e guardar a chave no Expo (passos em `apps/mobile/README.md`).
+- A política de privacidade ganha o endereço de entrega e o Google, e o formulário de segurança dos dados da
+  Play Store precisa dizer o mesmo.
+- Se um adulto pede pela criança em "Ver como", ele também recebe o aviso daquele pedido.
+
 ## Decisões ainda em aberto
 
 ### Técnicas

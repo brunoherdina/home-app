@@ -41,6 +41,11 @@ export const chaveDoCompartilhamento = ['compartilhamento'] as const
 export const chaveDoBonus = ['casa', 'bonus'] as const
 /** O registro das mudanças do bônus e a proposta que espera (só adulto). */
 export const chaveDasMudancasDoBonus = [...chaveDoBonus, 'mudancas'] as const
+/**
+ * A meta da semana (ADR-0042). Embaixo de `casa` de propósito: tudo o que
+ * mexe em pontos já invalida `casa`, e a barra enche junto.
+ */
+export const chaveDaMeta = ['casa', 'meta'] as const
 /** O e-mail da própria conta e se já foi confirmado (ADR-0025). */
 export const chaveDoEmail = ['conta', 'email'] as const
 

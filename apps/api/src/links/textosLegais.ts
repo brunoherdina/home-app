@@ -18,7 +18,7 @@ const CNPJ = '60.434.395/0001-62'
 /** E-mail público para privacidade e dúvidas. */
 const EMAIL_DE_CONTATO = 'bruno.herdina@prumoz.com.br'
 
-export const ATUALIZADO_EM = '22 de dezembro de 2026'
+export const ATUALIZADO_EM = '25 de dezembro de 2026'
 
 export const POLITICA_DE_PRIVACIDADE = `<h1>Política de privacidade do Nosso Canto</h1>
 <p class="nota">Última atualização: ${ATUALIZADO_EM}</p>
@@ -49,6 +49,7 @@ export const POLITICA_DE_PRIVACIDADE = `<h1>Política de privacidade do Nosso Ca
 <ul>
   <li>as sessões de cada aparelho conectado à conta, para manter você conectado;</li>
   <li>registros de acesso ao servidor, com endereço IP, data e hora;</li>
+  <li>se você ligar os lembretes, o endereço de entrega de notificações daquele aparelho e o que você escolheu receber;</li>
   <li>um identificador aleatório de instalação e informações de falha que o serviço de atualização do app (Expo) recebe ao buscar novas versões.</li>
 </ul>
 <p><strong>Quando você escreve para nós:</strong> o texto do "Reportar um problema" chega por e-mail ao nosso contato, com o identificador interno da sua conta, para podermos investigar. Esse texto não fica guardado no app.</p>
@@ -58,6 +59,7 @@ export const POLITICA_DE_PRIVACIDADE = `<h1>Política de privacidade do Nosso Ca
 <ul>
   <li>Fazer o app funcionar: criar e manter a sua conta e a sua casa, mostrar as tarefas, somar os pontos e ligar o aparelho da criança. Base legal: execução do serviço que você pediu (art. 7º, V, da LGPD).</li>
   <li>Mandar os e-mails de confirmação e de recuperação de senha. Base legal: execução do serviço.</li>
+  <li>Mandar ao aparelho os lembretes que você ligou. Base legal: execução do serviço.</li>
   <li>Manter o app seguro, evitar abuso (por exemplo, limitar tentativas de senha) e corrigir falhas. Base legal: legítimo interesse (art. 7º, IX) e cumprimento de obrigação legal.</li>
   <li>Guardar os registros de acesso pelo prazo que o Marco Civil da Internet exige. Base legal: obrigação legal (art. 7º, II).</li>
   <li>Tratar os dados da criança com o consentimento do responsável (art. 14). Veja abaixo.</li>
@@ -65,7 +67,7 @@ export const POLITICA_DE_PRIVACIDADE = `<h1>Política de privacidade do Nosso Ca
 <p>Não vendemos dados pessoais e não os usamos para publicidade.</p>
 
 <h2>Crianças</h2>
-<p>Só um adulto da casa pode cadastrar uma criança. No cadastro, ele declara que é pai, mãe ou responsável legal e autoriza o tratamento dos dados dela, e o app registra quando essa autorização foi dada. Da criança, o app guarda só o apelido, a cor, as tarefas, os pontos, os pedidos e as trocas. Ela entra no próprio aparelho com um código de uso único que um adulto gera, sem e-mail e sem senha. Os pedidos dela esperam a confirmação de um adulto.</p>
+<p>Só um adulto da casa pode cadastrar uma criança. No cadastro, ele declara que é pai, mãe ou responsável legal e autoriza o tratamento dos dados dela, e o app registra quando essa autorização foi dada. Da criança, o app guarda só o apelido, a cor, as tarefas, os pontos, os pedidos e as trocas, e o endereço de entrega de notificações do aparelho dela, se os lembretes forem ligados nele. Ela entra no próprio aparelho com um código de uso único que um adulto gera, sem e-mail e sem senha. Os pedidos dela esperam a confirmação de um adulto.</p>
 <p>Qualquer adulto da casa pode remover a criança a qualquer momento, em Configurações. Com a remoção, saem a conta dela, as sessões, os códigos, os pedidos e as trocas. Os pontos das tarefas que ela fez continuam no total da casa, sem nada que os ligue a ela.</p>
 
 <h2>Com quem compartilhamos</h2>
@@ -73,7 +75,8 @@ export const POLITICA_DE_PRIVACIDADE = `<h1>Política de privacidade do Nosso Ca
 <ul>
   <li><strong>Hostinger:</strong> o servidor onde ficam o app e o banco de dados;</li>
   <li><strong>Resend:</strong> o envio dos e-mails de código e dos relatos de problema;</li>
-  <li><strong>Expo:</strong> a entrega das atualizações do app.</li>
+  <li><strong>Expo:</strong> a entrega das atualizações do app e dos lembretes;</li>
+  <li><strong>Google (Firebase Cloud Messaging):</strong> a entrega dos lembretes nos aparelhos Android. O aviso diz só quantas tarefas ou pedidos há, sem nomes.</li>
 </ul>
 <p>Alguns desses prestadores podem processar dados fora do Brasil. Nesses casos, a transferência segue o que a LGPD permite para a execução do serviço. Também podemos fornecer dados a autoridades quando a lei ou uma ordem judicial obrigar.</p>
 <p>Dentro da casa, os moradores veem o que o app mostra a todos: apelidos, tarefas, listas, pontos da casa e recompensas. As suas marcas de "curto" e "detesto" só aparecem para os outros adultos se você ligar essa opção.</p>
@@ -81,6 +84,7 @@ export const POLITICA_DE_PRIVACIDADE = `<h1>Política de privacidade do Nosso Ca
 <h2>Por quanto tempo guardamos</h2>
 <ul>
   <li>Os dados da conta e da casa ficam enquanto a conta existir.</li>
+  <li>O endereço de entrega dos lembretes é apagado quando você os desliga, sai da conta ou quando o Google avisa que o app não está mais no aparelho.</li>
   <li>Os códigos de confirmação e de recuperação valem por pouco tempo e não servem depois de usados ou vencidos.</li>
   <li>As cópias de segurança do banco são feitas todo dia e guardadas por 14 dias. Um dado excluído pode continuar nessas cópias até elas serem descartadas.</li>
   <li>Os registros de acesso são guardados pelo prazo que o Marco Civil da Internet exige.</li>

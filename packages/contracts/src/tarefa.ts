@@ -25,9 +25,9 @@ export const modoDeTarefaSchema = z.enum(['rodizio', 'fixo', 'aberta'])
 export const recorrenciaDeTarefaSchema = z.enum(['recorrente', 'unica'])
 
 /**
- * Dia da semana em que uma obrigatória vale (ADR-0030): 0 é domingo e 6 é
- * sábado, o número do `getDay()` do JavaScript e do `extract(dow ...)` do
- * Postgres. Espelha o CHECK `obrigatoria_tem_dias`.
+ * Dia da semana em que a tarefa acontece (ADR-0041): 0 é domingo e 6 é sábado,
+ * o número do `getDay()` do JavaScript e do `extract(dow ...)` do Postgres.
+ * Espelha o CHECK `dias_so_em_recorrente`.
  */
 export const diaDaSemanaSchema = z.number().int().min(0).max(6)
 
@@ -218,18 +218,22 @@ export const tarefaSchema = z.object({
   /** `livre` por padrão: servidor antigo, sem o campo, não trava nada no app. */
   hoje: situacaoDeHojeSchema.default('livre'),
   /**
-   * Obrigatória da criança (ADR-0030), com os dias da semana e o período em
-   * que vale. Os defaults são os de uma tarefa comum: servidor antigo, sem os
-   * campos, não muda nada no app.
+   * Obrigatória da criança (ADR-0030), com o período em que vale. Os defaults
+   * são os de uma tarefa comum: servidor antigo, sem os campos, não muda nada
+   * no app.
    */
   obrigatoria: z.boolean().default(false),
+  /**
+   * Os dias da semana em que a tarefa acontece (ADR-0041), de 0 (domingo) a 6
+   * (sábado). `null` é todo dia. Só em recorrente.
+   */
   diasDaSemana: z.array(z.number().int()).nullable().default(null),
   inicio: z.string().nullable().default(null),
   fim: z.string().nullable().default(null),
   /**
-   * Se a tarefa é de hoje. Só a obrigatória pode não ser: fora dos dias e do
-   * período dela, ela some da lista da criança. Calculado no servidor, no
-   * relógio da casa, como `hoje`.
+   * Se a tarefa é de hoje: não é fora dos dias dela nem, na obrigatória, fora
+   * do período. Aí ela some da lista da criança e desce para "Outros dias" na do
+   * adulto. Calculado no servidor, no relógio da casa, como `hoje`.
    */
   valeHoje: z.boolean().default(true),
 })
@@ -273,8 +277,8 @@ export const criarTarefaSchema = z
     /** Data e hora com fuso (o app manda `toISOString()`). */
     prazo: z.iso.datetime({ offset: true }).nullable().default(null),
     obrigatoria: z.boolean().default(false),
-    /** Só na obrigatória: pelo menos um dia, sem repetir. */
-    diasDaSemana: z.array(diaDaSemanaSchema).min(1).max(7).nullable().default(null),
+    /** `null` é todo dia (ADR-0041); com dias, pelo menos um, sem repetir. */
+    diasDaSemana: z.array(diaDaSemanaSchema).min(1, 'Escolha pelo menos um dia da semana.').max(7).nullable().default(null),
     inicio: dataDaCasaSchema.nullable().default(null),
     fim: dataDaCasaSchema.nullable().default(null),
   })
@@ -290,8 +294,8 @@ export const criarTarefaSchema = z
     message: 'Prazo só existe em tarefa que acontece uma vez.',
     path: ['prazo'],
   })
-  // As regras da obrigatória (ADR-0030) são os CHECKs `obrigatoria_*` de 0020
-  // na língua do formulário. Que o responsável seja CRIANÇA é a policy quem
+  // As regras da obrigatória (ADR-0030) são os CHECKs `obrigatoria_*` de 0020 e
+  // 0029 na língua do formulário. Que o responsável seja CRIANÇA é a policy quem
   // decide; aqui só se exige que haja alguém.
   .refine(
     (tarefa) =>
@@ -311,12 +315,14 @@ export const criarTarefaSchema = z
       tarefa.diasDaSemana === null || new Set(tarefa.diasDaSemana).size === tarefa.diasDaSemana.length,
     { message: 'Cada dia aparece uma vez só.', path: ['diasDaSemana'] },
   )
-  .refine(
-    (tarefa) =>
-      tarefa.obrigatoria ||
-      (tarefa.diasDaSemana === null && tarefa.inicio === null && tarefa.fim === null),
-    { message: 'Dias e período só existem em tarefa do combinado.', path: ['diasDaSemana'] },
-  )
+  .refine((tarefa) => tarefa.diasDaSemana === null || tarefa.recorrencia === 'recorrente', {
+    message: 'Dias da semana só existem em tarefa que repete.',
+    path: ['diasDaSemana'],
+  })
+  .refine((tarefa) => tarefa.obrigatoria || (tarefa.inicio === null && tarefa.fim === null), {
+    message: 'Período só existe em tarefa do combinado.',
+    path: ['fim'],
+  })
   .refine((tarefa) => tarefa.inicio === null || tarefa.fim === null || tarefa.fim >= tarefa.inicio, {
     message: 'O fim vem depois do começo.',
     path: ['fim'],

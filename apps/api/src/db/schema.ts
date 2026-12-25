@@ -272,8 +272,10 @@ export const tarefas = pgTable(
      */
     obrigatoria: boolean('obrigatoria').notNull().default(false),
     /**
-     * Dias da semana em que a obrigatória vale, 0 = domingo a 6 = sábado (o
-     * `extract(dow ...)` do Postgres). Só existe em obrigatória, e nunca vazio.
+     * Dias da semana em que a tarefa acontece, 0 = domingo a 6 = sábado (o
+     * `extract(dow ...)` do Postgres). NULL é todo dia (ADR-0041). Só em
+     * recorrente e nunca vazio: o CHECK `dias_so_em_recorrente` (0029, à mão).
+     * A obrigatória tem sempre os dias escritos (`obrigatoria_tem_dias`).
      */
     diasDaSemana: smallint('dias_da_semana').array(),
     /** Primeiro e último dia em que a obrigatória vale, no relógio da casa. Os dois são opcionais. */
@@ -783,6 +785,48 @@ export const aprovacoesDoBonus = pgTable(
     aprovadaEm: timestamp('aprovada_em', { withTimezone: true }).notNull().defaultNow(),
   },
   (tabela) => [uniqueIndex('aprovacoes_do_bonus_uma_por_adulto').on(tabela.mudancaId, tabela.moradorId)],
+)
+
+/**
+ * A meta da casa (ADR-0042): quantos pontos juntar na semana e a recompensa de
+ * todo mundo. Uma linha por casa, e nada aqui diz quanto já foi: isso é a soma
+ * da casa em `conclusoes`, lida na hora. Sem autor, de propósito: a meta é da
+ * casa. CHECKs, GRANTs e policies são escritos à mão em 0030.
+ */
+export const metasDaCasa = pgTable('metas_da_casa', {
+  casaId: uuid('casa_id')
+    .primaryKey()
+    .references(() => casas.id, { onDelete: 'cascade' }),
+  pontos: smallint('pontos').notNull(),
+  recompensa: text('recompensa').notNull(),
+  atualizadaEm: timestamp('atualizada_em', { withTimezone: true }).notNull().defaultNow(),
+})
+
+/**
+ * Os celulares que pediram lembrete (ADR-0043): um por linha, com o endereço
+ * de entrega do Expo e o que ESTE aparelho quer receber. Desligar tudo apaga a
+ * linha. Gravar passa por `guarda_aparelho()` (o mesmo celular pode ter
+ * trocado de conta), e só o worker lê o endereço dos outros, pelas funções
+ * `reserva_*` que o casa_auth executa. Tudo isso é SQL à mão em 0031.
+ */
+export const aparelhos = pgTable(
+  'aparelhos',
+  {
+    token: text('token').primaryKey(),
+    moradorId: uuid('morador_id')
+      .notNull()
+      .references(() => moradores.id, { onDelete: 'cascade' }),
+    /** A hora do lembrete do dia, no relógio da casa. NULL = não quer. */
+    hora: smallint('hora'),
+    /** Adulto: avisar quando uma criança pede para confirmar. */
+    pedidos: boolean('pedidos').notNull().default(false),
+    /** O último dia em que o lembrete foi resolvido, com aviso ou sem nada a dizer. */
+    lembradoEm: date('lembrado_em', { mode: 'string' }),
+    /** Até quando os pedidos já foram avisados neste aparelho. */
+    avisadoEm: timestamp('avisado_em', { withTimezone: true }).notNull(),
+    atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabela) => [index('aparelhos_morador_id_idx').on(tabela.moradorId)],
 )
 
 export type Casa = typeof casas.$inferSelect

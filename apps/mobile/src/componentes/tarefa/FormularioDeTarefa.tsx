@@ -21,6 +21,8 @@ import { cores, espacos, textos, type Cor } from '../../design-system/tokens'
 import { CampoDeTexto } from '../CampoDeTexto'
 import { CampoDaObrigatoria, type ValorDaObrigatoria } from './CampoDaObrigatoria'
 import { CampoDePrazo } from './CampoDePrazo'
+import { EscolhaDeDias } from './EscolhaDeDias'
+import { camposDaFrequencia, diasSemObrigatoria, frequenciaDe, type Frequencia } from './frequencia'
 import { EXPLICACAO_DO_MODO, NOMES_DE_MODO, estrelasPorExtenso, pontosPorExtenso } from './rotulos'
 
 /** Todos os campos, sempre presentes — editar é mandar o formulário inteiro. */
@@ -33,9 +35,10 @@ export type FormularioDaTarefa = {
   recorrencia: RecorrenciaDeTarefa
   /** ISO; só em tarefa única. */
   prazo: string | null
-  /** Obrigatória da criança, com dias e período (ADR-0030). */
-  obrigatoria: boolean
+  /** Os dias em que a tarefa acontece; `null` é todo dia (ADR-0041). */
   diasDaSemana: number[] | null
+  /** Obrigatória da criança, com período (ADR-0030). */
+  obrigatoria: boolean
   inicio: string | null
   fim: string | null
 }
@@ -55,13 +58,15 @@ export const TAREFA_EM_BRANCO: FormularioDaTarefa = {
   fim: null,
 }
 
-const RECORRENCIAS: readonly Opcao<RecorrenciaDeTarefa>[] = [
-  { valor: 'recorrente', rotulo: 'Repete' },
+const FREQUENCIAS: readonly Opcao<Frequencia>[] = [
+  { valor: 'todo_dia', rotulo: 'Todo dia' },
+  { valor: 'dias', rotulo: 'Alguns dias' },
   { valor: 'unica', rotulo: 'Uma vez só' },
 ]
 
-const EXPLICACAO_DA_RECORRENCIA: Record<RecorrenciaDeTarefa, string> = {
-  recorrente: 'Volta para a lista depois de feita, como a louça.',
+const EXPLICACAO_DA_FREQUENCIA: Record<Frequencia, string> = {
+  todo_dia: 'Volta para a lista no dia seguinte, como a louça.',
+  dias: 'Entra na lista só nos dias escolhidos, como o banheiro no sábado.',
   unica: 'Sai da lista quando alguém fizer, como buscar o celular no conserto.',
 }
 
@@ -163,6 +168,7 @@ export function FormularioDeTarefa({
     inicio: watch('inicio'),
     fim: watch('fim'),
   }
+  const frequencia = frequenciaDe({ recorrencia, ...obrigatoria })
   const enviar = handleSubmit(aoEnviar)
 
   // Criança fica com tarefa Fixa e pega Aberta, mas não entra na fila do
@@ -176,10 +182,11 @@ export function FormularioDeTarefa({
       ? moradores.find((morador) => morador.id === responsavelId)
       : undefined
 
-  /** Desliga a obrigatória quando a tarefa deixa de poder ser uma. */
+  /** Desliga a obrigatória quando a tarefa deixa de poder ser uma; os dias dela ficam. */
   function soltaObrigatoria(validar: { shouldValidate: boolean }) {
+    if (!getValues('obrigatoria')) return
     setValue('obrigatoria', false, validar)
-    setValue('diasDaSemana', null, validar)
+    setValue('diasDaSemana', diasSemObrigatoria(getValues('diasDaSemana')), validar)
     setValue('inicio', null, validar)
     setValue('fim', null, validar)
   }
@@ -229,12 +236,18 @@ export function FormularioDeTarefa({
     if (novo !== 'fixo') soltaObrigatoria(validar)
   }
 
-  /** Voltar a repetir solta o prazo: prazo só existe em tarefa única. */
-  function trocaRecorrencia(nova: RecorrenciaDeTarefa) {
+  /**
+   * Voltar a repetir solta o prazo, que só existe em tarefa única; e a única
+   * não tem dias nem é obrigatória.
+   */
+  function trocaFrequencia(nova: Frequencia) {
+    if (nova === frequencia) return
     const validar = { shouldValidate: formState.isSubmitted }
-    setValue('recorrencia', nova, validar)
-    if (nova === 'recorrente') setValue('prazo', null, validar)
-    else soltaObrigatoria(validar)
+    if (nova === 'unica') soltaObrigatoria(validar)
+    else setValue('prazo', null, validar)
+    const campos = camposDaFrequencia(nova, getValues('obrigatoria'))
+    setValue('recorrencia', campos.recorrencia, validar)
+    setValue('diasDaSemana', campos.diasDaSemana, validar)
   }
 
   return (
@@ -258,22 +271,22 @@ export function FormularioDeTarefa({
         placeholder="Lavar a louça"
       />
 
-      <Controller
-        control={control}
-        name="recorrencia"
-        render={({ field, fieldState }) => (
-          <View style={estilos.grupo}>
-            <Chips
-              rotulo="Quantas vezes"
-              opcoes={RECORRENCIAS}
-              valor={field.value}
-              aoEscolher={trocaRecorrencia}
-              erro={fieldState.error?.message}
+      <View style={estilos.grupo}>
+        <Chips rotulo="Quando" opcoes={FREQUENCIAS} valor={frequencia} aoEscolher={trocaFrequencia} />
+        <Text style={estilos.explicacao}>{EXPLICACAO_DA_FREQUENCIA[frequencia]}</Text>
+        {/* Na obrigatória os dias se escolhem junto do combinado, mais abaixo. */}
+        {frequencia === 'dias' && !obrigatoria.obrigatoria ? (
+          <>
+            <EscolhaDeDias
+              dias={obrigatoria.diasDaSemana ?? []}
+              aoMudar={(dias) => setValue('diasDaSemana', dias, { shouldValidate: formState.isSubmitted })}
             />
-            <Text style={estilos.explicacao}>{EXPLICACAO_DA_RECORRENCIA[field.value]}</Text>
-          </View>
-        )}
-      />
+            {formState.errors.diasDaSemana ? (
+              <Text style={estilos.erro}>{formState.errors.diasDaSemana.message}</Text>
+            ) : null}
+          </>
+        ) : null}
+      </View>
 
       {recorrencia === 'unica' ? (
         <Controller

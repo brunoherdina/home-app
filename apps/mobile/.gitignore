@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# chave da conta de serviço do Firebase (o google-services.json pode entrar)
+*firebase-adminsdk*.json

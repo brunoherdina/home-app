@@ -101,6 +101,15 @@ describe('edicaoParaEscolha', () => {
     expect(editarTarefaSchema.safeParse(livre).success).toBe(true)
   })
 
+  it('mantém os dias da semana: combinar quem faz não muda quando se faz (ADR-0041)', () => {
+    const cama = tarefa('Trocar a roupa de cama', { diasDaSemana: [0], valeHoje: false })
+    for (const escolha of ['rodizio', 'livre', escolhaDaPessoa(PARCEIRA)] as const) {
+      const edicao = edicaoParaEscolha(cama, escolha, casal, EU)
+      expect(edicao.diasDaSemana).toEqual([0])
+      expect(editarTarefaSchema.safeParse(edicao).success).toBe(true)
+    }
+  })
+
   it('mantém a tarefa única com o prazo', () => {
     const unica = tarefa('Consertar a pia', { recorrencia: 'unica', prazo: '2026-12-30T15:00:00.000Z' })
     const edicao = edicaoParaEscolha(unica, escolhaDaPessoa(EU), casal, EU)

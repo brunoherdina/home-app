@@ -51,7 +51,7 @@ export async function recusaUnicaJaFeita(db: CasaDb, tarefaId: string): Promise<
 
 export class TarefaJaFeitaHojeError extends ErroHttp {
   constructor() {
-    super(409, 'TAREFA_JA_FEITA_HOJE', 'Alguém já fez essa tarefa hoje. Ela volta amanhã.')
+    super(409, 'TAREFA_JA_FEITA_HOJE', 'Alguém já fez essa tarefa hoje. No próximo dia dela, ela volta.')
   }
 }
 

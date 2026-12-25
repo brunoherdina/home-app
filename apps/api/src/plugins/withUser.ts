@@ -1,8 +1,8 @@
 import fp from 'fastify-plugin'
 import type { FastifyRequest } from 'fastify'
-import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres'
-import { pool } from '../db/pool.js'
-import * as schema from '../db/schema.js'
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
+import { comIdentidade } from '../db/comIdentidade.js'
+import type * as schema from '../db/schema.js'
 import { ErroHttp } from '../erros.js'
 
 export type CasaDb = NodePgDatabase<typeof schema>
@@ -44,33 +44,7 @@ export const withUserPlugin = fp(
         // que numa rota de escrita vira um erro obscuro. Falhar aqui é mais claro.
         if (!usuarioId) throw new SemIdentidadeError()
 
-        const client = await pool.connect()
-        try {
-          await client.query('BEGIN')
-
-          // O pool já conecta como casa_app. O SET LOCAL ROLE é redundante hoje e
-          // deliberado: se algum dia a credencial do pool mudar, a transação
-          // continua rodando com o role sem BYPASSRLS.
-          await client.query('SET LOCAL ROLE casa_app')
-
-          // set_config e não `SET LOCAL app.current_user_id = $1`: SET não aceita
-          // bind parameter. Com o terceiro argumento `true`, o efeito é local à
-          // transação — a identidade não vaza para a próxima request do pool.
-          await client.query("select set_config('app.current_user_id', $1, true)", [usuarioId])
-
-          const db = drizzle(client, { schema })
-          const resultado = await fn(db)
-
-          await client.query('COMMIT')
-          return resultado
-        } catch (erro) {
-          await client.query('ROLLBACK').catch(() => {
-            // conexão já morta: o release abaixo a descarta
-          })
-          throw erro
-        } finally {
-          client.release()
-        }
+        return comIdentidade(usuarioId, fn)
       },
     )
   },

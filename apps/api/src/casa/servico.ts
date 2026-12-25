@@ -94,15 +94,16 @@ export function valorDoBonus() {
 }
 
 /**
- * Se a tarefa é de hoje (ADR-0030). Toda tarefa é, menos a obrigatória fora
- * dos dias da semana ou do período dela — no relógio da casa, como `hoje`.
+ * Se a tarefa é de hoje, no relógio da casa, como `hoje`: hoje é um dos dias
+ * dela (sem dias é todo dia, ADR-0041) e está dentro do período, que só a
+ * obrigatória tem (ADR-0030).
  */
-function valeHoje() {
-  return sql<boolean>`(not ${tarefas.obrigatoria} or (
-    extract(dow from ${HOJE_NA_CASA})::smallint = any(${tarefas.diasDaSemana})
+export function valeHoje() {
+  return sql<boolean>`(
+    (${tarefas.diasDaSemana} is null or extract(dow from ${HOJE_NA_CASA})::smallint = any(${tarefas.diasDaSemana}))
     and (${tarefas.inicio} is null or ${tarefas.inicio} <= ${HOJE_NA_CASA})
     and (${tarefas.fim} is null or ${tarefas.fim} >= ${HOJE_NA_CASA})
-  ))`
+  )`
 }
 
 /**
@@ -155,7 +156,7 @@ export async function criaCasa(db: CasaDb, dados: CriarCasa): Promise<Casa> {
   // policy de INSERT de `tarefas` compara `casa_id` com `casa_atual()`, que
   // ainda seria NULL no meio do caminho.
   const modelo = TEMPLATES[dados.tipo]
-  await db.insert(tarefas).values(modelo.map((titulo) => ({ casaId, titulo })))
+  await db.insert(tarefas).values(modelo.map(({ titulo, dias }) => ({ casaId, titulo, diasDaSemana: dias ? [...dias] : null })))
 
   // Relê em vez de devolver o payload de entrada: a resposta passa a ser o que
   // a policy DEIXA a pessoa ler, e não o que o handler acha que gravou. Se o
