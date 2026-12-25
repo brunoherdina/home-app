@@ -19,32 +19,44 @@ import type { TipoDeCasa } from '@casa/contracts'
  * NÃO há atribuição de responsável aqui (manifesto §2): tarefa que já nasce com
  * dono transforma o primeiro minuto do app numa divisão que ninguém combinou.
  * Quem divide é o Épico 2, e são as pessoas.
+ *
+ * Os DIAS, sim, vêm prontos (ADR-0041): "Trocar a roupa de cama" pendente todo
+ * dia faz da lista uma dívida que nunca acaba. Sem `dias` é todo dia. O fim de
+ * semana leva o que é demorado, e nenhum dia fica com a casa toda.
  */
-export const TEMPLATES: Record<TipoDeCasa, readonly string[]> = {
+export type TarefaDoModelo = {
+  titulo: string
+  /** 0 = domingo a 6 = sábado; sem o campo, todo dia. */
+  dias?: readonly number[]
+}
+
+export const TEMPLATES: Record<TipoDeCasa, readonly TarefaDoModelo[]> = {
   casal: [
-    'Louça do jantar',
-    'Compras da semana',
-    'Roupa: lavar e estender',
-    'Banheiro',
-    'Lixo e reciclagem',
-    'Trocar a roupa de cama',
+    { titulo: 'Louça do jantar' },
+    { titulo: 'Compras da semana', dias: [6] },
+    { titulo: 'Roupa: lavar e estender', dias: [3, 0] },
+    { titulo: 'Banheiro', dias: [6] },
+    { titulo: 'Lixo e reciclagem', dias: [1, 3, 5] },
+    { titulo: 'Trocar a roupa de cama', dias: [0] },
   ],
   republica: [
-    'Louça do dia',
-    'Cozinha: bancada e fogão',
-    'Banheiro',
-    'Lixo e reciclagem',
-    'Áreas comuns: sala e corredor',
-    'Compras do que é de todo mundo',
-    'Contas do mês',
+    { titulo: 'Louça do dia' },
+    { titulo: 'Cozinha: bancada e fogão', dias: [2, 5] },
+    { titulo: 'Banheiro', dias: [6] },
+    { titulo: 'Lixo e reciclagem', dias: [1, 3, 5] },
+    { titulo: 'Áreas comuns: sala e corredor', dias: [0] },
+    { titulo: 'Compras do que é de todo mundo', dias: [6] },
+    // Mensal de verdade ainda não existe; uma vez por semana já não cobra todo dia.
+    { titulo: 'Contas do mês', dias: [1] },
   ],
   familia: [
-    'Louça do jantar',
-    'Compras da semana',
-    'Roupa: lavar, estender e guardar',
-    'Banheiro',
-    'Lixo e reciclagem',
-    'Arrumar a cozinha depois do jantar',
-    'Mochila e uniforme para amanhã',
+    { titulo: 'Louça do jantar' },
+    { titulo: 'Compras da semana', dias: [6] },
+    { titulo: 'Roupa: lavar, estender e guardar', dias: [3, 0] },
+    { titulo: 'Banheiro', dias: [6] },
+    { titulo: 'Lixo e reciclagem', dias: [1, 3, 5] },
+    { titulo: 'Arrumar a cozinha depois do jantar' },
+    // Véspera de dia de aula: de domingo a quinta.
+    { titulo: 'Mochila e uniforme para amanhã', dias: [0, 1, 2, 3, 4] },
   ],
 }

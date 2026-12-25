@@ -385,6 +385,10 @@ estrutura() { # asserções que valem depois de todo up
     "$(como_owner -c "select with_check ilike '%obrigatoria%crianca%' from pg_policies where policyname='morador_cria_tarefa_na_propria_casa'")"
   afirma "obrigatória só de criança ao editar (policy)" "t" \
     "$(como_owner -c "select with_check ilike '%obrigatoria%crianca%' from pg_policies where policyname='morador_edita_as_tarefas_da_casa'")"
+  # ── 0029 (ADR-0041): os dias da semana são de qualquer tarefa que volta; o
+  # período continua só da obrigatória.
+  afirma "dias só em recorrente e período só na obrigatória (CHECKs)" "2" \
+    "$(como_owner -c "select count(*) from pg_constraint where conname in ('dias_so_em_recorrente','periodo_so_em_obrigatoria')")"
   # ── 0021 (ADR-0031): ajustes de cada criança e as regras novas da troca.
   afirma "ajustes_da_crianca com RLS forçada" "t|t" \
     "$(como_owner -c "select relrowsecurity, relforcerowsecurity from pg_class where relname='ajustes_da_crianca'")"

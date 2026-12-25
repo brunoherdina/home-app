@@ -98,7 +98,7 @@ describe('criar casa e cair nela povoada', () => {
 
     expect(povoada).not.toBeNull()
     // O critério de aceite da Fase 0 em uma linha: a casa não nasce vazia.
-    expect(povoada!.tarefas.map((t) => t.titulo)).toEqual([...TEMPLATES.casal])
+    expect(povoada!.tarefas.map((t) => t.titulo)).toEqual(TEMPLATES.casal.map((t) => t.titulo))
     expect(povoada!.moradores).toHaveLength(1)
     expect(povoada!.moradores[0]!.id).toBe(morador)
   })
@@ -111,9 +111,32 @@ describe('criar casa e cair nela povoada', () => {
       return leCasaPovoada(db)
     })
 
-    expect(povoada!.tarefas.map((t) => t.titulo)).toEqual([...TEMPLATES.republica])
+    expect(povoada!.tarefas.map((t) => t.titulo)).toEqual(TEMPLATES.republica.map((t) => t.titulo))
     // Se os três templates fossem iguais, o teste acima passaria por acidente.
-    expect(povoada!.tarefas.map((t) => t.titulo)).not.toEqual([...TEMPLATES.casal])
+    expect(povoada!.tarefas.map((t) => t.titulo)).not.toEqual(TEMPLATES.casal.map((t) => t.titulo))
+  })
+
+  it('o modelo nasce com a frequência certa: louça todo dia, roupa de cama uma vez por semana (ADR-0041)', async () => {
+    const morador = await criaMorador()
+    const povoada = await comoMorador(morador, async (db) => {
+      await criaCasa(db, { nome: 'Casa de teste com dias', tipo: 'casal' })
+      return leCasaPovoada(db)
+    })
+    const dias = new Map(povoada!.tarefas.map((t) => [t.titulo, t.diasDaSemana]))
+    expect(dias.get('Louça do jantar')).toBeNull()
+    expect(dias.get('Trocar a roupa de cama')).toEqual([0])
+    // Continua sem dono: a frequência vem pronta, a divisão é da casa.
+    expect(povoada!.tarefas.every((t) => t.modo === 'aberta' && t.responsavelId === null)).toBe(true)
+  })
+
+  it('nenhum dia do modelo fica vazio nem com a casa toda', () => {
+    for (const modelo of Object.values(TEMPLATES)) {
+      for (const dia of [0, 1, 2, 3, 4, 5, 6]) {
+        const doDia = modelo.filter((t) => t.dias === undefined || t.dias.includes(dia))
+        expect(doDia.length).toBeGreaterThan(0)
+        expect(doDia.length).toBeLessThan(modelo.length)
+      }
+    }
   })
 
   it('quem ainda não tem casa lê null, e não erro', async () => {
