@@ -4,6 +4,8 @@ import { z } from 'zod'
 import {
   bonusDaCasaSchema,
   casaPovoadaSchema,
+  combinarMetaSchema,
+  metaDaCasaSchema,
   mudancasDoBonusSchema,
   casaSchema,
   conviteSchema,
@@ -24,6 +26,7 @@ import {
 } from '../casa/bonus.js'
 import { cancelaConvite, criaConvite, entraComConvite } from '../casa/convite.js'
 import { criaCrianca, geraPareamento, removeCrianca, revogaSessoesDaCrianca } from '../casa/crianca.js'
+import { combinaMeta, leMetaDaCasa, tiraMeta } from '../casa/meta.js'
 import { criaCasa, leCasaPovoada } from '../casa/servico.js'
 import { ErroHttp } from '../erros.js'
 import { exigeIdentidade } from '../plugins/exigeIdentidade.js'
@@ -185,6 +188,27 @@ export const rotasCasa: FastifyPluginAsync = async (app) => {
     const { id } = valida(parametrosDeMudanca, request.params)
     const mudancas = await request.withUser((db) => recusaMudancaDoBonus(db, id))
     return reply.send(mudancasDoBonusSchema.parse(mudancas))
+  })
+
+  /**
+   * ADR-0042 — a meta da semana e o quanto a casa já juntou. Todo mundo lê;
+   * combinar, trocar e tirar é de qualquer adulto. `metaDaCasaSchema` é strict:
+   * a resposta não tem lugar para pontos por pessoa.
+   */
+  app.get('/casa/meta', async (request, reply) => {
+    const meta = await request.withUser((db) => leMetaDaCasa(db))
+    return reply.send(metaDaCasaSchema.parse(meta))
+  })
+
+  app.put('/casa/meta', async (request, reply) => {
+    const dados = valida(combinarMetaSchema, request.body)
+    const meta = await request.withUser((db) => combinaMeta(db, dados))
+    return reply.send(metaDaCasaSchema.parse(meta))
+  })
+
+  app.delete('/casa/meta', async (request, reply) => {
+    await request.withUser((db) => tiraMeta(db))
+    return reply.status(204).send()
   })
 
   app.get('/casa', async (request, reply) => {

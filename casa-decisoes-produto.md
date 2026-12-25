@@ -1818,6 +1818,44 @@ Bruno pediu a frequência semanal em 2026-12-25, antes da publicação na loja.
 - O APK antigo mostra a tarefa de alguns dias todo dia para o adulto, como antes. Se alguém editar a
   tarefa por ele, ou usar "Quem faz o quê", ela volta a ser de todo dia. O APK novo precisa sair junto.
 
+## ADR-0042 — Meta da semana: a casa junta pontos para uma recompensa de todo mundo
+
+**Data:** 2026-12-25 · **Status:** ✅ Aceito · **Segue o** [ADR-0010](#adr-0010--rodízio-com-bônus-de-pontos-para-tarefa-detestada) · **Começa o** Épico 3
+
+### Contexto
+
+"A casa" era um número que só crescia, sem nada para comemorar junto. A revisão de UX de 2026-12-22 (fatia
+6) propôs a meta coletiva do Épico 3 em versão pequena, e o Bruno a pediu em 2026-12-25, antes da
+publicação na loja.
+
+### Decisão
+
+- **Uma meta por casa:** quantos pontos juntar na semana e uma recompensa escrita à mão ("pizza no
+  sábado"). Fica em `metas_da_casa` (0030), uma linha por casa.
+- **Qualquer adulto combina, troca ou tira.** Não passa pelo sim de todos, como o bônus (ADR-0038): a
+  meta não muda quanto vale uma tarefa nem o saldo de ninguém.
+- **Todo mundo vê a mesma barra** no topo de Tarefas, a criança também. Ela enche com a soma da casa e
+  nunca diz quem pôs quanto. A tabela não tem coluna de morador, e `metaDaCasaSchema` é strict.
+- **A semana vai de segunda a domingo**, no relógio da casa, e na segunda a barra recomeça com a mesma
+  meta. Semana sem bater a meta não gera aviso, registro nem tela.
+- **Quando enche, o cartão muda** para "A casa chegou lá!" e fica assim até domingo.
+- **A meta não gasta pontos.** Eles seguem contando para a "sua parte" e para as trocas da criança.
+- **Quanto já foi é lido, não gravado.** Sem job: a janela da soma anda sozinha.
+
+### Alternativas descartadas
+
+- **Mostrar quanto falta, ou os dias que restam:** lê como cobrança, e para a criança vira pressa.
+- **Várias metas ao mesmo tempo:** uma só é o assunto da casa.
+- **Dizer quanto cada um pôs:** é o pódio que o ADR-0010 proíbe.
+
+### Consequências
+
+- O que ficou do Épico 3 (tempo real, energia, nível e ofensiva) não entra aqui. A barra se atualiza com a
+  busca de 15 segundos que a aba já faz.
+- Numa casa de duas pessoas, quem olha a barra antes e depois sabe o que a outra fez. Já era assim com "A
+  casa" (ADR-0010).
+- O APK antigo não mostra a meta. O APK novo com o servidor antigo também não, e o resto funciona.
+
 ## Decisões ainda em aberto
 
 ### Técnicas

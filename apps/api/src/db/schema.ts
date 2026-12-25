@@ -787,6 +787,21 @@ export const aprovacoesDoBonus = pgTable(
   (tabela) => [uniqueIndex('aprovacoes_do_bonus_uma_por_adulto').on(tabela.mudancaId, tabela.moradorId)],
 )
 
+/**
+ * A meta da casa (ADR-0042): quantos pontos juntar na semana e a recompensa de
+ * todo mundo. Uma linha por casa, e nada aqui diz quanto já foi: isso é a soma
+ * da casa em `conclusoes`, lida na hora. Sem autor, de propósito: a meta é da
+ * casa. CHECKs, GRANTs e policies são escritos à mão em 0030.
+ */
+export const metasDaCasa = pgTable('metas_da_casa', {
+  casaId: uuid('casa_id')
+    .primaryKey()
+    .references(() => casas.id, { onDelete: 'cascade' }),
+  pontos: smallint('pontos').notNull(),
+  recompensa: text('recompensa').notNull(),
+  atualizadaEm: timestamp('atualizada_em', { withTimezone: true }).notNull().defaultNow(),
+})
+
 export type Casa = typeof casas.$inferSelect
 export type NovaCasa = typeof casas.$inferInsert
 export type Morador = typeof moradores.$inferSelect
